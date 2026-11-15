@@ -74,6 +74,7 @@ module Backend
       end
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def indicator_field_tag(*args)
       options = args.extract_options!
       name = args.shift

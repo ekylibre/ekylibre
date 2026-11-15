@@ -84,6 +84,7 @@ module Ekylibre
         end
 
         # More robust implementation of to_svg from Geo for multiple objects
+        # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
         def compute_svg(column_name, options = {})
           plucked_ids = pluck(:id).join(',')
 

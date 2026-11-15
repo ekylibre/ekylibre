@@ -253,6 +253,7 @@ module Backend
       line_highcharts(series, legend: { layout: 'horizontal', vertical_align: 'bottom', border_width: 0, align: 'center' }, y_axis: { title: { text: :indicator.tl } }, chart: { spacing_bottom: 40 }, tooltip: { value_decimals: 2, xDateFormat: '%Y-%m-%d, %H:%M' }, x_axis: { type: 'datetime', title: { enabled: true, text: :months.tl }, min: min.to_usec })
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def main_campaign_selector
       content_for(:heading_toolbar) do
         campaign_selector
@@ -272,6 +273,7 @@ module Backend
       content_for(:heading_toolbar, &block)
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def form_action_content(side = :after, &block)
       content_for(:"#{side}_form_actions", &block)
     end
@@ -396,6 +398,7 @@ module Backend
       end
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def tags_labels_info(labels)
       if labels.present? && labels.any?
         content_tag(:div, class: 'info-labels') do

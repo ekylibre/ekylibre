@@ -29,6 +29,7 @@ module Backend
       input(reflection.foreign_key, options)
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def list_input(association, options = {})
       # TODO
     end
@@ -110,6 +111,7 @@ module Backend
       end
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def get_custom_fields_errors(errors)
       errors.to_hash.transform_values(&:first)
             .select { |error| error.to_s.start_with?('custom_fields__')}
@@ -213,6 +215,7 @@ module Backend
       super(attribute_name, options, &block)
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def find_input(attribute_name, options = {}, &block)
       input = super
 
@@ -370,6 +373,7 @@ module Backend
       input(attribute_name, options.deep_merge(map_options))
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def shape_field(attribute_name = :shape, options = {})
       raise @object.send(attribute_name)
       geometry = Geo.new_geometry(@object.send(attribute_name) || Geo.empty_geometry)
@@ -504,6 +508,7 @@ module Backend
       fields_for(*(args << options), &block)
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def product_form
       model = object.class
       until @template.lookup_context.exists?("backend/#{model.name.tableize}/form", [], true)

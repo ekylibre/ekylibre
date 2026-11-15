@@ -46,6 +46,7 @@ module Pickable
       end
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def importable_from_nomenclature(nomenclature_table, model_name: nil, filters: {})
       record_name = controller_name.singularize
       model = model_name || controller_name.classify.constantize

@@ -1,6 +1,7 @@
 module Map
   module BaseHelper
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def map_config(options = {})
       {
         controls: {

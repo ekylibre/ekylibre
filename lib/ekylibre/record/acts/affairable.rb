@@ -179,6 +179,7 @@ module Ekylibre
             deal_mode_amount('real_credit - real_debit')
           end
 
+          # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
           def third_deal_balance
             deal_mode_amount('real_debit - real_credit')
           end
@@ -211,6 +212,7 @@ module Ekylibre
             new_affair
           end
 
+          # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
           def other_deals_of_same_type
             fetch_affair!.deals.delete_if { |x| x == self || !x.is_a?(self.class) }
           end

@@ -72,7 +72,6 @@
 #  updated_at                               :datetime         not null
 #  updater_id                               :integer(4)
 #
-require 'benchmark'
 
 class Sale < ApplicationRecord
   include Attachable

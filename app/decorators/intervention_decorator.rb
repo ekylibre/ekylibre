@@ -3,6 +3,7 @@
 class InterventionDecorator < Draper::Decorator
   delegate_all
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def land_parcels_datas(*args)
     options = args.extract_options!
     contrasted_color_callback = options[:contrasted_color_callback]
@@ -61,6 +62,7 @@ class InterventionDecorator < Draper::Decorator
     end
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def sum_working_zone_area_of_product(_product)
     parameters = object.targets unless planting?
     parameters = object.outputs if planting?
@@ -88,6 +90,7 @@ class InterventionDecorator < Draper::Decorator
       .round(2)
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def sum_outputs_working_zone_area
     object
       .outputs
@@ -116,6 +119,7 @@ class InterventionDecorator < Draper::Decorator
       .sum
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def sum_activity_production_working_zone_area(activity_production)
     object
       .targets
@@ -124,6 +128,7 @@ class InterventionDecorator < Draper::Decorator
       .sum
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def sum_outputs_working_zone_area_of_activity_production(activity_production)
     object
       .outputs
@@ -195,6 +200,7 @@ class InterventionDecorator < Draper::Decorator
     parameters_infos.flatten
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def build_invalid_parameter(parameter)
     if parameter[:has_group_parameter]
       group_parameters.first.send(parameter[:type]).build(reference_name: parameter[:reference_name])

@@ -58,10 +58,12 @@ module ApplicationHelper
     # return content_tag(:span, content_tag(:i, '') + nbsp + h("Ekylibre"), class: "brand") + nbsp + h(Ekylibre.version)
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def choices_yes_no
     [[::I18n.translate('general.y'), true], [I18n.t('general.n'), false]]
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def radio_yes_no(name, value = nil)
     radio_button_tag(name, 1, value.to_s == '1', id => "#{name}_1") <<
       content_tag(:label, ::I18n.translate('general.y'), for: "#{name}_1") <<
@@ -69,6 +71,7 @@ module ApplicationHelper
       content_tag(:label, ::I18n.translate('general.n'), for: "#{name}_0")
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def radio_check_box(object_name, method, _options = {}, checked_value = '1', unchecked_value = '0')
     radio_button_tag(object_name, method, TrueClass, id: "#{object_name}_#{method}_#{checked_value}") << ' ' <<
       content_tag(:label, ::I18n.translate('general.y'), for: "#{object_name}_#{method}_#{checked_value}") << ' ' <<
@@ -81,6 +84,7 @@ module ApplicationHelper
     (number.zero? && allow_blank ? '' : number.l(currency: currency || Preference[:currency]))
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def number_to_management(value)
     number = value.to_f
     number.l
@@ -291,6 +295,7 @@ module ApplicationHelper
     :back
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def link_to_back(options = {})
     options[:label] ||= :back
     link_to(options[:label].is_a?(String) ? options[:label] : options[:label].tl, back_url)
@@ -549,6 +554,7 @@ module ApplicationHelper
     end
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def dropdown_button(*args)
     options = args.extract_options!
     l = Ekylibre::Support::Lister.new(:link_to)
@@ -578,6 +584,7 @@ module ApplicationHelper
     end
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def pop_menu(options = {})
     menu = Ekylibre::Support::Lister.new(:item, :separator)
     default_class = options[:class] || 'pop-menu'
@@ -692,6 +699,7 @@ module ApplicationHelper
     html.html_safe
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def theme_button(name, theme = nil)
     image_path(theme_path("buttons/#{name}.png", theme))
   end
@@ -771,6 +779,7 @@ module ApplicationHelper
     nil
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def table_of(array, html_options = {}, &block)
     coln = html_options.delete(:columns) || 3
     html = ''
@@ -791,6 +800,7 @@ module ApplicationHelper
 
   # TOOLBAR
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def menu_to(name, url, options = {})
     raise ArgumentError.new("##{__method__} cannot use blocks") if block_given?
 
@@ -924,6 +934,7 @@ module ApplicationHelper
     end
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def form_fields(&block)
     content_tag(:div, capture(&block), class: 'form-fields')
   end
@@ -998,6 +1009,7 @@ module ApplicationHelper
     html
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def product_stocks_options(product)
     options = []
     options += product.stocks.collect { |x| [x.label, x.id] }
@@ -1005,6 +1017,7 @@ module ApplicationHelper
     options
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def condition_label(condition)
     if condition =~ /^generic/
       klass = condition.split(/\-/)[1].pluralize.classify.constantize
@@ -1140,14 +1153,6 @@ module ApplicationHelper
     result << filler if unbalanced
 
     safe_join(result)
-  end
-
-  def no_turbolink?
-    if content_for(:no_turbolink)
-      { data: { turbo: false } }
-    else
-      { data: nil }
-    end
   end
 
   private

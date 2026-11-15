@@ -22,7 +22,6 @@ gem 'rails', '~> 8.1.0'
 gem 'bootsnap', '>= 1.1.0', require: false
 
 # IRB and CLI
-gem 'fiddle'
 gem 'irb', '~> 1.3'
 gem 'rake', '~> 13.0'
 
@@ -104,7 +103,6 @@ gem 'uuidtools', '~> 2.2'
 gem 'devise', '~> 4.8'
 gem 'devise-i18n-views', '~> 0.3.7'
 gem 'devise_invitable', '~> 2.0'
-gem 'googleauth'
 gem 'omniauth', '~> 2.1'
 gem 'omniauth-rails_csrf_protection', '~> 1.0'
 gem 'omniauth-oauth2', '~> 1.8'
@@ -142,12 +140,8 @@ gem 'xml_errors_parser', github: 'ekylibre/xsd_errors_parser', branch: 'main'
 
 # Web services
 gem 'faraday', '~> 2.5'
-gem 'google-cloud-bigquery'
-gem 'mechanize', '~> 2.7'
-gem 'rubyntlm', '>= 0.3.2'
 gem 'savon', '2.12'
 gem 'stripe'
-
 
 # Used to convert markdown to html
 gem 'gitlab_kramdown', '~> 0.6'
@@ -157,17 +151,12 @@ gem 'lexicon-common', '~> 0.2.0'
 
 # Gems removed from the Ruby standard library
 gem 'base64'
-gem 'benchmark'
 gem 'bigdecimal'
 gem 'csv'
-gem 'drb'
-gem 'mutex_m'
-gem 'nkf'
+gem 'nkf' # kconv, required by httpi (Savon)
 gem 'observer'
 gem 'ostruct'
 gem 'rss'
-
-
 
 # Application server
 gem 'puma', '~> 6.4'
@@ -219,8 +208,6 @@ group :test do
   gem 'minitest-reporters', '~> 1.4'
 
   gem 'factory_bot', '< 5'
-
-  gem 'pdf-reader', '~> 2.4'
 
   gem 'simplecov', '~> 0.21.2'
   gem 'simplecov-cobertura', '~> 2.1.0'

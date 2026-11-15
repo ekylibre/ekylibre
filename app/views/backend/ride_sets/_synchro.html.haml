@@ -1,3 +1,5 @@
+-# NOTE: not rendered by the core application (audit of the Rails 8.1 upgrade).
+-# Kept because the Samsys/Traccar plugins may render it: remove it if none does.
 - if Integration.find_by(nature: 'samsys').present?
   - job_running = Preference.get(:samsys_fetch_job_running, false, :boolean)&.value
   - main_toolbar do |t|

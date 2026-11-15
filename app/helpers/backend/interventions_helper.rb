@@ -178,6 +178,7 @@ module Backend
       computation
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def new_geometry_collection(geometries)
       if geometries.is_a?(Array) && geometries.any?
         Geo.new_geometry("SRID=4326;GEOMETRYCOLLECTION(#{geometries.map { |geo| geo[:shape].to_wkt.split(';')[1] }.join(',')})") # .convert_to(:multi_polygon)

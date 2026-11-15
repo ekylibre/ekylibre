@@ -21,6 +21,7 @@ module PeriodicCalculable
       end
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def averages_of_periods(options = {})
       calculate_in_periods(:avg, { name: :average }.merge(options))
     end
@@ -29,6 +30,7 @@ module PeriodicCalculable
       calculate_in_periods(:sum, { name: :sum }.merge(options))
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def counts_of_periods(options = {})
       calculate_in_periods(:count, { name: :count }.merge(options))
     end

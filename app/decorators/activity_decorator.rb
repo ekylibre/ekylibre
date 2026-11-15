@@ -51,6 +51,7 @@ class ActivityDecorator < Draper::Decorator
       costs.each { |key, _value| costs[key] = costs[key].to_i }
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def decorated_activity_productions(current_campaign)
       activity_productions = object
                              .productions
@@ -69,6 +70,7 @@ class ActivityDecorator < Draper::Decorator
       }
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def sum_activities_productions_surface_area
       object
         .productions
@@ -76,6 +78,7 @@ class ActivityDecorator < Draper::Decorator
         .sum
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def new_productions_costs_hash
       {
         global_costs: {
@@ -102,6 +105,7 @@ class ActivityDecorator < Draper::Decorator
       }
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def calculated_surface_area(surface_area)
       surface_area
         .in(:hectare)

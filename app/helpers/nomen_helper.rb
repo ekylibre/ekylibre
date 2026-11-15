@@ -33,6 +33,7 @@ module NomenHelper
     item.rise { |i| nomenclature[i.name] }
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def variety_color(activity)
     if (variety = Onoma::Variety.find(activity.cultivation_variety))
       path = item_color(variety)
