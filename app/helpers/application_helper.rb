@@ -303,7 +303,7 @@ module ApplicationHelper
 
   def link_to_async_action(label, job, options, html_options = { class: '' })
     html_options[:class] += ' btn-spinner'
-    html_options = html_options.merge(data: { perform_job_button: true, job: job })
+    html_options = html_options.merge(data: { perform_job_button: true, job: job, controller: 'perform-job-button' })
     active = Preference[job + '_running'] rescue false
     link_to(options, html_options) do
       (label + " " + content_tag('span', nil, class: "spinner #{active ? 'active' : nil}")).html_safe

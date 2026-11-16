@@ -72,7 +72,7 @@
         = f.input :humidity, label: "#{:weather_humidity.tl} (%)",
           as: :string, input_html: { type: 'number', step: 1, min: 0, max: 100 }
 
-        = f.input :early_reentry, label: :early_reentry.tl, hint: :early_reentry_hint.tl
+        = f.input :early_reentry, label: :early_reentry.tl, hint: :early_reentry_hint.tl, input_html: { data: { controller: 'early-reentry' } }
         #early-reentry-details{ style: f.object.early_reentry ? '' : 'display: none;' }
           = f.input :early_reentry_ppe_description, as: :text, input_html: { rows: 2 }
           = f.input :early_reentry_reason, as: :text, input_html: { rows: 2 }

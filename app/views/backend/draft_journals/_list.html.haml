@@ -74,9 +74,9 @@
                 %i.no-error
               - else
                 - if entry.has_fec_date_error
-                  %i.fec-icon-error{ data: { category: 'date' }}
+                  %i.fec-icon-error{ data: { category: 'date', controller: 'fec-compliance-errors', action: 'click->fec-compliance-errors#show' }}
                 - if entry.has_fec_base_error
-                  %i.fec-icon-error{ data: { category: 'base' }}
+                  %i.fec-icon-error{ data: { category: 'base', controller: 'fec-compliance-errors', action: 'click->fec-compliance-errors#show' }}
 
 - if @draft_entries_count > 0
   .footer-btn-container

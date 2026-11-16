@@ -1,6 +1,6 @@
 = f.object.errors.inspect if Rails.env.development? && f.object.errors.any?
 = field_set class: "delivery-item" do
-  = f.input :sampled_at
+  = f.input :sampled_at, input_html: { data: { controller: 'inspection-sampled-at' } }
   = f.referenced_association :activity, as: :hidden
   = f.referenced_association :product, source:  { scope: { availables: [at: f.object.sampled_at.strftime("%Y-%m-%d %H:%M")], of_expression: 'is plant and has indicator shape' }}, input_html: { data: {product_of_delivery_item: {url: backend_plant_path("RECORD_ID", format: :json)}}}
   = f.input(:implanter_application_width, wrapper: :append) do

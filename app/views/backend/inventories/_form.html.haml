@@ -6,7 +6,7 @@
   .span.add-container= :inventory_category_warning.tl
   - f.clear_actions!
   - f.add do
-    = link_to(:validate.tl, new_backend_inventory_path(product_nature_category: 'all'), class: 'btn btn-primary validate-inventory-category', data: { validate_tl: :validate.tl })
+    = link_to(:validate.tl, new_backend_inventory_path(product_nature_category: 'all'), class: 'btn btn-primary validate-inventory-category', data: { validate_tl: :validate.tl, controller: 'inventory-link' })
 - else
   = field_set do
     .delivery-item

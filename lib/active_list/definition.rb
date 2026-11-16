@@ -333,6 +333,7 @@ module ActiveList
         opts = { class: (@options[:icon_name] || @name).to_s }
         opts['data-confirm'] = @options[:confirm].to_s.t(scope: 'labels') if @options[:confirm]
         opts[:method] = @options[:method].to_s.underscore.to_sym if @options[:method]
+        opts[:data] = @options[:data] if @options[:data]
         opts
       end
 

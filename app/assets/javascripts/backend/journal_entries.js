@@ -27,7 +27,8 @@
         return change_item.find('.financial-year-currency').html(data.to);
       }
     });
-    return $.checkDate($(this));
+    // checks the date against the financial year (financial-year-dates controller)
+    return $('#financial-year-dates').trigger('financial-year-dates:check');
   };
 
   $(document).on('change keyup', '#journal-entry-form #journal_entry_printed_on', E.checkFinancialYearCurrency);
