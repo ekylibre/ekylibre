@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*
  * Spatial index of layer objects using RTree.js
  * https://github.com/imbcmdth/RTree

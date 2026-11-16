@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 (function (E, $) {
   function getAllocatedInputAmountSum() {
     return $('input[type=number].allocation').toArray().reduce(((acc, e) => acc + parseFloat(e.value) || 0), 0)

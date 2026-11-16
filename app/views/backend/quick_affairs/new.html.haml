@@ -29,7 +29,7 @@
             - [:existing, :new].each do |label|
               - mode = @mode_for || Hash.new('')
               - checked = Regexp.new(mode[attribute]) =~ label
-              = radio_button_tag :"mode-#{attribute}", label.to_s, checked, { data: { show: ".#{label}-#{attribute}" } }
+              = radio_button_tag :"mode-#{attribute}", label.to_s, checked, { data: { show: ".#{label}-#{attribute}", controller: 'visibility-toggle' } }
               = label_tag :"mode-#{attribute}", label.tl
 
   = field_set trade_model_name.human, class: 'new-trade hidden' do

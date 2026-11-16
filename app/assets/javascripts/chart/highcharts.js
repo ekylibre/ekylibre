@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 // Needs base HighCharts files
 //
 //= require jquery

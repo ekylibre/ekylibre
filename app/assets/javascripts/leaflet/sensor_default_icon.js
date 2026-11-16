@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*
  * L.Icon.SensorDefault is the blue marker icon with white 'wi-fi' symbol used
  * by default for sensor positions. It behaves like DefaultIcon on all other accounts.

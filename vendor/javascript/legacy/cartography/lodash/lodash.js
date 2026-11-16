@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /**
  * @license
  * Lodash <https://lodash.com/>
@@ -17102,4 +17103,4 @@
     // Export to the global object.
     root._ = _;
   }
-}.call(this));
+}.call(window));

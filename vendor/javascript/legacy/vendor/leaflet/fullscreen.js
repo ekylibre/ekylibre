@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 (function() {
 
 L.Control.FullScreen = L.Control.extend({

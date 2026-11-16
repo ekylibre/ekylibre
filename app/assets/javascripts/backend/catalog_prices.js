@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 // allows price and tax auto filling in sales view
 
 (function($) {

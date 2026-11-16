@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 // Selectors for unroll action
 
 (function(E, $) {

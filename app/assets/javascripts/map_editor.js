@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 //= require_self
 //= require mapeditor/simple
 //= require mapeditor/categories

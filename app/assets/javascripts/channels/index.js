@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 // Action Cable provides the framework to deal with WebSockets in Rails.
 // You can generate new channels where WebSocket features live using the rails generate channel command.
 //
@@ -5,8 +6,8 @@
 //= require_self
 //= require_tree .
 
-if (!this.cable) {
-    this.cable = {}
-    this.cable.consumer = ActionCable.createConsumer();
-    this.cable.subscriptions = {};
+if (!window.cable) {
+    window.cable = {}
+    window.cable.consumer = ActionCable.createConsumer();
+    window.cable.subscriptions = {};
 }

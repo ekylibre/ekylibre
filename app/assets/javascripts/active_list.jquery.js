@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 const ActiveList = {};
 
 (function($, AL) {
@@ -293,3 +294,5 @@ const ActiveList = {};
   });
 
 })(jQuery, ActiveList);
+
+Object.assign(window, { ActiveList });

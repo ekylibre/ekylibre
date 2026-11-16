@@ -17,6 +17,7 @@
     additional_data = {}
     if reference.name.to_s == 'plant_medicine'
       additional_data[:lights] = '.input-append'
+      additional_data[:controller] = 'lights'
     end
 
   = f.input(:quantity, wrapper: :append, required: f.object.class.validators_on(:quantity_population).any? { |v| v.is_a? ActiveRecord::Validations::PresenceValidator }) do

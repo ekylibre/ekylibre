@@ -4,7 +4,7 @@
 = kujaku do |k|
   - k.text
   - k.helper do
-    = select_tag(:nature_id, options_for_select(subscription_natures.map{ |x| [x.name, x.id] }, selected: params[:nature_id].to_i), data: { dependents: "#subscriptions_options" })
+    = select_tag(:nature_id, options_for_select(subscription_natures.map{ |x| [x.name, x.id] }, selected: params[:nature_id].to_i), data: { dependents: "#subscriptions_options", controller: "dependents" })
     %label= :select_date.tl
     = date_field_tag(:instant, session[:subscriptions_instant])
   - k.multi_choice(:state, [:trialing, :past_due, :unpaid, :active, :canceled].map{ |s| [s.tl, s] })

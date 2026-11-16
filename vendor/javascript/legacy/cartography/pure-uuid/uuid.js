@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*!
 **  Pure-UUID -- Pure JavaScript Based Universally Unique Identifier (UUID)
 **  Copyright (c) 2004-2017 Ralf S. Engelschall <rse@engelschall.com>
@@ -37,7 +38,7 @@
     else
         /*  Browser environment  */
         root[name] = factory(root);
-}(this, "UUID", function (/* root */) {
+}(window, "UUID", function (/* root */) {
 
     /*  utility function: minimal Pseudo Random Number Generator (PRNG)  */
     var prng = function (len, radix) {
@@ -728,4 +729,3 @@
     /*  export API  */
     return UUID;
 }));
-

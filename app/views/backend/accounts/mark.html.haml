@@ -22,7 +22,7 @@
       = hidden_field_tag(x, params[x])
 
     %span.action-form.btn-group.hidden
-      = link_to :add_compensation_entry.tl, { controller: :journal_entries, action: :new, redirect: request.fullpath }, { class: 'btn btn-default', id: 'new-entry', name: :journal_entry_items_ids, data: { complete_link_with_checked_row_ids: '#mark_journal_entry_items input[type="checkbox"]', show_if_checked: 'two-or-more' } }
+      = link_to :add_compensation_entry.tl, { controller: :journal_entries, action: :new, redirect: request.fullpath }, { class: 'btn btn-default', id: 'new-entry', name: :journal_entry_items_ids, data: { complete_link_with_checked_row_ids: '#mark_journal_entry_items input[type="checkbox"]', show_if_checked: 'two-or-more', controller: 'checked-rows-link' } }
 
     .active-list-actions
       - lettered_items_preference = current_user.preference('backend/accounts.mark_journal_entry_items.lettered_items.masked', 'true', :boolean)

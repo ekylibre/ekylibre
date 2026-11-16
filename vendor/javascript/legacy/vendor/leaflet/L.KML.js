@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*!
 	Copyright (c) 2011-2015, Pavel Shramov, Bruno Bergot - MIT licence
 */

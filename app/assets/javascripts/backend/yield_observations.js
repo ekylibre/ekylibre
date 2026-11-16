@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 $(document).on('change', '.edit_yield_observation .plant-fields select', function(event) {
   const id = event.target.value;
   const prefix = event.target.id.split('product_id')[0];

@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 //= require jquery.blank
 //= require jquery-ui/widgets/sortable
 

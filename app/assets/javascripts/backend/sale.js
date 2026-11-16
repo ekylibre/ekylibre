@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 (function (E) {
   // Sets the time of the selected date if the
   function handleSelectDate() {

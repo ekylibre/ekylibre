@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*!
  * Modernizr v2.8.3
  * www.modernizr.com
@@ -1304,7 +1305,7 @@ window.Modernizr = (function( window, document, undefined ) {
         // shiv the document
         shivDocument(document);
 
-    }(this, document));
+    }(window, document));
     /*>>shiv*/
 
     // Assign private properties to the return object with prefix
@@ -1403,4 +1404,4 @@ window.Modernizr = (function( window, document, undefined ) {
 
     return Modernizr;
 
-})(this, this.document);
+})(window, window.document);

@@ -1,11 +1,11 @@
-.payments-list{ data: { outgoing_payment_third: true, trigger_container: true } }
+.payments-list{ data: { outgoing_payment_third: true, trigger_container: true, controller: 'triggerable', action: 'click->triggerable#toggle' } }
   .third-header
     %span.third-header__title
       = third.full_name
       = t('labels.third_balance', balance: third.balance, supplier_account_balance: third.supplier_accounting_balance)
     %i.third-header__trigger{ data: { trigger: true } }
 
-  .invoices-list{ data: { checkable: true } }
+  .invoices-list{ data: { checkable: true, controller: 'check-all', action: 'click->check-all#toggle' } }
     %div{ data: { triggerable: true } }
       .invoices-list__header
         .invoices-list__column--width-sm

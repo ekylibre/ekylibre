@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 //= require bootstrap/tooltip
 //= require bootstrap/dropdown
 //= require jquery-ui/widgets/slider

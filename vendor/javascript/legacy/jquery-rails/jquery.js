@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*!
  * jQuery JavaScript Library v1.12.4
  * http://jquery.com/

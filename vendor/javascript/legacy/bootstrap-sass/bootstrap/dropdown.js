@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /* ========================================================================
  * Bootstrap: dropdown.js v3.4.1
  * https://getbootstrap.com/docs/3.4/javascript/#dropdowns

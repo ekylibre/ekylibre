@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*!
  * typeahead.js 0.11.1
  * https://github.com/twitter/typeahead.js
@@ -14,7 +15,7 @@
     } else {
         root["Bloodhound"] = factory(jQuery);
     }
-})(this, function($) {
+})(window, function($) {
     var _ = function() {
         "use strict";
         return {
@@ -927,7 +928,7 @@
     } else {
         factory(jQuery);
     }
-})(this, function($) {
+})(window, function($) {
     var _ = function() {
         "use strict";
         return {

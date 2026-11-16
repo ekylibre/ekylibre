@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 (function(ko, $) {
 
   if (!ko.constants) { ko.constants = {}; }

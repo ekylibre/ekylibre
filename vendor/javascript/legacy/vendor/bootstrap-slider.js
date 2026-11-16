@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*! =======================================================
                       VERSION  9.8.0              
 ========================================================= */
@@ -1900,3 +1901,5 @@ var windowIsDefined = (typeof window === "undefined" ? "undefined" : _typeof(win
 
 	return Slider;
 });
+
+Object.assign(window, { _typeof, windowIsDefined });

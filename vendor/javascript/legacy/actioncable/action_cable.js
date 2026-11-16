@@ -1,7 +1,8 @@
+// Converted from a classic script: top-level declarations stay global
 (function(global, factory) {
   typeof exports === "object" && typeof module !== "undefined" ? factory(exports) : typeof define === "function" && define.amd ? define([ "exports" ], factory) : (global = typeof globalThis !== "undefined" ? globalThis : global || self, 
   factory(global.ActionCable = {}));
-})(this, (function(exports) {
+})(window, (function(exports) {
   "use strict";
   var adapters = {
     logger: typeof console !== "undefined" ? console : undefined,

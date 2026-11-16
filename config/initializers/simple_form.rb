@@ -169,19 +169,14 @@ SimpleForm.setup do |config|
   # config.i18n_scope = 'simple_form'
 end
 
+# Numeric inputs are text inputs normalized by the numeric-input Stimulus
+# controller (decimal comma, arrow keys)
 module SeparatorHandling
   def input(wrapper_options = nil)
-    validation = <<-JS
-      if(/^\\d*[\.,]\\d*$/.test(value)){
-        value=value.replace(",",".");
-      } else {
-        value=value.replace(/[^\\d.-]/g, "")
-                   .replace(/\\./, "DOT")
-                   .replace(/\\./g, "")
-                   .replace(/DOT/, ".");
-      };
-    JS
-    super(wrapper_options.merge(oninput: validation)).gsub('type="number"', 'type="text"')
+    data = (input_html_options[:data] ||= {})
+    data[:controller] = [data[:controller], 'numeric-input'].compact.join(' ')
+    data[:action] = [data[:action], 'keyup->numeric-input#step'].compact.join(' ')
+    super.gsub('type="number"', 'type="text"')
   end
 end
 

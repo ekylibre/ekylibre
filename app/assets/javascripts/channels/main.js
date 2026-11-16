@@ -1,7 +1,11 @@
+// Converted from a classic script: top-level declarations stay global
 (function (E, cable, $) {
+  // Formerly implicit globals
+  let subscription, triggerAnimation, removeAnimation, displayItems, template;
+
   E.onDomReady(function () {
     if (!cable.subscriptions.MainChannel){
-      user_email = $("#ws-att").data("current-account");
+      const user_email = $("#ws-att").data("current-account");
       subscribe_main_ws(user_email);
     }
   });

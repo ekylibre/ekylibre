@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 (function(E, $) {
   'use strict';
   const PURCHASE_PROCESS_FORM = '#new_reception, #new_purchase_invoice, .edit_reception, .edit_purchase_invoice';

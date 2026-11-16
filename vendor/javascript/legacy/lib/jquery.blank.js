@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 // Permit to test is avalue is blank
 (function($) {
   'use strict';

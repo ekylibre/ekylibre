@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 (((E, $) => $(document).on('click', '.notify-accountant-action', function(event) {
   event.preventDefault();
   const exchange_id = $(event.target).parents('tr').data('id');

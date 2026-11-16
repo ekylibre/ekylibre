@@ -24,7 +24,7 @@
         = radio_button_tag :interval, 'months'
     .toolbar-content.submit-filters
       .main-toolbar.toolbar.custom-main-toolbar
-        = button_tag class: 'btn btn-default', id: 'fec-export-submit' do
+        = button_tag class: 'btn btn-default', id: 'fec-export-submit', data: { controller: 'fec-export', action: 'click->fec-export#download' } do
           <i class='icon icon-download'></i> #{:download.tl}
 
 - else

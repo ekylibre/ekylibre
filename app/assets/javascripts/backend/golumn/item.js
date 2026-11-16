@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 golumn.Item = class Item {
   constructor(id, name, status, sex, show_path, parent) {
 

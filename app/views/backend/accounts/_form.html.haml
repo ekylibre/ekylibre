@@ -4,7 +4,7 @@
 = field_set do
   = f.input :nature, as: :radio_buttons, show: '.{{value}}-nature-options'
   .general-nature-options.centralizing-nature-options
-    = f.input :number, input_html: { data: { filter_collection: '#account_usages' } }
+    = f.input :number, input_html: { data: { filter_collection: '#account_usages', controller: 'filter-collection', action: 'keyup->filter-collection#filter' } }
   - unless f.object.protected_auxiliary_number?
     .auxiliary-nature-options
       = f.input :centralizing_account, collection: Onoma::Account.select(&:centralizing), required: true, value_method: :name, label_method: lambda {|a| a.send(Account.accounting_system)+ " - " + a.name.tl}

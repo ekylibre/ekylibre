@@ -21,21 +21,23 @@ module Upgrade
       assert_includes body, 'import "legacy_globals"'
       assert_select 'link[rel=stylesheet][href*="themes/tekyla/all"]'
 
-      legacy = css_select('script[src][defer]').map { |script| script['src'] }
-      assert legacy.any? { |src| src.include?('legacy/jquery-rails/jquery') }, 'jQuery must be loaded as a legacy script'
-      assert legacy.index { |src| src.include?('legacy/jquery-rails/jquery') } < legacy.index { |src| src.include?('legacy_setup') },
-             'Legacy scripts must keep the Sprockets order'
-
-      # Modules and globals run before the deferred legacy scripts
-      assert body.index('import "legacy_globals"') < body.index(legacy.first)
+      # Legacy scripts are modules imported after the globals they rely on
+      assert_includes body, 'import "legacy"'
+      assert body.index('import "legacy_globals"') < body.index('import "legacy"')
+      refute css_select('script[src][defer]').any? { |script| script['src'].include?('jquery') },
+             'jQuery is not a classic script anymore'
+      importmap = JSON.parse(css_select('script[type=importmap]').first.text)['imports']
+      assert importmap.key?('legacy/jquery-rails/jquery')
+      assert importmap.key?('scripts/legacy_setup')
       refute_includes body, '/packs/'
       refute_match(/turbolinks/i, body)
     end
 
-    test 'every legacy script of the manifest is served' do
-      JavascriptsHelper::LEGACY_JAVASCRIPTS.each do |path|
-        assert Rails.application.assets.load_path.find(path), "Missing legacy script #{path}"
-      end
+    test 'every module imported by the legacy entry is pinned and keeps the historical order' do
+      imports = Rails.root.join('app/javascript/legacy.js').read.scan(/^import '([^']+)';/).flatten
+      pinned = JSON.parse(Rails.application.importmap.to_json(resolver: ActionController::Base.helpers))['imports'].keys
+      imports.each { |name| assert_includes pinned, name, "Module #{name} is not pinned" }
+      assert imports.index('legacy/jquery-rails/jquery') < imports.index('scripts/legacy_setup'), 'jQuery comes before the scripts using it'
     end
 
     test 'every theme compiles with Dart Sass' do

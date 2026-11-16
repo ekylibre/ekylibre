@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 (function(E, $) {
 
   $(document).on('ajax:success', "#analysis-items", function(event, item) {

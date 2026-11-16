@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 visualization.Heatmap = class Heatmap {
 
   constructor(layer, data, options) {

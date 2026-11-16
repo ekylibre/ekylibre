@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*
  * Geodesic routines from GeographicLib translated to JavaScript.  See
  * http://geographiclib.sourceforge.net/html/js/

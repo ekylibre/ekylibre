@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 //= require jquery-ui/widgets/button
 //= require jquery-ui/widgets/draggable
 //= require jquery-ui/widgets/mouse

@@ -15,7 +15,7 @@
       %span.addon= :to.tl
       = date_field_tag :stopped_at, params[:stopped_at], disabled: @affairs.present?
 
-  = f.association :mode, label: :payment_mode_form_label.tl, input_html: { data: { trigger_visibility: '#first-check-number', trigger_visibility_url: '/backend/outgoing_payment_modes/:id/sepa' } }
+  = f.association :mode, label: :payment_mode_form_label.tl, input_html: { data: { trigger_visibility: '#first-check-number', trigger_visibility_url: '/backend/outgoing_payment_modes/:id/sepa', controller: 'sepa-visibility' } }
   .control-group#first-check-number{ data: { visibility_triggered_by: '#outgoing_payment_list_mode_id' } }
     = label_tag :bank_check_number, :first_check_number.tl, class: 'control-label'
     .controls

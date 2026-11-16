@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 // This module permits to execute an procedure to generate operations
 // with the user interaction.
 

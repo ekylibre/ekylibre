@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 // Apache ECharts glue for Ekylibre.
 //
 // This file is the replacement for chart/highcharts. It exposes:

@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*
  Highcharts JS v9.3.2 (2021-11-29)
 

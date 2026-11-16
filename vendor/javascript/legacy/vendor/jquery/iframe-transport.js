@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*
  * jQuery Iframe Transport Plugin
  * https://github.com/blueimp/jQuery-File-Upload

@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 golumn.Group = class Group {
   constructor(id, name, edit_path, containers) {
     this.id = id;

@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*
  * Provides clustering for GhostLabels
 
@@ -208,4 +209,3 @@ L.GhostLabelCluster = L.LayerGroup.extend({
 
 
 L.ghostLabelCluster  = options => new (L.GhostLabelCluster)(options || {});
-

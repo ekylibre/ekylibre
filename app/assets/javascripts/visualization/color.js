@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 // Add sprockets directives below:
 
 visualization.Color = class Color {

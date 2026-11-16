@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 // This [jQuery](https://jquery.com/) plugin implements an `<iframe>`
 // [transport](https://api.jquery.com/jQuery.ajax/#extending-ajax) so that
 // `$.ajax()` calls support the uploading of files using standard HTML file

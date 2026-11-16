@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 visualization.Points = class Points {
 
   constructor(layer, data, options) {

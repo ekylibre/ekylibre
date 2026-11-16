@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 //= require jquery-ui/ie
 //= require jquery-ui/version
 //= require jquery-ui/widget

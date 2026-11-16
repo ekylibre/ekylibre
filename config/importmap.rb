@@ -7,6 +7,11 @@ pin '@hotwired/stimulus', to: 'stimulus.min.js'
 pin '@hotwired/stimulus-loading', to: 'stimulus-loading.js'
 pin_all_from 'app/javascript/controllers', under: 'controllers'
 pin 'legacy_globals', to: 'legacy_globals.js'
+# Legacy jQuery scripts (app/assets/javascripts) and their vendored libraries
+# (vendor/javascript/legacy), imported in order by the `legacy` module
+pin 'legacy', to: 'legacy.js'
+pin_all_from 'app/assets/javascripts', under: 'scripts', to: '', preload: false
+pin_all_from 'vendor/javascript/legacy', under: 'legacy', preload: false
 pin 'duke_widget', to: 'duke_widget.js'
 pin_all_from 'app/javascript/components', under: 'components'
 pin_all_from 'app/javascript/duke', under: 'duke'

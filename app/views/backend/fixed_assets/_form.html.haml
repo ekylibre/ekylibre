@@ -36,7 +36,7 @@
         - %i[depreciation_period depreciation_percentage].each_with_index do |depreciation_type , index|
           %span.radio
             = label_tag depreciation_type do
-              = radio_button_tag 'depeciation_type', depreciation_type, index == 0 , id: depreciation_type, data: { show: ".{{value}}"}
+              = radio_button_tag 'depeciation_type', depreciation_type, index == 0 , id: depreciation_type, data: { show: '.{{value}}', controller: 'visibility-toggle' }
               = depreciation_type.tl
 
     = f.input :depreciation_percentage, label: :value.tl, input_html: { name: 'fixed_asset[linear_depreciation_percentage]' } do

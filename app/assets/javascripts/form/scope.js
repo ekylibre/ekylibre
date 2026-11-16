@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 (function($) {
 
   // This method scope css selection inside a form or the value of data-scoper attribute

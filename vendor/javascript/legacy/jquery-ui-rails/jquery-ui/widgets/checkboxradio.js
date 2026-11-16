@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 //= require jquery-ui/escape-selector
 //= require jquery-ui/form-reset-mixin
 //= require jquery-ui/labels

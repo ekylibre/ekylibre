@@ -1,4 +1,5 @@
-// Setup of the legacy scripts (loaded in config/legacy_javascripts.yml order)
+// Converted from a classic script: top-level declarations stay global
+// Setup of the legacy scripts (imported in order by app/javascript/legacy.js)
 
 // FIX Browser interoperability
 // href function seems to be ineffective

@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 //= require lodash/lodash.js
 //= require pure-uuid/uuid.js
 //= require leaflet-providers/leaflet-providers.js
@@ -13,4 +14,3 @@
 
 //= require_tree ./cartography
 //= require cartography
-

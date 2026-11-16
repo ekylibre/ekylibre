@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 visualization.PauseGroup = class PauseGroup {
 
   constructor(layer, data, options) {

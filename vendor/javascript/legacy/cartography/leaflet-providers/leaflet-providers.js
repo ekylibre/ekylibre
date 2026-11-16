@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 (function (root, factory) {
 	if (typeof define === 'function' && define.amd) {
 		// AMD. Register as an anonymous module.
@@ -9,7 +10,7 @@
 		// Assume Leaflet is loaded into global object L already
 		factory(L);
 	}
-}(this, function (L) {
+}(window, function (L) {
 	'use strict';
 
 	L.TileLayer.Provider = L.TileLayer.extend({

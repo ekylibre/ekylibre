@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 (function () {
 	'use strict';
 
@@ -476,4 +477,3 @@
 		return new L.Control.Layers.Provided(baseLayers, overlays, options);
 	};
 }());
-

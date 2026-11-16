@@ -8,7 +8,7 @@
     = csrf_meta_tags
     = theme_link_tag
     = javascript_tags
-  %body.body-dialog
+  %body.body-dialog{ data: { controller: global_stimulus_controllers } }
     = heading_tag
     = notifications_tag
     = yield

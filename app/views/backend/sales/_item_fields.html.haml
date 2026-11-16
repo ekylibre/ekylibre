@@ -75,7 +75,7 @@
       .item-form-information
         - if Preference[:use_sale_catalog]
           .item-form.item-form__activity
-            - content_info = content_tag(:i, nil, title: :catalog_update_title.tl, type: "button", data: { content: :catalog_update_description.tl, toggle: 'popover' })
+            - content_info = content_tag(:i, nil, title: :catalog_update_title.tl, type: "button", data: { content: :catalog_update_description.tl, toggle: 'popover', controller: 'popover' })
             = f.input(:catalog_item_update, label: "#{:catalog_item_update.tl} #{content_info}".html_safe, label_html: { class: 'bubble-info' })
         - if Preference[:distribute_sales_and_purchases_on_activities] && current_user.can?(:read, :activities) && ActivityBudget.opened.any?
           .item-form.item-form__activity

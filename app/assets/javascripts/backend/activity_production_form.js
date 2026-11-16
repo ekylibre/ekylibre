@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 (function (E, $) {
     const onKeyUpDelay = 1000;
     const namingFromatUrl = '/backend/naming_format_land_parcels/build.json';

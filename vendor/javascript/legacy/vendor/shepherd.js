@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*! tether-shepherd 1.8.0 */
 
 (function(root, factory) {
@@ -8,7 +9,7 @@
   } else {
     root.Shepherd = factory(root.Tether);
   }
-}(this, function(Tether) {
+}(window, function(Tether) {
 
 /* global Tether */
 

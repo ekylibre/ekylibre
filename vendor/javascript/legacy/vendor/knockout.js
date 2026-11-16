@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*!
  * Knockout JavaScript library v3.4.0
  * (c) Steven Sanderson - http://knockoutjs.com/

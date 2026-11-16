@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 golumn.Container = class Container {
   constructor(id, name, items, parent) {
     this.name = name;

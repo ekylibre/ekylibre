@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 //= require jquery-ui/widgets/controlgroup
 //= require jquery-ui/widgets/checkboxradio
 //= require jquery-ui/keycode

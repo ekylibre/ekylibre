@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 //= require bootstrap/modal
 
 (function(E, G, $) {
@@ -111,7 +112,7 @@
   }
 
 
-  this.loadData = (golumn, scope, element) => {
+  window.loadData = (golumn, scope, element) => {
     $.ajax('/backend/animals/load_animals', {
       type: 'GET',
       dataType: 'JSON',
@@ -221,7 +222,7 @@
     return false;
   });
 
-  this.onLoad = () => $("*[data-golumns='animal']").each(function() {
+  window.onLoad = () => $("*[data-golumns='animal']").each(function() {
     const golumn_id = $(this).data("golumns");
     ko.unapplyBindings($(document.body));
 

@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 (function($) {
 
   var cocoon_element_counter = 0;
@@ -142,5 +143,3 @@
   });
 
 })(jQuery);
-
-

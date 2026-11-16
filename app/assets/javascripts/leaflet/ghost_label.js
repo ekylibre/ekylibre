@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*
  * Extend L.Tooltip to provide a label on centroid, calculated from a L.Latlng[]
  * options:
@@ -98,4 +99,3 @@ L.extendedMethods = {
 
 L.Polygon.include(L.extendedMethods);
 L.FeatureGroup.include(L.extendedMethods);
-

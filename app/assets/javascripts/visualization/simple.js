@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 visualization.Simple = class Simple {
 
   constructor(layer, data, options) {

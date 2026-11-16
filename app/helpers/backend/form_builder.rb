@@ -179,6 +179,10 @@ module Backend
       if options[:hide]
         options[:input_html]['data-hide'] = clean_targets(options.delete(:hide))
       end
+      if options[:input_html]['data-show'] || options[:input_html]['data-hide']
+        data = (options[:input_html][:data] ||= {})
+        data[:controller] = [data[:controller], 'visibility-toggle'].compact.join(' ')
+      end
       unless options.key?(:disabled)
         if @object.is_a?(ActiveRecord::Base) && !@object.new_record? &&
           @object.class.readonly_attributes.include?(attribute_name.to_s)
@@ -195,6 +199,8 @@ module Backend
         autocomplete[:action] ||= :autocomplete
         autocomplete[:format] ||= :json
         options[:input_html]['data-autocomplete'] = @template.url_for(autocomplete)
+        data = (options[:input_html][:data] ||= {})
+        data[:controller] = [data[:controller], 'autocomplete'].compact.join(' ')
       end
       filter = options[:filter]
       if filter
@@ -211,6 +217,8 @@ module Backend
         end
         options[:input_html]['data-filter-on-empty'] = filter[:on_empty].to_s if filter.key? :on_empty
         options[:input_html]['data-filter-rules'] = data_filters.to_json
+        data = (options[:input_html][:data] ||= {})
+        data[:controller] = [data[:controller], 'filtered-select'].compact.join(' ')
       end
       super(attribute_name, options, &block)
     end

@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*! tether 0.6.5 */
 
 
@@ -9,7 +10,7 @@
   } else {
     root.Tether = factory();
   }
-}(this, function(require,exports,module) {
+}(window, function(require,exports,module) {
 
 (function() {
   var Evented, addClass, defer, deferred, extend, flush, getBounds, getOffsetParent, getOrigin, getScrollBarSize, getScrollParent, hasClass, node, removeClass, uniqueId, updateClasses, zeroPosCache,
@@ -341,7 +342,7 @@
     getScrollBarSize: getScrollBarSize
   };
 
-}).call(this);
+}).call(window);
 
 (function() {
   var MIRROR_LR, MIRROR_TB, OFFSET_MAP, Tether, addClass, addOffset, attachmentToOffset, autoToFixedAttachment, defer, extend, flush, getBounds, getOffsetParent, getOuterSize, getScrollBarSize, getScrollParent, getSize, now, offsetToPx, parseAttachment, parseOffset, position, removeClass, tethers, transformKey, updateClasses, within, _Tether, _ref,
@@ -1028,7 +1029,7 @@
 
   this.Tether = extend(_Tether, Tether);
 
-}).call(this);
+}).call(window);
 
 (function() {
   var BOUNDS_FORMAT, MIRROR_ATTACH, defer, extend, getBoundingRect, getBounds, getOuterSize, getSize, updateClasses, _ref,
@@ -1337,7 +1338,7 @@
     }
   });
 
-}).call(this);
+}).call(window);
 
 (function() {
   var defer, getBounds, updateClasses, _ref;
@@ -1397,7 +1398,7 @@
     }
   });
 
-}).call(this);
+}).call(window);
 
 (function() {
   this.Tether.modules.push({
@@ -1436,8 +1437,8 @@
     }
   });
 
-}).call(this);
+}).call(window);
 
-return this.Tether;
+return window.Tether;
 
 }));

@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 /*
  * Creative Commons Copyright 2013 Ursudio <info@ursudio.com>
  * http://www.ursudio.com/

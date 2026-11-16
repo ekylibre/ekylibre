@@ -1,3 +1,4 @@
+// Converted from a classic script: top-level declarations stay global
 (function($) {
   "use strict";
 
@@ -21,4 +22,3 @@
 });
 
 })(jQuery);
-
