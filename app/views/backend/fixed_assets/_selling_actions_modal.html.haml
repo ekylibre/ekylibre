@@ -1,4 +1,4 @@
-.modal.fade#selling-actions-modal{ tabindex: '-1', role: 'dialog', 'aria-hidden': 'true', data: { sale_id: resource.sale_id } }
+.modal.fade#selling-actions-modal{ tabindex: '-1', role: 'dialog', 'aria-hidden': 'true', data: { sale_id: resource.sale_id, controller: 'fixed-asset-selling' } }
   .modal-dialog.modal-dialog-centered{ role: 'document' }
     .modal-content
       .modal-header.modal-header-generic
@@ -20,5 +20,5 @@
       .modal-footer.centered
         %button.btn.btn-secondary{ type: 'button', data: { dismiss: 'modal' } }= :cancel.tl
         - if @sale_items.any?
-          %button.btn.btn-primary#submit-form{ type: 'button', disabled: true }= :validate.tl
+          %button.btn.btn-primary#submit-form{ type: 'button', disabled: true, data: { action: 'click->fixed-asset-selling#submit' } }= :validate.tl
         = link_to :create_a_sale.tl, new_backend_sale_path(fixed_asset_id: params[:id]), class: 'btn btn-primary'

@@ -63,7 +63,7 @@
       .annotate{attrs}= f.input(:annotation, wrapper: :nested, input_html: { class: "annotation" })
       - attrs[:style] = item && item.variant && item.variant.depreciable? ? {} : 'display: none'
       .fixed-asset{attrs}
-        = f.input :fixed, show: :assets, input_html: { 'data-closest': :tr }
+        = f.input :fixed, show: :assets, input_html: { 'data-closest': :tr, data: { controller: 'fixed-quantity' } }
         - attrs = item.fixed ? {} : {style: 'display: none;'}
         #assets{attrs}
           = f.input :preexisting_asset, show: :existing_asset, hide: :new_asset, label: :asset_exists.tl, input_html: { 'data-closest': :tr }
