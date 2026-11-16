@@ -716,7 +716,7 @@ module Backend
               @template.content_tag(:div, class: 'controls') do
                 rights.collect do |interaction, right|
                   checked = resource_reference.include?(interaction.to_s)
-                  attributes = { class: "chk-access chk-access-#{interaction}", data: { access: "#{interaction}-#{resource}" } }
+                  attributes = { class: "chk-access chk-access-#{interaction}", data: { access: "#{interaction}-#{resource}", controller: 'access', action: 'click->access#toggle change->access#toggle' } }
                   if right.dependencies
                     attributes[:data][:need_accesses] = right.dependencies.join(' ')
                   end
