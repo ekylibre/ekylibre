@@ -21,7 +21,7 @@
             .import-title
               = "vendors.#{vendor}".t
 
-            = ekylibre_form_for(resource, url: backend_imports_path, html: { multipart: true }) do |f|
+            = ekylibre_form_for(resource, url: backend_imports_path, html: { multipart: true, data: { controller: 'import-form' } }) do |f|
               = f.input :nature, label: :file_nature.tl,  collection: collection
               .import-file-upload.hidden
                 = f.input :archive, label: false, id: 'import_nature'

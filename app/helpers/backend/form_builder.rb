@@ -82,6 +82,7 @@ module Backend
           html_options[:data] ||= {}
           html_options[:data][:association_insertion_maximum] = options[:maximum]
         end
+        html_options[:data][:controller] = 'nested-limits' if options[:minimum] || options[:maximum]
       end
       @template.content_tag(:div, html, html_options)
     end

@@ -3,7 +3,7 @@
   = t.action :load, method: :post
 
 - MapLayer.nature.values.each do |nature|
-  .map-layers-viewport
+  .map-layers-viewport{ data: { controller: 'map-layers' } }
     .map-layer-heading
       .map-layer-title
         = I18n.t(nature, scope: [:enumerize, :map_layer, :nature])

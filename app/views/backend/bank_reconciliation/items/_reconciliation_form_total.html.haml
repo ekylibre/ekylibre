@@ -1,6 +1,6 @@
 #matching
   .title
-    %button#new-line.btn.btn-new.icn{ data: { bank_statement_dates_ranges: add_line_button.to_json } }
+    %button#new-line.btn.btn-new.icn{ data: { bank_statement_dates_ranges: add_line_button.to_json, controller: 'bank-statement-new-line', action: 'mousedown->bank-statement-new-line#open' } }
       = :add_line.tl
     %p= :balance_of_selection.tl
 

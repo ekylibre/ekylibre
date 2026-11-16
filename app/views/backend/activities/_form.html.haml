@@ -1,7 +1,7 @@
 = f.object.errors.inspect if Rails.env.development? && f.object.errors.any?
 - if f.object.family.nil?
   = field_set do
-    = f.referenced_nomenclature :family, input_html: { data: { activity_family: true }}
+    = f.referenced_nomenclature :family, input_html: { data: { activity_family: true, controller: 'activity-family' } }
     - f.clear_actions!
     - f.add(:link, :valid.tl, new_backend_activity_path(redirect:params[:redirect]), class: 'btn primary', disabled:true, id:"activity_family_submit")
 - else

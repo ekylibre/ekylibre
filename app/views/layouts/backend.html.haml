@@ -20,6 +20,7 @@
     body_attrs = { data: { controller: global_stimulus_controllers } }
     if content_for?(:tour)
       body_attrs[:data][:tour] = content_for(:tour)
+      body_attrs[:data][:controller] += ' tour'
     end
   = duke_tag if defined?(Duke)
   %body.body-backend{body_attrs}
