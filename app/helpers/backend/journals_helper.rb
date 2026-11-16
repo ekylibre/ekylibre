@@ -67,7 +67,8 @@ module Backend
 
       custom_id = "#{configuration[:id]}_#{configuration[:custom]}"
       code << content_tag(:div, class: 'value-container') do
-        select_tag(name, options_for_select(list, value), :id => configuration[:id], 'data-show-value' => custom_id)
+        select_tag(name, options_for_select(list, value), :id => configuration[:id], 'data-show-value' => custom_id,
+                   data: (configuration[:id] == 'ledger' ? { controller: 'auto-submit' } : {}))
       end
 
       code.html_safe
@@ -322,7 +323,8 @@ module Backend
         check_box_tag(:masked, 'true', current_user.mask_lettered_items?(controller: options[:controller].dup, context: mask_context),
                       data: {
                         mask_lettered_items: '#' + list_id.to_s,
-                        preference_url: url_for(controller: options[:controller], action: :mask_lettered_items, context: mask_context)
+                        preference_url: url_for(controller: options[:controller], action: :mask_lettered_items, context: mask_context),
+                        controller: 'mask-items'
                       }) +
           :mask_lettered_items.tl
       end
@@ -342,7 +344,8 @@ module Backend
                         refresh_list_url: reconciliable_list_backend_account_url(id: options[:account_id], context: mask_context),
                         period: options[:period],
                         started_on: options[:started_on],
-                        stopped_on: options[:stopped_on]
+                        stopped_on: options[:stopped_on],
+                        controller: 'refresh-lettered-items'
                       }) +
           :mask_lettered_items.tl
       end
@@ -357,7 +360,8 @@ module Backend
         check_box_tag(:masked, 'true', current_user.mask_draft_items?(controller: options[:controller].dup, context: mask_context),
                       data: {
                         mask_draft_items: '#' + list_id.to_s,
-                        preference_url: url_for(controller: options[:controller], action: :mask_draft_items, context: mask_context)
+                        preference_url: url_for(controller: options[:controller], action: :mask_draft_items, context: mask_context),
+                        controller: 'mask-items'
                       }) +
           :mask_draft_items.tl
       end

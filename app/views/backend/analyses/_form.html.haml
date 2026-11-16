@@ -34,7 +34,7 @@
       end
     end
 
-  .nested-association#analysis-items
+  .nested-association#analysis-items{ data: { controller: 'analysis-items' } }
     = f.backend_fields_for(:items) do |i|
       = render "backend/analysis_items/form", f: i
 

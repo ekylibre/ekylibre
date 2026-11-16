@@ -16,7 +16,7 @@
   = f.input :insurance_repayment_method, as: :radio_buttons
 
 = field_set(:delay) do
-  = f.input :repayment_period, as: :radio_buttons
+  = f.input :repayment_period, as: :radio_buttons, wrapper_html: { data: { controller: 'loan-repayment-period', action: 'click->loan-repayment-period#select' } }
   = f.input :repayment_duration, wrapper: :append do
     = f.input_field(:repayment_duration)
     %span.add-on.period
