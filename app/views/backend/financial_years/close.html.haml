@@ -1,4 +1,4 @@
-= form_tag do
+= form_tag({}, data: { controller: 'financial-year-closure' }) do
   = field_set :prerequisites_checks_before_closure.tl do
     .close-conditions
       = render 'backend/financial_years/close/warning_regularization_journal_entries'

@@ -1,4 +1,4 @@
-= field_set(class: "naming-format-form") do
+= field_set(class: 'naming-format-form', data: { controller: 'naming-format' }) do
   = f.nested_association :fields, maximum: 6, minimum: 1
 
   .naming-format-example

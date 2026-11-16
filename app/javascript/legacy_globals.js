@@ -25,6 +25,7 @@ import { CultivableZoneService } from 'services/cultivableZoneService';
 import { CampaignService } from 'services/campaignService';
 import { ProductService } from 'services/productService';
 import { GeocodingService } from 'services/GeocodingService';
+import { Modal } from 'lib/ekylibre_modal';
 
 import 'components/map/pause-icon';
 
@@ -45,6 +46,7 @@ export let Ekylibre = {
     CampaignService,
     ProductService,
     GeocodingService,
+    modal: Modal,
 };
 
 export let globals = {

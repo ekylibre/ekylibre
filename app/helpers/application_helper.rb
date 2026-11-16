@@ -998,7 +998,7 @@ module ApplicationHelper
                                  link_to(content_tag(:i) + h(name.is_a?(Symbol) ? name_sym.tl(default: ["form.legends.#{name_sym}".to_sym, "attributes.#{name_sym}".to_sym, name_sym.to_s.humanize]) : name.to_s), '#', :class => 'title', 'data-toggle' => 'fields') +
                                    content_tag(:span, buttons.join.html_safe, class: :buttons),
                                  class: 'fieldset-legend') +
-                     content_tag(:div, capture(&block), class: options[:fields_class]), class: classes, id: name), options[:in])
+                     content_tag(:div, capture(&block), class: options[:fields_class]), class: classes, id: name, data: options[:data]), options[:in])
   end
 
   def wrap(html, *levels)

@@ -266,7 +266,7 @@ module Backend
       selection -= Indicateable::DEPRECATED if attribute_name == :variable_indicators_list || attribute_name == :frozen_indicators_list
       list = @object.send(attribute_name) || []
       input(attribute_name, options) do
-        @template.content_tag(:span, class: 'control-group symbol-list') do
+        @template.content_tag(:span, class: 'control-group symbol-list', data: { controller: 'items-list', action: 'mouseover->items-list#title' }) do
           selection.collect do |human_name, name|
             checked = list.include?(name.to_sym)
             @template.label_tag(nil, class: "nomenclature-item#{' checked' if checked}") do
@@ -284,7 +284,7 @@ module Backend
                "[#{attribute_name}][]"
       input(attribute_name, options) do
         data_lists = {}
-        @template.content_tag(:span, class: 'control-group abilities-list') do
+        @template.content_tag(:span, class: 'control-group abilities-list', data: { controller: 'abilities-list', action: 'click->abilities-list#add click->abilities-list#refresh keyup->abilities-list#refresh change->abilities-list#refresh' }) do
           abilities_for_select = Onoma::Ability.list.sort_by(&:human_name).map do |a|
             attrs = { value: a.name }
             if a.parameters
