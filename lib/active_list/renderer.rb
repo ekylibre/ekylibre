@@ -110,7 +110,7 @@ module ActiveList
           cells << %( class="#{column.short_id}#{' hidden' if state.hidden?(column)}") if column.data?
           cells << '>' << value << '</td>'
         end
-        content_tag(:tr, cells.html_safe, id: :'computation-results')
+        content_tag(:tr, cells.html_safe, id: :'computation-results', data: { controller: 'computation-results' })
       end
 
       def row_cells(record)

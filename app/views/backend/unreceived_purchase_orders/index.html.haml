@@ -1,5 +1,5 @@
 - main_toolbar do
-  = link_to :generate_parcel.tl, { controller: :receptions, action: :new }, { class: 'btn btn-default no-icn disabled', id: 'generate-parcel-btn' }
+  = link_to :generate_parcel.tl, { controller: :receptions, action: :new }, { class: 'btn btn-default no-icn disabled', id: 'generate-parcel-btn', data: { controller: 'list-selection-button', list_selection_button_model_value: 'purchase_order', list_selection_button_third_value: 'supplier', list_selection_button_mode_value: 'prefilled', list_selection_button_excluded_value: { 'reconciliation-state' => ['reconcile'], 'state' => ['closed'] }.to_json } }
 
 = kujaku do |k|
   - k.text

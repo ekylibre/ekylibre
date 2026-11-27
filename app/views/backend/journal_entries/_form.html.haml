@@ -1,6 +1,6 @@
 - if f.object.journal
   = field_set do
-    #journal-entry-form{ data: { with_change: (f.object.need_currency_change? ? 'true' : 'false'), change_url: currency_state_backend_journal_entries_path(from: f.object.journal.currency) } }
+    #journal-entry-form{ data: { controller: "journal-entry-form", with_change: (f.object.need_currency_change? ? 'true' : 'false'), change_url: currency_state_backend_journal_entries_path(from: f.object.journal.currency) } }
       = hidden_field_tag :affair_id, params[:affair_id]
       = hidden_field_tag :journal_entry_items_ids, params[:journal_entry_items_ids]
       = f.association :journal, as: :hidden

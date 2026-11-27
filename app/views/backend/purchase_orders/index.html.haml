@@ -13,6 +13,6 @@
       = select_tag(:responsible_id, options_for_select([[]] +  responsibles.map{|u| [u.label, u.id]}, params[:responsible_id].to_i))
 - main_toolbar do |t|
   = t.new params: { redirect: nil }
-  = link_to :generate_parcel.tl, { controller: :receptions, action: :new }, { class: 'btn btn-default no-icn disabled', id: 'generate-parcel-btn' }
+  = link_to :generate_parcel.tl, { controller: :receptions, action: :new }, { class: 'btn btn-default no-icn disabled', id: 'generate-parcel-btn', data: { controller: 'list-selection-button', list_selection_button_model_value: 'purchase_order', list_selection_button_third_value: 'supplier', list_selection_button_mode_value: 'prefilled', list_selection_button_excluded_value: { 'reconciliation-state' => ['reconcile'], 'state' => ['closed'] }.to_json } }
 
 = main_list data: ['reconciliation_state', 'supplier_id', 'state']
