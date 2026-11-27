@@ -1,5 +1,38 @@
-// Converted from a classic script: top-level declarations stay global
-(function($, C) {
+// Calculation library (former calcul.js): number formatting, numerical
+// values of fields (jQuery plugins numericalValue, extractNumericalValue,
+// isCalculationResult, sum) and calculations described by data-use,
+// data-calculate, data-calculate-round, data-divide-by and data-use-closest
+// attributes. Installed on window.calcul and jQuery in the import order of the
+// legacy scripts (see app/javascript/legacy.js); the behaviours using it are
+// the calculation, balance (data-balance and data-difference), check-positive,
+// equality-validation and auto-calculate Stimulus controllers
+// (data-less-than-or-equal-to, used nowhere, is dropped).
+
+export function computeValidity(element, selector, difference = false) {
+  const $ = window.jQuery;
+  let value = null;
+  let equality = true;
+  $(selector).each(function() {
+    if (value == null) { value = $(this).numericalValue(); }
+    if (value !== $(this).numericalValue()) { equality = false; }
+  });
+  equality = equality !== difference;
+  if (element.hasClass("valid") && !equality) {
+    element.removeClass("valid");
+    element.addClass("invalid");
+    element.trigger("change");
+  } else if (element.hasClass("invalid") && equality) {
+    element.removeClass("invalid");
+    element.addClass("valid");
+    element.trigger("change");
+  } else if (equality) {
+    element.addClass("valid");
+  } else {
+    element.addClass("invalid");
+  }
+}
+
+export function install($, C) {
 
   // Format number to be read properly
   C.formatNumber = function(value, decimal, separator, thousand) {
@@ -208,130 +241,6 @@
     return result;
   };
 
-  const computeValidity = function(element, selector, difference) {
-    if (difference == null) { difference = false; }
-    let value = null;
-    let equality = true;
-    $(selector).each(function() {
-      if (value == null) { value = $(this).numericalValue(); }
-      if (value !== $(this).numericalValue()) { return equality = false; }
-    });
-    equality = equality !== difference;
-    if (element.hasClass("valid") && !equality) {
-      element.removeClass("valid");
-      element.addClass("invalid");
-      return element.trigger("change");
-    } else if (element.hasClass("invalid") && equality) {
-      element.removeClass("invalid");
-      element.addClass("valid");
-      return element.trigger("change");
-    } else if (equality) {
-      return element.addClass("valid");
-    } else {
-      return element.addClass("invalid");
-    }
-  };
 
-  // Use element to compute a calculation
-  $(document).behave("load", "*[data-use]", function() {
-    const element = $(this);
-    if (element.isCalculationResult()) {
-      element.attr("data-auto-calculate", "true");
-    } else {
-      element.removeAttr("data-auto-calculate");
-    }
-  });
+}
 
-  $(document).behave("load", "*[data-balance]", function() {
-    const element = $(this);
-    const operands = $(this).data("balance").split('\\-').join('@DASH@').split(/\s\-\s/g).slice(0, 2).map(elem => elem.split('@DASH@').join('-'));
-    const round = parseInt(element.data("calculate-round"));
-    $(document).on("change", operands.join(", "), function() {
-      const plus = $(operands[0]).sum();
-      const minus = $(operands[1]).sum();
-      let result = 0;
-      if (plus > minus) {
-        result = plus - minus;
-      }
-      if (!isNaN(round)) {
-        result = parseFloat(result.toFixed(round));
-      }
-      return element.numericalValue(result);
-    });
-  });
-
-  $(document).behave("load", "*[data-difference]", function() {
-    const element = $(this);
-    const round = parseInt(element.data("calculate-round"));
-    const operands = $(this).data("difference").split('\\-').join('@DASH@').split(/\s+\-\s+/g).slice(0, 2).map(elem => elem.split('@DASH@').join('-'));
-    $(document).on("change", operands.join(", "), function() {
-      let result = $(operands[0]).sum() - $(operands[1]).sum();
-      if (!isNaN(round)) {
-        result = parseFloat(result.toFixed(round));
-      }
-      return C.changeNumericalValue(element, result);
-    });
-  });
-
-  $(document).behave("load keyup change", "*[data-less-than-or-equal-to]", function() {
-    const element = $(this);
-    const maximum = parseFloat(element.data("less-than-or-equal-to"));
-    if (element.numericalValue() > maximum) {
-      element.removeClass("valid");
-      element.addClass("invalid");
-    } else {
-      element.removeClass("invalid");
-      element.addClass("valid");
-    }
-  });
-
-  $(document).behave("load keyup change", "*[data-check-positive]", function() {
-    const element = $(this);
-    const value = element.find(element.data("check-positive")).numericalValue();
-    if (value < 0) {
-      element.removeClass("valid");
-      element.addClass("invalid");
-    } else if (value > 0) {
-      element.removeClass("invalid");
-      element.addClass("valid");
-    } else {
-      element.removeClass("invalid");
-      element.removeClass("valid");
-    }
-  });
-
-  $(document).behave("load", "*[data-valid-if-equality-between]", function() {
-    const element = $(this);
-    const selector = element.data("valid-if-equality-between");
-    $(document).behave("load keyup change", selector, () => computeValidity(element, selector));
-    $(document).on("visibility:change", function(event, hiddenOrShown) {
-      const isParent = $(selector).toArray().some(triggerElement => $.contains(hiddenOrShown, triggerElement));
-      if (isParent) { computeValidity(element, selector); }
-    });
-  });
-
-  $(document).behave("load", "*[data-valid-if-difference-between]", function() {
-    const element = $(this);
-    const selector = element.data("valid-if-difference-between");
-    $(document).behave("load keyup change", selector, () => computeValidity(element, selector, true));
-    $(document).on("visibility:change", function(event, hiddenOrShown) {
-      const isParent = $(selector).toArray().some(triggerElement => $.contains(hiddenOrShown, triggerElement));
-      if (isParent) { computeValidity(element, selector, true); }
-    });
-  });
-
-  $(document).on("change", "*[data-valid-if-equality-between]", function() {
-    const element = $(this);
-    if (element.hasClass("valid") && (element.data("submit-if-valid") === true)) {
-      const form = element.closest("form");
-      if (form) { form.submit(); }
-    }
-  });
-
-
-  C.autoCalculate();
-
-  window.setInterval(C.autoCalculate, 300);
-
-
-})(jQuery, calcul);

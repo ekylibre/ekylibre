@@ -65,11 +65,11 @@
       %tfoot
         %tr.total
           %th{colspan: 5}= :gross_profit.tl
-          %td.left-align.budget-total.unwrapped{data: {check_positive: '.amount'}}
-            %span.amount{data: {difference: '#revenues-amount - #expenses-amount', calculate_round: precision, format: "budget"}}= '0.00'
+          %td.left-align.budget-total.unwrapped{data: {controller: "check-positive", check_positive: '.amount'}}
+            %span.amount{data: {controller: "balance", difference: '#revenues-amount - #expenses-amount', calculate_round: precision, format: "budget"}}= '0.00'
             %span.currency= currency_symbol
-          %td.left-align.required-support.budget-total.unwrapped{data: {check_positive: ".amount"}}
-            %span.amount{data: {difference: '#revenues-amount-per-working-unit - #expenses-amount-per-working-unit', calculate_round: precision, format: "budget"}}= '0.00'
+          %td.left-align.required-support.budget-total.unwrapped{data: {controller: "check-positive", check_positive: ".amount"}}
+            %span.amount{data: {controller: "balance", difference: '#revenues-amount-per-working-unit - #expenses-amount-per-working-unit', calculate_round: precision, format: "budget"}}= '0.00'
             %span.currency= currency_symbol
           %th
       %tbody.budget-items

@@ -26,7 +26,7 @@
           %td= link_to_add_association :add_item.tl, f, :items, partial: 'item_fields', data: { association_insertion_node: '#items-table', association_insertion_method: :append }, class: "btn primary"
           - colspan = 4
           %th{colspan: 5}= :total.tl
-          %td#pta.decimal{data:{use: ".nested-fields .pta", calculate: "sum", calculate_round: precision}}= f.object.pretax_amount
+          %td#pta.decimal{data: { controller: "calculation", use: ".nested-fields .pta", calculate: "sum", calculate_round: precision}}= f.object.pretax_amount
           %td= f.object.currency
           %th
       = f.simple_fields_for(:items, f.object.items.sort_by { |i| i.id.to_i }) do |item|

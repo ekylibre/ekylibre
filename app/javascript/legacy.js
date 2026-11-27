@@ -89,7 +89,7 @@ import 'legacy/cartography/cartography';
 import 'legacy/cartography/eky-cartography';
 import 'scripts/cartography/map';
 import 'scripts/backend/activities/activity_form';
-import 'scripts/calcul';
+import 'lib/calcul_install';
 import 'scripts/backend/activity_budgets';
 import 'scripts/backend/activity_production_form';
 import 'legacy/bootstrap-sass/bootstrap/modal';

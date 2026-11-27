@@ -1,6 +1,5 @@
 // Converted from a classic script: top-level declarations stay global
 //= require selector
-//= require calcul
 
 (function(E, C, $) {
   'use strict';

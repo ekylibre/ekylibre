@@ -29,9 +29,9 @@
       %tr#total.total
         %th{ colspan: 2 }
           %span= :total.tl
-        %td#debit.decimal{data: {use: "input.debit", calculate_round: 2}}=  f.object.debit
+        %td#debit.decimal{data: { controller: "calculation", use: "input.debit", calculate_round: 2}}=  f.object.debit
         %td.txt= f.object.cash_currency
-        %td#credit.decimal{data: {use: "input.credit", calculate_round: 2}}= f.object.credit
+        %td#credit.decimal{data: { controller: "calculation", use: "input.credit", calculate_round: 2}}= f.object.credit
         %td.txt= f.object.cash_currency
         %th.action
 
