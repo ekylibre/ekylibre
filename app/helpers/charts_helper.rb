@@ -236,6 +236,7 @@ module ChartsHelper
 
       html_options[:data] ||= {}
       html_options[:data][:echarts] = echarts_options.to_json
+      html_options[:data][:controller] = [html_options[:data][:controller], 'echart'].compact.join(' ')
       content_tag(:div, nil, html_options)
     end
   end
