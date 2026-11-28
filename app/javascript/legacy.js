@@ -99,7 +99,6 @@ import 'legacy/npm/highcharts/modules/export-data';
 import 'legacy/npm/highcharts/modules/treemap';
 import 'legacy/npm/highcharts/modules/accessibility';
 import 'scripts/chart/highcharts';
-import 'scripts/cocoon/iceberg';
 import 'scripts/core_ext';
 import 'legacy/twitter-typeahead-rails/twitter/typeahead/typeahead.bundle';
 import 'legacy/twitter-typeahead-rails/twitter/typeahead';

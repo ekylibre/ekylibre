@@ -17,7 +17,7 @@ module JavascriptsHelper
   # Stimulus controllers of the whole page (app/javascript/controllers), set on
   # the body of the layouts: behaviours applying to every matching element,
   # including the ones inserted later
-  GLOBAL_STIMULUS_CONTROLLERS = %w[layout layout-toggles visibility-toggles remote-links item-filling dialogs active-lists wice-grids date-pickers nested-removal auto-calculate trade-items conditioning-units annotations delivery-items beehives interventions].freeze
+  GLOBAL_STIMULUS_CONTROLLERS = %w[layout layout-toggles visibility-toggles remote-links item-filling dialogs active-lists wice-grids icebergs date-pickers nested-removal auto-calculate trade-items conditioning-units annotations delivery-items beehives interventions].freeze
 
   def global_stimulus_controllers
     GLOBAL_STIMULUS_CONTROLLERS.join(' ')
