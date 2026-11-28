@@ -3,7 +3,9 @@
 // removed on disconnect, `onReady` runs once on the next turbo:load (the
 // former ready event).
 /* eslint-disable */
-export function install({ E, $, on, onReady, behaveOnce }) {
+import { interventionForm, participations } from 'lib/interventions/shared';
+
+export function install({ $, on }) {
 
   on('shown.bs.modal', '#working_times', function(event) {
     const participations = $(event.target).find('.participations .participation');
@@ -11,7 +13,7 @@ export function install({ E, $, on, onReady, behaveOnce }) {
     if (participations.length > 0) {
       const element = $(event.target).find('.participations .participation').first();
 
-      return E.interventionParticipations.changeWorkingPeriod(element);
+      return participations.changeWorkingPeriod(element);
     }
   });
 
@@ -24,10 +26,10 @@ export function install({ E, $, on, onReady, behaveOnce }) {
       participation.next().remove();
     }
 
-    const nextParticipation = E.interventionParticipations.nextParticipation(element);
+    const nextParticipation = participations.nextParticipation(element);
     participation.remove();
 
-    return E.interventionParticipations.changeWorkingPeriod(nextParticipation);
+    return participations.changeWorkingPeriod(nextParticipation);
   });
 
 
@@ -143,7 +145,7 @@ export function install({ E, $, on, onReady, behaveOnce }) {
     this.workingTimesModal = new ekylibre.modal('#working_times');
     this.workingTimesModal.getModal().modal('hide');
 
-    return E.interventionForm.displayCost(element);
+    return interventionForm.displayCost(element);
   });
 
 
@@ -151,21 +153,21 @@ export function install({ E, $, on, onReady, behaveOnce }) {
     const element = $(event.target);
 
     if ($('#working_times #intervention_tool').length === 1) {
-      E.interventionParticipations.changeCalculMode(false);
+      participations.changeCalculMode(false);
     }
 
-    return E.interventionParticipations.changeWorkingPeriod(element);
+    return participations.changeWorkingPeriod(element);
   });
 
 
   on("click", '#participation_auto_calculate_equipments', function(event) {
 
     const isChecked = $(event.target).is(':checked');
-    return E.interventionParticipations.changeCalculMode(isChecked);
+    return participations.changeCalculMode(isChecked);
   });
 
 
-  E.interventionParticipations = {
+  Object.assign(participations, {
     changeCalculMode(value) {
       return $('#intervention_auto_calculate_working_periods').val(value);
     },
@@ -254,7 +256,7 @@ export function install({ E, $, on, onReady, behaveOnce }) {
     lastParticipation(element) {
       return this.nextParticipation(element).length === 0;
     }
-  };
+  });
 
 
   return true;

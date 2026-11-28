@@ -4,27 +4,22 @@
 // former ready event).
 /* eslint-disable */
 import { stopEvent } from 'lib/forms';
+import { interventionForm, interventions } from 'lib/interventions/shared';
+import { ajax } from 'services/ajax';
+import { ProductService } from 'services/productService';
 import { hasWidget } from 'lib/widget';
 import { PlantLandParcelSelector } from 'lib/plant_land_parcel_selector';
 
-export function install({ E, $, on, onReady, behaveOnce }) {
+export function install({ $, on, onReady, behaveOnce }) {
 
   const PLANNED_REALISED_ACCEPTED_GAP = { intervention_doer: 1.2, intervention_tool: 1.2 , intervention_input: 1.2};
 
   const no_submit = () => false;
 
-  E.value = function(element) {
-    if (hasWidget(element, "selector")) {
-      return element.selector("value");
-    } else {
-      return element.val();
-    }
-  };
-
   // Interventions permit to enhances data input through context computation
   // The concept is: When an update is done, we ask server which are the impact on
   // other fields and on updater itself if necessary
-  E.interventions = {
+  Object.assign(interventions, {
     updateProcedureLevelAttributes(form, attributes) {
       return (() => {
         const result = [];
@@ -56,7 +51,7 @@ export function install({ E, $, on, onReady, behaveOnce }) {
               const result1 = [];
               for (var id in value) {
                 var attrs = value[id];
-                result1.push(E.interventions.handleComponents(form, attrs, subprefix + '_' + id + '_'));
+                result1.push(interventions.handleComponents(form, attrs, subprefix + '_' + id + '_'));
               }
               return result1;
             })());
@@ -100,7 +95,7 @@ export function install({ E, $, on, onReady, behaveOnce }) {
               const result1 = [];
               for (var id in value) {
                 var attrs = value[id];
-                result1.push(E.interventions.handleDynascope(form, attrs, subprefix + '_' + id + '_'));
+                result1.push(interventions.handleDynascope(form, attrs, subprefix + '_' + id + '_'));
               }
               return result1;
             })());
@@ -154,7 +149,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
               const result1 = [];
               for (var id in value) {
                 var attrs = value[id];
-                result1.push(E.interventions.toggleHandlers(form, attrs, subprefix + '_' + id + '_'));
+                result1.push(interventions.toggleHandlers(form, attrs, subprefix + '_' + id + '_'));
               }
               return result1;
             })());
@@ -185,7 +180,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
             // Nothing to update
             // console.warn "Nothing to do with #{subprefix}"
           } else if (/\w+_attributes$/.test(name)) {
-            result.push(E.interventions.unserializeList(form, value, subprefix + '_', updater_id));
+            result.push(interventions.unserializeList(form, value, subprefix + '_', updater_id));
           } else {
   //          console.log subprefix
             result.push(form.find(`#${subprefix}`).each(function(index) {
@@ -257,7 +252,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
         const result = [];
         for (var id in list) {
           var attributes = list[id];
-          result.push(E.interventions.unserializeRecord(form, attributes, prefix + id + '_', updater_id));
+          result.push(interventions.unserializeRecord(form, attributes, prefix + id + '_', updater_id));
         }
         return result;
       })();
@@ -317,21 +312,21 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
           type: "PATCH",
           data: form.serialize(),
           beforeSend() {
-            return E.interventions._setWaiting(form, computing);
+            return interventions._setWaiting(form, computing);
           },
           error(request, status, error) {
-            E.interventions._setReady(form, computing);
+            interventions._setReady(form, computing);
             return false;
           },
           success(data, status, request) {
             console.group('Unserialize intervention updated by ' + updaterId);
             // Updates elements with new values
-            E.interventions.toggleHandlers(form, data.handlers, 'intervention_');
-            E.interventions.handleComponents(form, data.intervention, 'intervention_', data.updater_id);
-            E.interventions.handleDynascope(form, data.intervention, 'intervention_', data.updater_id);
-            E.interventions.unserializeRecord(form, data.intervention, 'intervention_', data.updater_id);
-            E.interventions.updateProcedureLevelAttributes(form, data.procedure_states);
-            E.interventions._setReady(form, computing);
+            interventions.toggleHandlers(form, data.handlers, 'intervention_');
+            interventions.handleComponents(form, data.intervention, 'intervention_', data.updater_id);
+            interventions.handleDynascope(form, data.intervention, 'intervention_', data.updater_id);
+            interventions.unserializeRecord(form, data.intervention, 'intervention_', data.updater_id);
+            interventions.updateProcedureLevelAttributes(form, data.procedure_states);
+            interventions._setReady(form, computing);
             if (options.success != null) { options.success.call(this, data, status, request); }
             console.groupEnd();
 
@@ -340,7 +335,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
               const parentBlock = $(targettedElement).closest('.nested-product-parameter');
               const quantity = $(parentBlock).find('input[data-intervention-field="quantity-value"]').val();
               const unitName = $(parentBlock).find('select[data-intervention-field="quantity-handler"]').val();
-              E.interventionForm.displayCost(targettedElement, quantity, unitName);
+              interventionForm.displayCost(targettedElement, quantity, unitName);
             }
 
             const isUsingMap = $("[data-intervention-updater$='working_zone_area_value']").length === 0;
@@ -509,7 +504,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
         return input.parents('.fieldset-fields').find('input').attr('disabled', true);
       }
     }
-  };
+  });
 
   //#############################################################################
   // Triggers
@@ -519,9 +514,9 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
       return $(this).mapeditor();
     });
     return $('#working-periods *[data-intervention-updater]').each(function() {
-      return E.interventions.refresh($(this), {
+      return interventions.refresh($(this), {
         success(stat, status, request) {
-          return E.interventions.updateAvailabilityInstant($(".nested-fields.working-period:first-child input.intervention-started-at").first().val());
+          return interventions.updateAvailabilityInstant($(".nested-fields.working-period:first-child input.intervention-started-at").first().val());
         }
       }
       );
@@ -529,12 +524,12 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
   });
 
   on('cocoon:after-remove', (e, i) => $('#working-periods *[data-intervention-updater]').each(function() {
-    return E.interventions.refresh($(this));
+    return interventions.refresh($(this));
   }));
 
   on('mapchange', '*[data-intervention-updater]', function() {
     return $(this).each(function() {
-      return E.interventions.refresh($(this));
+      return interventions.refresh($(this));
     });
   });
 
@@ -542,9 +537,9 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     const updaters = $('*[data-intervention-updater]');
     // Previous system was calling refresh method with each updater, we now use first updater because the returned values were all the same (except for a very specific case which we avoid by selecting first updater)
     const updater = updaters[0];
-    E.interventions.refresh($(updater));
+    interventions.refresh($(updater));
     // Stopped_at is not automaticaly updated to started_at + 1 hour if stopped_at is manually updated
-    return E.interventionForm.setupStoppedAtInputBehaviour();
+    return interventionForm.setupStoppedAtInputBehaviour();
   });
 
   on('selector:change', '*[data-intervention-updater]', function(event, _element, wasInitializing) {
@@ -555,13 +550,13 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
         options['display_cost'] = true;
         options['targetted_element'] = $(event.target);
 
-        return E.interventions.refresh($(this), options);
+        return interventions.refresh($(this), options);
       });
   });
 
   on('keyup', 'input[data-selector]', function(e) {
     return $(this).each(function() {
-      return E.interventions.refresh($(this));
+      return interventions.refresh($(this));
     });
   });
 
@@ -571,7 +566,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
       options['display_cost'] = true;
       options['targetted_element'] = $(event.target);
 
-      return E.interventions.refresh($(this), options);
+      return interventions.refresh($(this), options);
     });
   });
 
@@ -581,7 +576,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
       options['display_cost'] = true;
       options['targetted_element'] = $(event.target);
 
-      return E.interventions.refresh($(this), options);
+      return interventions.refresh($(this), options);
     });
   });
 
@@ -656,19 +651,19 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
 
   on("selector:change", 'input[data-generate-items]', function() {
     return $(this).each(function() {
-      return E.interventions.generateItemsArrayFromId($(this));
+      return interventions.generateItemsArrayFromId($(this));
     });
   });
 
   on("keyup change", 'input.input-quantity', function() {
     return $(this).each(function() {
-      return E.interventions.updateTotalAmount($(this));
+      return interventions.updateTotalAmount($(this));
     });
   });
 
   on("selector:change change", 'input.reception-supplier', function() {
     return $(this).each(function() {
-      return E.interventions.isPurchaseOrderSelectorEnabled($(this));
+      return interventions.isPurchaseOrderSelectorEnabled($(this));
     });
   });
 
@@ -703,8 +698,8 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     const harvestInProgressError = $(nestedCultivationBlock).find('.harvest-in-progress-error');
     if ($(harvestInProgressError).length > 0) { $(harvestInProgressError).remove(); }
 
-    E.interventionForm.checkPlantLandParcelSelector(productId, landParcelPlantSelectorElement);
-    return E.interventionForm.checkHarvestInProgress(event, productId, landParcelPlantSelectorElement);
+    interventionForm.checkPlantLandParcelSelector(productId, landParcelPlantSelectorElement);
+    return interventionForm.checkHarvestInProgress(event, productId, landParcelPlantSelectorElement);
   });
 
 
@@ -724,7 +719,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
 
     if ($(harvestInProgressError).length > 0) { $(harvestInProgressError).remove(); }
 
-    return E.interventionForm.checkHarvestInProgress(event, productId, landParcelPlantSelectorElement, nestedProductParameterBlock);
+    return interventionForm.checkHarvestInProgress(event, productId, landParcelPlantSelectorElement, nestedProductParameterBlock);
   });
 
 
@@ -736,8 +731,8 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     const harvestInProgressError = $(nestedCultivationBlock).find('.harvest-in-progress-error');
     if ($(harvestInProgressError).length > 0) { $(harvestInProgressError).remove(); }
 
-    E.interventionForm.checkPlantLandParcelSelector(productId, landParcelPlantSelectorElement);
-    return E.interventionForm.checkHarvestInProgress(event, productId, landParcelPlantSelectorElement);
+    interventionForm.checkPlantLandParcelSelector(productId, landParcelPlantSelectorElement);
+    return interventionForm.checkHarvestInProgress(event, productId, landParcelPlantSelectorElement);
   });
 
   on('selector:change', "[data-selector-id=intervention_target_product_id]", function(event, _selectedElement, wasInitializing) {
@@ -751,7 +746,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
       return;
     }
 
-    return E.interventionForm.setWorkingZoneArea(productId, $workingZoneAreaInput);
+    return interventionForm.setWorkingZoneArea(productId, $workingZoneAreaInput);
   });
 
   on('change', '#compare-planned-and-realised', event => $.ajax({
@@ -806,7 +801,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     }
   }));
 
-  E.interventionForm = {
+  Object.assign(interventionForm, {
     displayCost(target, quantity, unitName) {
 
       quantity = $(target).closest('.nested-fields').find('input[data-intervention-handler="quantity"]').val();
@@ -912,7 +907,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
           displayedInput.val(moment(newDate).add(1, 'hours').format('DD-MM-Y H:mm'));
         }
         const started_at = $('#intervention_working_periods_attributes_0_started_at').val();
-        return $(this).each(() => E.interventions.updateAvailabilityInstant(started_at));
+        return $(this).each(() => interventions.updateAvailabilityInstant(started_at));
       });
     },
 
@@ -927,16 +922,16 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
         }
       });
     }
-  };
+  });
 
 
 
   onReady(function() {
 
-    // E.interventions.hideKujakuFilters($('.view-toolbar a[data-janus-href="cobbles"]').hasClass('active'))
+    // interventions.hideKujakuFilters($('.view-toolbar a[data-janus-href="cobbles"]').hasClass('active'))
 
     if ($('.new_intervention, .edit_intervention').length > 0) {
-      E.interventions.showInterventionParticipationsModal();
+      interventions.showInterventionParticipationsModal();
     }
 
 
@@ -965,7 +960,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
       }
       , {});
 
-      return E.interventions.addLazyLoading(taskboard, params);
+      return interventions.addLazyLoading(taskboard, params);
     }
   });
 
@@ -1330,11 +1325,11 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
       params['ignore_intervention'] = intervention_id;
     }
 
-    let p = E.ajax.json({url: `/backend/interventions/validate_reentry_delay?${$.param(params)}`})
+    let p = ajax.json({url: `/backend/interventions/validate_reentry_delay?${$.param(params)}`})
       .then(filter_for('reentry'));
 
     if ($('#updater').data('procedure-computing') === "harvesting") {
-      const p2 = E.ajax.json({url: `/backend/interventions/validate_harvest_delay?${$.param(params)}`})
+      const p2 = ajax.json({url: `/backend/interventions/validate_harvest_delay?${$.param(params)}`})
         .then(filter_for('harvest'));
 
       p = Promise.all([p, p2]).then(array => {
@@ -1416,7 +1411,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     return settingForm.updateInsertedSettingName($(this), insertedItem);
   });
 
-  const productService = new E.ProductService();
+  const productService = new ProductService();
 
   var sprayerForm = {
     selectors: {
@@ -1487,7 +1482,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
   var refreshQuantityWithDelay =  () => $("*[data-intervention-updater$='quantity_value']").each(function(i) {
     const that = this;
     const debounceTime = 1000 * (1 + (i * 2)); // Refresh won't be performed if executed at the same time, each quantity refresh will be performed every seconds
-    return _.debounce( () => E.interventions.refresh($(that))
+    return _.debounce( () => interventions.refresh($(that))
     , debounceTime)();
   });
 

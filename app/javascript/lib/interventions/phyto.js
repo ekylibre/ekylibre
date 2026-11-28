@@ -3,7 +3,7 @@
 // removed on disconnect, `onReady` runs once on the next turbo:load (the
 // former ready event).
 /* eslint-disable */
-export function install({ E, $, on, onReady, behaveOnce }) {
+export function install({ $, on }) {
   const retrieveTargetsData = () => {
     return $('[data-phytosanitary-target]').toArray()
       .filter(el => !el.classList.contains('removed-nested-fields'))

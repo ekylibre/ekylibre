@@ -5,10 +5,11 @@ import { install as installForm } from 'lib/interventions/form';
 import { install as installParticipations } from 'lib/interventions/participations';
 import { install as installPhyto } from 'lib/interventions/phyto';
 
-// Behaviours of intervention pages (forms, lists, taskboard, working times,
-// phytosanitary products), on the whole page as modals and lines are inserted
-// and filled at once. The former scripts are installed as they were, with
-// their document handlers removed on disconnect.
+// Behaviours of the intervention pages (form, list and taskboard, show
+// page), set on these pages: working times, phytosanitary products and the
+// computation of the form. Their handlers are delegated on the document
+// (modals and lines are inserted and filled at once) and removed on
+// disconnect.
 let counter = 0;
 const behaviours = new Set();
 
@@ -19,7 +20,6 @@ export default class extends Controller {
         const namespace = `.interventions${counter}`;
         const cancels = [];
         const context = {
-            E: window.ekylibre,
             $,
             on: (events, ...args) => {
                 const namespaced = events.split(/\s+/).filter(Boolean).map((event) => event + namespace).join(' ');

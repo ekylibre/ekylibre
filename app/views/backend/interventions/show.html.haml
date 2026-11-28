@@ -1,3 +1,4 @@
+%div{ hidden: true, data: { controller: 'interventions' } }
 - displayed_state = resource.state.tl
 - displayed_state = :planned.tl(count: 1) if resource.nature.to_sym == :request
 

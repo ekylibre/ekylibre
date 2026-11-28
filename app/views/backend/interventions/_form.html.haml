@@ -1,5 +1,5 @@
 - procedure = f.object.procedure
-%div{id: 'intervention-form', data: {procedure_set: procedure.present?}}
+%div{id: 'intervention-form', data: {procedure_set: procedure.present?, controller: 'interventions'}}
   - if f.object.errors.any? && Rails.env.development?
     = f.object.errors.inspect
   - content_for :main_title do
