@@ -1,7 +1,7 @@
 // Working times of the doers and tools of an intervention form (#working_times modal) (former backend/intervention_participations.js).
 // Installed by the interventions controller: `on` binds document handlers
 // removed on disconnect, `onReady` runs once on the next turbo:load (the
-// former ready event, see lib/jquery_turbo_patch).
+// former ready event).
 /* eslint-disable */
 export function install({ E, $, on, onReady, behaveOnce }) {
 

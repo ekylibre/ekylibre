@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { onPageLoad } from 'lib/page_load';
+import { register as registerBehaviour } from 'services/behave';
 import { install as installForm } from 'lib/interventions/form';
 import { install as installParticipations } from 'lib/interventions/participations';
 import { install as installPhyto } from 'lib/interventions/phyto';
@@ -25,12 +26,11 @@ export default class extends Controller {
                 return $(document).on(namespaced, ...args);
             },
             onReady: (callback) => cancels.push(onPageLoad(() => callback.call(document))),
-            // Legacy load behaviours are registered once (Behave is global)
-            behaveOnce: (events, selector, handler) => {
-                const key = `${events} ${selector}`;
-                if (behaviours.has(key)) return;
-                behaviours.add(key);
-                $(document).behave(events, selector, handler);
+            // Load behaviours are registered once (Behave is global)
+            behaveOnce: (_events, selector, handler) => {
+                if (behaviours.has(selector)) return;
+                behaviours.add(selector);
+                registerBehaviour(document, selector, handler);
             },
         };
         [installForm, installParticipations, installPhyto].forEach((install) => install(context));

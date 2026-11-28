@@ -1,7 +1,7 @@
 // Intervention forms and lists: computation of the form through the server (data-intervention-updater), costs, working periods, harvest delay warnings, taskboard and duplication of interventions (former backend/interventions_base.js).
 // Installed by the interventions controller: `on` binds document handlers
 // removed on disconnect, `onReady` runs once on the next turbo:load (the
-// former ready event, see lib/jquery_turbo_patch).
+// former ready event).
 /* eslint-disable */
 import { stopEvent } from 'lib/forms';
 import { hasWidget } from 'lib/widget';

@@ -5,8 +5,6 @@
 // Stimulus controllers (app/javascript/controllers).
 
 import 'legacy/jquery-rails/jquery';
-import 'lib/jquery_turbo_patch';
-import 'lib/behave_compat';
 import 'lib/legacy_setup';
 import 'legacy/cocoon/cocoon';
 import 'lib/jquery_ext';

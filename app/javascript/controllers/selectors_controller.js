@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { onDocumentEvents } from 'lib/document_events';
 import { displayDetails, filterableUnroll } from 'lib/selector_filters';
-import { register as registerBehaviour } from 'services/behave';
+import { refresh as refreshBehaviours, register as registerBehaviour } from 'services/behave';
 
 // Global controller (on the layout body): input[data-selector] are selectors
 // (lib/selector), registered once as a Behave behaviour like in the former
@@ -17,6 +17,9 @@ export default class extends Controller {
         const $ = window.jQuery;
         if (!registered) {
             registered = true;
+            // Behaviours (selectors set up) are refreshed with the new contents
+            $(document).ajaxComplete(refreshBehaviours);
+            $(document).on('cocoon:after-insert turbo:load', refreshBehaviours);
             registerBehaviour(document, 'input[data-selector]', () => $('input[data-selector]').each((_index, input) => $(input).selector()));
         }
         this.unbind = onDocumentEvents([

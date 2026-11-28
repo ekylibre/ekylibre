@@ -1,7 +1,6 @@
-// Runs the callback once on the next turbo:load, which the legacy scripts
-// use as their ready event (see lib/jquery_turbo_patch): selectors and
-// other legacy widgets are set up by then, and the controllers of the page
-// are connected. Returns a function cancelling it (for disconnect).
+// Runs the callback once on the next turbo:load (the former ready event of
+// the legacy scripts): selectors and other widgets are set up by then, and
+// the controllers of the page are connected. Returns a function cancelling it (for disconnect).
 //
 //   connect() { this.cancelSetUp = onPageLoad(() => this.setUp()); }
 //   disconnect() { this.cancelSetUp(); }
