@@ -65,7 +65,6 @@ export let globals = {
         openFromElementDataAttributes,
         openRemote,
     },
-    golumn: {},
     mapeditor: {},
     StateBadgeSet,
     StateSet,

@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { closeDialog } from 'lib/dialog';
 import { onDocumentEvents } from 'lib/document_events';
 import { onPageLoad } from 'lib/page_load';
 
@@ -65,10 +66,7 @@ export default class extends Controller {
                 return false;
             }],
             ['click', '*[data-close-dialog]', (event) => {
-                const frame = $(`#${$(event.currentTarget).data('close-dialog')}`);
-                frame.dialog('close');
-                frame.dialog('destroy');
-                frame.remove();
+                closeDialog(String($(event.currentTarget).data('close-dialog')));
                 return false;
             }],
             ['click', '*[data-click]', (event) => {

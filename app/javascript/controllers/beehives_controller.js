@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import Sortable from 'sortablejs';
 import { onJQueryEvents } from 'lib/jquery_events';
 
 // Beehives (dashboards of cells) of the page, driven by links whose href
@@ -42,7 +43,7 @@ export default class extends Controller {
     configure(beehive, link) {
         if (beehive.hasClass('configuring')) {
             beehive.removeClass('configuring');
-            beehive.find('*[data-beehive-box]').sortable('destroy');
+            this.unsetSortable(beehive);
             link.removeClass('active');
             window.jQuery(window).trigger('resize');
         } else {
@@ -84,20 +85,26 @@ export default class extends Controller {
         });
     }
 
+    // Cells are moved by their title between the boxes (SortableJS)
     setSortable(beehive) {
         this.addBoxIfNone(beehive);
-        beehive.find('*[data-beehive-box]').sortable({
-            connectWith: 'div[data-beehive-box]',
+        this.unsetSortable(beehive);
+        beehive[0].beehiveSortables = beehive.find('*[data-beehive-box]').toArray().map((box) => Sortable.create(box, {
+            group: `beehive-${beehive.attr('id')}`,
             handle: '.cell-title',
-            tolerance: 'pointer',
-            placeholder: 'cell cell-placeholder',
-            items: '> *[data-beehive-cell]',
-            dropOnEmpty: true,
-            update: () => {
+            draggable: '[data-beehive-cell]',
+            ghostClass: 'cell-placeholder',
+            onEnd: (event) => {
+                if (event.from === event.to && event.oldIndex === event.newIndex) return;
                 window.jQuery(window).trigger('resize');
                 this.save(beehive);
             },
-        }).disableSelection();
+        }));
+    }
+
+    unsetSortable(beehive) {
+        (beehive[0].beehiveSortables || []).forEach((sortable) => sortable.destroy());
+        beehive[0].beehiveSortables = [];
     }
 
     addBox(beehive) {

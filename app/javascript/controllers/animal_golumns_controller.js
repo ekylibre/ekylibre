@@ -1,109 +1,34 @@
 import { Controller } from '@hotwired/stimulus';
-import { openDialog } from 'lib/dialog';
+import { closeDialog, openDialog } from 'lib/dialog';
 import { onJQueryEvents } from 'lib/jquery_events';
 import { onPageLoad } from 'lib/page_load';
-import 'lib/golumn/container';
-import 'lib/golumn/group';
-import 'lib/golumn/knockout_globals';
-import 'lib/golumn/knockout_draggable_binding';
-import 'lib/golumn/knockout_droppable_binding';
-import 'lib/golumn/knockout_functions';
-import 'lib/golumn/knockout_helpers';
-import 'lib/golumn/knockout_sortable_binding';
-import 'lib/golumn/item';
 
-// Animals board (golumns): groups, places and animals loaded in Knockout
-// models (window.app, used by the golumn bindings), moved by drag and drop,
-// and actions opened in dialogs with the selected animals (former
-// backend/animals.js)
-class AnimalsBoard {
-    constructor(id) {
-        const { ko } = window;
-        this.id = id;
-        this.selectedItemsIndex = {};
-        this.groups = ko.observableArray([]);
-        this.containers = ko.observableArray([]);
-        this.animals = ko.observableArray([]);
-        this.counter = ko.observable(0);
-        this.keeper_id = undefined;
-        this.enableDropZones = this.enableDropZones.bind(this);
-        this.moveAnimals = this.moveAnimals.bind(this);
-        this.rebuildUrl = this.rebuildUrl.bind(this);
-        this.impactOnSelection = this.impactOnSelection.bind(this);
-        this.resetSelectedItems = this.resetSelectedItems.bind(this);
-    }
+// Animals board (golumns): groups (columns) with their places (containers)
+// and animals loaded from the server. Checked animals are moved by drag and
+// drop on a place or a group, and the actions open in dialogs with the
+// checked animals (former backend/animals.js and Knockout golumn models)
+const SEX_ICONS = { male: 'icon-mars', female: 'icon-venus' };
 
-    enableDropZones(state = false) {
-        const { ko } = window;
-        ko.utils.arrayForEach(this.groups(), (group) => {
-            group.droppable(state);
-            ko.utils.arrayForEach(group.containers(), (container) => {
-                if (!container.protect) container.droppable(state);
-            });
-        });
-    }
-
-    moveAnimals(container, group) {
-        const params = { parameters: true };
-        if (container !== undefined) params.new_container = container.id();
-        Object.values(this.selectedItemsIndex).forEach((item) => {
-            if (item.parent.parent.id !== group.id && group !== undefined) params.new_group = group.id;
-        });
-        openDialog(this.rebuildUrl(params), {
-            returns: {
-                success: (frame) => {
-                    window.Turbo.visit(window.location.href, { action: 'replace' });
-                    frame.dialog('close');
-                },
-                invalid(frame, _data, _status, request) {
-                    frame.html(request.responseText);
-                },
-            },
-        });
-    }
-
-    // URL of the action with the selected animals (moving them by default)
-    rebuildUrl(options) {
-        const $ = window.jQuery;
-        let baseUrl = options.base_url || $('a[data-target=animal_group_changing]').attr('href');
-        const parameters = options.parameters || false;
-        if (!options.reference_name) options.reference_name = 'animal';
-        if (Object.keys(this.selectedItemsIndex).length && this.keeper_id) options.keeper_id = this.keeper_id;
-        delete options.parameters;
-        if (parameters) baseUrl += `&${$.param(options)}`;
-        return baseUrl;
-    }
-
-    impactOnSelection() {
-        const $ = window.jQuery;
-        const ids = Object.keys(this.selectedItemsIndex).join(',');
-        this.counter(Object.keys(this.selectedItemsIndex).length);
-        $.post($('*[data-keep-animals-path]').first().data('keep-animals-path'), { id: ids }, (data) => {
-            if (data.id != null && data.id) this.keeper_id = data.id;
-        });
-        return $.get($('*[data-matching-interventions-path]').first().data('matching-interventions-path'), { id: ids });
-    }
-
-    resetSelectedItems() {
-        const $ = window.jQuery;
-        Object.values(this.selectedItemsIndex).forEach((item) => item.checked(false));
-        $.post($('*[data-keep-animals-path]').first().data('keep-animals-path'), { id: [] }, (data) => {
-            if (data.id != null) this.keeper_id = undefined;
-        });
-        this.selectedItemsIndex = {};
-    }
+function element(tag, className, attributes = {}) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, value));
+    return node;
 }
 
-function unapplyBindings($node) {
-    $node.find('*').each((_index, element) => window.jQuery(element).unbind());
-    window.ko.cleanNode($node[0]);
+function textElement(tag, className, text) {
+    const node = element(tag, className);
+    node.textContent = text;
+    return node;
 }
 
 export default class extends Controller {
     connect() {
         const $ = window.jQuery;
+        this.selection = new Map();
+        this.keeperId = undefined;
         this.unbinds = [
-            onJQueryEvents(document, 'click', (event) => this.openDialog(event), 'a[data-toggle=dialog]'),
+            onJQueryEvents(document, 'click', (event) => this.openAction(event), 'a[data-toggle=dialog]'),
             onJQueryEvents(document, 'click', (event) => {
                 $('[data-toggle=item-scope]').removeClass('active');
                 $(event.currentTarget).data('scope', true).addClass('active');
@@ -122,54 +47,227 @@ export default class extends Controller {
         this.unbinds.forEach((unbind) => unbind());
     }
 
+    get columns() {
+        return this.element.querySelector('.golumn-columns-container');
+    }
+
     load() {
         const $ = window.jQuery;
-        const { ko } = window;
-        const G = window.golumn;
-        const element = $(this.element);
-        const id = element.data('golumns');
-        unapplyBindings($(document.body));
-        window.app = new AnimalsBoard(id);
-        const newContainer = (place, group) => {
-            const container = new G.Container(place.id, place.name, [], group);
-            container.items(ko.utils.arrayMap(place.animals, (animal) => new G.Item(animal.id, animal.name, animal.status, animal.sex, animal.show_path, container)));
-            return container;
-        };
+        this.selection.clear();
+        this.updateCounter();
         $.ajax('/backend/animals/load_animals', {
             type: 'GET',
             dataType: 'JSON',
-            data: { golumn_id: id, scope: $('[data-scoped-items].active').data('scoped-items') },
-            beforeSend: () => element.addClass('loading'),
-            complete: () => element.removeClass('loading'),
-            success: (data) => {
-                const groups = ko.utils.arrayMap(data.groups, (jGroup) => {
-                    const group = new G.Group(jGroup.id, jGroup.name, jGroup.edit_path, []);
-                    group.containers(ko.utils.arrayMap(jGroup.places, (place) => newContainer(place, group)));
-                    // Animals without place
-                    if (jGroup.without_place) group.containers.push(newContainer(jGroup.without_place, group));
-                    return group;
-                });
-                const withoutGroup = data.without_group;
-                if (withoutGroup && withoutGroup.without_place) {
-                    const group = new G.Group(withoutGroup.id, withoutGroup.name, withoutGroup.edit_path, []);
-                    group.containers.push(newContainer(withoutGroup.without_place, group));
-                    groups.push(group);
-                }
-                window.app.groups = ko.observableArray(groups);
-                ko.applyBindings(window.app);
+            data: { golumn_id: this.element.dataset.golumns, scope: $('[data-scoped-items].active').data('scoped-items') },
+            beforeSend: () => this.element.classList.add('loading'),
+            complete: () => this.element.classList.remove('loading'),
+            success: (data) => this.render(data),
+        });
+    }
+
+    // Groups with their places, then the animals without group
+    render(data) {
+        const groups = data.groups.map((group) => ({ ...group, containers: [...group.places, ...(group.without_place ? [group.without_place] : [])] }));
+        if (data.without_group && data.without_group.without_place) groups.push({ ...data.without_group, containers: [data.without_group.without_place] });
+        this.columns.replaceChildren(...groups.map((group) => this.renderGroup(group)));
+    }
+
+    renderGroup(group) {
+        const column = element('div', 'golumn-column');
+        column.golumnGroup = group;
+        const header = element('div', 'golumn-column-header');
+        const handle = element('div', 'golumn-column-handle');
+        const edit = element('a', 'edit', { 'data-toggle': 'dialog', 'data-refresh': 'true' });
+        if (group.edit_path) edit.setAttribute('href', group.edit_path);
+        const count = group.containers.reduce((sum, container) => sum + container.animals.length, 0);
+        handle.append(textElement('span', 'golumn-column-title', group.name), edit, textElement('span', 'badge golumn-column-badge', count));
+        header.append(handle);
+        const body = element('div', 'golumn-column-body');
+        const addContainer = element('div', 'add-container dropzone');
+        addContainer.innerHTML = '<button class="btn btn-link" type="button"><i class="icon icon-plus text-muted"></i></button>';
+        addContainer.style.display = 'none';
+        this.dropZone(addContainer, () => this.moveAnimals(undefined, group));
+        const list = element('ul', 'golumn-groups');
+        list.append(...group.containers.map((container) => this.renderContainer(container, group)));
+        body.append(addContainer, list);
+        column.append(header, body);
+        this.checkAll(header, column);
+        return column;
+    }
+
+    renderContainer(container, group) {
+        const item = element('li', 'golumn-group');
+        const header = element('div', 'golumn-group-header');
+        const actions = element('div', 'golumn-group-actions');
+        const collapser = element('div', 'collapser active');
+        actions.append(collapser);
+        header.append(actions, textElement('span', 'golumn-group-title', container.name), textElement('span', 'badge golumn-group-badge', container.animals.length));
+        const body = element('div', 'golumn-group-body');
+        const animals = element('div');
+        animals.append(...container.animals.map((animal) => this.renderAnimal(animal)));
+        body.append(animals);
+        item.append(header, body);
+        collapser.addEventListener('click', (event) => {
+            event.stopPropagation();
+            const hidden = body.classList.toggle('hide');
+            collapser.classList.toggle('active', !hidden);
+        });
+        this.checkAll(header, item);
+        this.dropZone(item, () => this.moveAnimals(container, group), () => !item.golumnProtected);
+        return item;
+    }
+
+    renderAnimal(animal) {
+        const item = element('div', `golumn-item status-${animal.status}`);
+        item.golumnAnimal = animal;
+        const actions = element('div', 'golumn-item-actions');
+        const details = element('a', 'details', { 'data-toggle': 'dialog' });
+        if (animal.show_path) details.setAttribute('href', animal.show_path);
+        actions.append(details);
+        item.append(actions, element('i', `sex icon ${SEX_ICONS[animal.sex] || ''}`), textElement('span', 'golumn-item-title', animal.name));
+        item.addEventListener('click', (event) => {
+            if (event.target.closest('a')) return;
+            this.check(item, !item.classList.contains('active'));
+        });
+        item.addEventListener('dragstart', (event) => this.dragStart(event));
+        item.addEventListener('dragend', () => this.enableDropZones(false));
+        return item;
+    }
+
+    // The header (un)checks all the animals of its column or place
+    checkAll(header, scope) {
+        header.addEventListener('click', (event) => {
+            if (event.target.closest('a, .collapser')) return;
+            const checked = header.classList.toggle('active');
+            scope.querySelectorAll('.golumn-item').forEach((item) => this.check(item, checked));
+            scope.querySelectorAll('.golumn-group-header').forEach((groupHeader) => groupHeader.classList.toggle('active', checked));
+        });
+    }
+
+    check(item, checked) {
+        item.classList.toggle('active', checked);
+        item.setAttribute('draggable', checked ? 'true' : 'false');
+        // A place with the last checked animal is not a drop zone
+        const place = item.closest('.golumn-group');
+        if (place) place.golumnProtected = checked;
+        if (checked) {
+            this.selection.set(item.golumnAnimal.id, item.golumnAnimal);
+        } else {
+            this.selection.delete(item.golumnAnimal.id);
+        }
+        this.impactOnSelection();
+    }
+
+    updateCounter() {
+        const counter = this.element.querySelector('.golumn-items-counter');
+        if (!counter) return;
+        counter.textContent = this.selection.size;
+        counter.style.display = this.selection.size ? '' : 'none';
+    }
+
+    // Selected animals are kept by the server, which lists their interventions
+    impactOnSelection() {
+        const $ = window.jQuery;
+        const ids = [...this.selection.keys()].join(',');
+        this.updateCounter();
+        window.clearTimeout(this.impactTimeout);
+        this.impactTimeout = window.setTimeout(() => {
+            $.post(this.element.dataset.keepAnimalsPath, { id: ids }, (data) => {
+                if (data.id) this.keeperId = data.id;
+            });
+            $.get($('*[data-matching-interventions-path]').first().data('matching-interventions-path'), { id: ids });
+        });
+    }
+
+    resetSelection() {
+        const $ = window.jQuery;
+        this.element.querySelectorAll('.golumn-item.active').forEach((item) => {
+            item.classList.remove('active');
+            item.setAttribute('draggable', 'false');
+        });
+        this.selection.clear();
+        this.updateCounter();
+        $.post(this.element.dataset.keepAnimalsPath, { id: [] }, (data) => {
+            if (data.id != null) this.keeperId = undefined;
+        });
+    }
+
+    dragStart(event) {
+        if (!this.selection.size) return;
+        const helper = element('div', 'animate-dragging', { 'data-count': this.selection.size });
+        helper.append(textElement('div', 'animate-dragging-text', this.selection.values().next().value.name));
+        helper.style.position = 'absolute';
+        helper.style.top = '-1000px';
+        document.body.append(helper);
+        event.dataTransfer.setData('text/plain', [...this.selection.keys()].join(','));
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setDragImage(helper, 65, 10);
+        window.setTimeout(() => helper.remove());
+        this.enableDropZones(true);
+    }
+
+    enableDropZones(state) {
+        this.dragging = state;
+        this.element.querySelectorAll('.add-container').forEach((zone) => { zone.style.display = state ? '' : 'none'; });
+        if (!state) this.element.querySelectorAll('.container-drop-hover').forEach((zone) => zone.classList.remove('container-drop-hover'));
+    }
+
+    dropZone(zone, onDrop, accepts = () => true) {
+        const active = () => this.dragging && accepts();
+        zone.addEventListener('dragover', (event) => {
+            if (!active()) return;
+            event.preventDefault();
+            zone.classList.add('container-drop-hover');
+        });
+        zone.addEventListener('dragleave', () => zone.classList.remove('container-drop-hover'));
+        zone.addEventListener('drop', (event) => {
+            if (!active()) return;
+            event.preventDefault();
+            this.enableDropZones(false);
+            onDrop();
+        });
+    }
+
+    // Opens the move of the selected animals to the place and/or group
+    moveAnimals(container, group) {
+        const params = { parameters: true };
+        if (container !== undefined) params.new_container = container.id;
+        if (group !== undefined && [...this.selection.values()].some((animal) => !group.containers.some((place) => place.animals.includes(animal)))) params.new_group = group.id;
+        openDialog(this.actionUrl(params), {
+            returns: {
+                success: (frame) => {
+                    window.Turbo.visit(window.location.href, { action: 'replace' });
+                    closeDialog(frame);
+                },
+                invalid(frame, _data, _status, request) {
+                    frame.html(request.responseText);
+                },
             },
         });
     }
 
-    openDialog(event) {
+    // URL of the action with the selected animals (moving them by default)
+    actionUrl(options) {
+        const $ = window.jQuery;
+        let url = options.base_url || $('a[data-target=animal_group_changing]').attr('href');
+        const parameters = { ...options };
+        delete parameters.base_url;
+        delete parameters.parameters;
+        if (!parameters.reference_name) parameters.reference_name = 'animal';
+        if (this.selection.size && this.keeperId) parameters.keeper_id = this.keeperId;
+        if (options.parameters) url += `&${$.param(parameters)}`;
+        return url;
+    }
+
+    openAction(event) {
         const $ = window.jQuery;
         const link = $(event.currentTarget);
         const dropdown = link.closest('.dropdown-menu').siblings('.dropdown-toggle');
-        if (dropdown != null) dropdown.dropdown('toggle');
-        openDialog(window.app.rebuildUrl({ base_url: event.currentTarget.getAttribute('href'), parameters: link.data('parameters'), reference_name: link.data('reference-name') }), {
+        if (dropdown.length) dropdown.dropdown('toggle');
+        openDialog(this.actionUrl({ base_url: event.currentTarget.getAttribute('href'), parameters: link.data('parameters'), reference_name: link.data('reference-name') }), {
             returns: {
                 success: (frame) => {
-                    frame.dialog('close');
+                    closeDialog(frame);
                     if (link.data('refresh')) this.load();
                 },
                 invalid(frame, _data, _status, request) {
@@ -177,7 +275,7 @@ export default class extends Controller {
                 },
             },
         });
-        window.app.resetSelectedItems();
+        this.resetSelection();
         return false;
     }
 }

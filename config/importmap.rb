@@ -27,6 +27,7 @@ pin "leaflet-draw" # @0.4.12
 pin "lodash" # @4.17.20
 pin "moment" # @2.27.0
 pin "rbush" # @3.0.1
+pin "sortablejs" # @1.15.6
 pin "flatpickr/dist/l10n/ar", to: "flatpickr--dist--l10n--ar.js" # @4.5.7
 pin "flatpickr/dist/l10n/de", to: "flatpickr--dist--l10n--de.js" # @4.5.7
 pin "flatpickr/dist/l10n/es", to: "flatpickr--dist--l10n--es.js" # @4.5.7

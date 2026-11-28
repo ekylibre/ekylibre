@@ -4,7 +4,7 @@
 // selector:initialize, selector:cleared, selector:menu-opened and
 // selector:menu-closed.
 /* eslint-disable */
-import { openDialog } from 'lib/dialog';
+import { closeDialog, openDialog } from 'lib/dialog';
 
 const $ = (...args) => window.jQuery(...args);
 
@@ -254,7 +254,7 @@ const $ = (...args) => window.jQuery(...args);
 
           const returns = dialog.prop('dialogSettings').returns ||{ returns: {
             success(frame, data, status, request) {
-              frame.dialog("close");
+              closeDialog(frame);
             },
 
             invalid(frame, data, status, request) {
