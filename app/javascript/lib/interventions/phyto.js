@@ -1,7 +1,7 @@
 // Phytosanitary products of intervention forms: allowed mentions, badges and messages, usages and doses (former backend/interventions_phyto.js).
 // Installed by the interventions controller: `on` binds document handlers
 // removed on disconnect, `onReady` runs once on the next turbo:load (the
-// former ready event, see scripts/jquery_turbo_patch).
+// former ready event, see lib/jquery_turbo_patch).
 /* eslint-disable */
 export function install({ E, $, on, onReady, behaveOnce }) {
   const retrieveTargetsData = () => {

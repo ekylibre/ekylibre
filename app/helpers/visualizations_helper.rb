@@ -240,6 +240,7 @@ module VisualizationsHelper
 
   def visualization(options = {}, html_options = {}, &block)
     config = configure_visualization(options, &block)
-    content_tag(:div, nil, html_options.deep_merge(data: { visualization: config.to_json }))
+    controller = [html_options.dig(:data, :controller), 'visualization'].compact.join(' ')
+    content_tag(:div, nil, html_options.deep_merge(data: { visualization: config.to_json, controller: controller }))
   end
 end

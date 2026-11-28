@@ -44,7 +44,7 @@ module Backend
         options[:view][:bounding_box] = global.bounding_box.to_a
       end
 
-      content_tag(:div, nil, html_options.merge(data: { map: options.jsonize_keys.to_json }))
+      content_tag(:div, nil, html_options.merge(data: { map: options.jsonize_keys.to_json, controller: 'leaflet-map' }))
     end
 
     def mini_map(resources, options = {}, html_options = {}, &block)
@@ -94,7 +94,8 @@ module Backend
       options[:data][:map_editor][:back] ||= MapLayer.available_backgrounds.collect(&:to_json_object)
 
       options.deep_merge!(data: { map_editor: { edit: geometry.to_json_object } }) unless value.nil?
-      text_field_tag(name, value, options.deep_merge(data: { map_editor: { box: box.jsonize_keys } }))
+      controller = [options.dig(:data, :controller), 'map-editor'].compact.join(' ')
+      text_field_tag(name, value, options.deep_merge(data: { map_editor: { box: box.jsonize_keys }, controller: controller }))
     end
 
     # Use model_map to 'resources' map from current controller

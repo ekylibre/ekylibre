@@ -1246,12 +1246,5 @@
 
   var delay = (time, method) => setTimeout(method, time);
 
-  const detectNewComponents = () => $("input[data-map-editor]").each(function() {
-    return $(this).mapeditor();
-  });
-
-  $(document).ready(() => detectNewComponents());
-
-  return $(document).on('dialog:show', () => detectNewComponents());
 
 })(mapeditor, jQuery);

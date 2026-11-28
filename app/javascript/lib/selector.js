@@ -1,11 +1,14 @@
-// Converted from a classic script: top-level declarations stay global
-// Selectors for unroll action
+// Selectors of records loaded from an unroll action (former selector.js):
+// the ui.selector jQuery UI widget, initialized on input[data-selector] by
+// the selectors controller. It triggers selector:change, selector:set,
+// selector:initialize, selector:cleared, selector:menu-opened and
+// selector:menu-closed.
+/* eslint-disable */
+import { openDialog } from 'lib/dialog';
 
-(function(E, $) {
-  "use strict";
+const $ = (...args) => window.jQuery(...args);
 
-  // This widget is one of the main. It's a classical dynamic selector
-  $.widget("ui.selector", {
+  window.jQuery.widget("ui.selector", {
     options: {
       clear: false
     },
@@ -116,14 +119,14 @@
         return this.valueField.val();
       }
       const url = this.sourceURL();
-      $.ajax({
+      window.jQuery.ajax({
         url,
         dataType: "json",
         data: {
           id
         },
         success: (data, status, request) => {
-          const listItem = $.parseJSON(request.responseText)[0];
+          const listItem = window.jQuery.parseJSON(request.responseText)[0];
           if (listItem != null) {
             this._select(listItem.id, listItem.label, triggerEvents, null, options);
             if (callback !== false) { return callback(); }
@@ -170,7 +173,7 @@
       if ((id === null) || (id === undefined) || (id === "")) {
         this.autoselect();
       } else {
-        $.ajax({
+        window.jQuery.ajax({
           url: this.sourceURL(),
           dataType: "json",
           data: {
@@ -192,7 +195,7 @@
 
     // Select first record if exist
     autoselect() {
-      return $.ajax({
+      return window.jQuery.ajax({
         url: this.sourceURL(),
         dataType: "json",
         data: {
@@ -262,7 +265,7 @@
 
           // open it in a new dialog
           const url = redirect + "?" + param + "="+ id;
-          E.dialog.open(url, {
+          openDialog(url, {
             returns,
             inherit: this.element.closest('form').data('dialog')
           }
@@ -285,13 +288,13 @@
         $(this.element.data("with")).each(function() {
           const paramName = $(this).data("parameter-name") || $(this).attr("name") || $(this).attr("id");
           if (paramName != null) {
-            return data[paramName] = $(this).val() || $.trim($(this).html());
+            return data[paramName] = $(this).val() || window.jQuery.trim($(this).html());
           }
         });
       }
       const menu = this.dropDownMenu;
       const url = this.sourceURL();
-      return $.ajax({
+      return window.jQuery.ajax({
         url,
         dataType: "html",
         data,
@@ -354,7 +357,7 @@
             parameters.name = selected.data("new-item");
           }
 
-          E.Dialog.open(this.element.data("selector-new-item"), {
+          window.ekylibre.Dialog.open(this.element.data("selector-new-item"), {
             success: response => {
               return this._set(response.headers['x-saved-record-id'], true);
             },
@@ -478,128 +481,3 @@
     }
   }
   );
-
-  $(document).behave("load", "input[data-selector]", event => $("input[data-selector]").each(function() {
-    return $(this).selector();
-  }));
-
-  $(document).on("selector:change", function(changeEvent, value) {
-    $("*[data-selector-update]").each(function() {
-      const updateSource = $(this)
-        .closest($(this).data("selector-use-closest"))
-        .find("*[data-selector-id='"+$(this).data("selector-update")+"']")[0];
-      if (updateSource === changeEvent.target) {
-        if (value) {
-          return $(this).html($(value).data("item-"+$(this).data("selector-update-with")));
-        }
-      }
-    });
-
-    return $("*[data-add-details]").each(function() {
-      if (!value || ($(this)[0] !== changeEvent.target)) { return; }
-      return displayDetails($(this));
-    });
-  });
-
-  $(document).on('cocoon:after-insert', function(e, newRow) {
-    const detailedInput = $(newRow).find('[data-add-details]');
-    if (!detailedInput) { return; }
-    const dateInput = $(detailedInput).data('add-details-on');
-    return $(dateInput).on('change', () => displayDetails($(detailedInput)));
-  });
-
-  var displayDetails = function(detailedInput) {
-    const cell = $(detailedInput).closest('td');
-    $(cell).find('.added-details').remove();
-    $(cell).removeClass('with-details');
-    const id = $(detailedInput).next('.selector-value').val();
-    const date = $(detailedInput).closest('form').find($(detailedInput).data('add-details-on')).val();
-    if (!id || !date) { return; }
-    const url = $(detailedInput).data('add-details').replace(/:id/, id) + `?date=${date}`;
-    const request = $.get(url);
-
-    return request.success(function(data) {
-      $(detailedInput).closest('.selector').append(data);
-      return $(cell).addClass('with-details');
-    });
-  };
-
-  $(document).on('selector:change', '[data-filter-unroll]', function(e, _a, _b, options) {
-    if (options == null) { options = {}; }
-    return filterableUnroll.filter($(this), options);
-  });
-
-  $(document).on('selector:menu-opened', '.selector', function(e) {
-    const $currentDropDown = $(this);
-    return $('.selector').not($currentDropDown).each(function() {
-      return $($(this).find('input[data-selector]').get(0)).selector('close');
-    });
-  });
-
-  var filterableUnroll = {
-    filter($filteringUnroll, options) {
-      const filterId = $filteringUnroll.selector('value');
-      if (!filterId) { return; }
-
-      const $filteredUnroll = this._retrieveFilteredUnroll($filteringUnroll);
-      const url = $filteredUnroll.data('filters-url');
-      const values = this._retrieveValues($filteredUnroll, $filteringUnroll);
-
-      return $.getJSON(url, _.merge(values, {filter_id: filterId}))
-        .done(data => {
-          this._handleEnable($filteredUnroll, $filteringUnroll, options.stayDisabled);
-          if (data.scope_url) { this._handleScope($filteredUnroll, data.scope_url); }
-          if (data.new_url) { this._handleNew($filteredUnroll, data.new_url); }
-          this._handleClear($filteredUnroll, data.clear);
-          if (data.disable) { return this._handleDisable($filteredUnroll, $filteringUnroll, data.disable); }
-      }).fail(e => {
-          this._handleDisable($filteredUnroll, $filteringUnroll, I18n.translate('front-end.unroll.server_error'));
-          return console.error('Error while trying to filter an unroll', e);
-      });
-    },
-
-    _handleEnable($filteredUnroll, $filteringUnroll, stayDisabled) {
-      if (!stayDisabled) {
-        $filteredUnroll.attr('disabled', false);
-        $filteredUnroll.siblings(':last').removeClass('disabled');
-      }
-      if ($filteredUnroll.data('msg-container')) { return $filteredUnroll.closest($filteringUnroll.data('parent')).find($filteredUnroll.data('msg-container')).text(''); }
-    },
-
-    _handleScope($filteredUnroll, scope_url) {
-      $filteredUnroll.data('selector', scope_url);
-      return $filteredUnroll.attr('data-selector', scope_url);
-    },
-
-    _handleNew($filteredUnroll, new_url) {
-      $filteredUnroll.data('selector-new-item', new_url);
-      return $filteredUnroll.attr('data-selector-new-item', new_url);
-    },
-
-    _handleDisable($filteredUnroll, $filteringUnroll, disable) {
-      $filteredUnroll.attr('disabled', true);
-      if ($filteredUnroll.data('msg-container')) { return $filteredUnroll.closest($filteringUnroll.data('parent')).find($filteredUnroll.data('msg-container')).text(disable); }
-    },
-
-    _handleClear($filteredUnroll, clear) {
-      if (clear) { return $filteredUnroll.first().selector('clear', false); } else { return $filteredUnroll.trigger('selector:change', [null, null, { manuallyTriggered: true }]); }
-    },
-
-    _retrieveFilteredUnroll($filteringUnroll) {
-      return $filteringUnroll.closest($filteringUnroll.data('parent')).find($filteringUnroll.data('filter-unroll'));
-    },
-
-    _retrieveValues($filteredUnroll, $filteringUnroll) {
-      const selectedValue = $filteredUnroll.next('.selector-value').val();
-      const retrievedIds = [];
-      if ($filteringUnroll.data('retrieve-unroll')) {
-        $($filteringUnroll.data('retrieve-unroll')).each(function() {
-          return retrievedIds.push($(this).selector('value'));
-        });
-      }
-
-      return { retrieved_ids: retrievedIds, selected_value: selectedValue };
-    }
-  };
-
-})(ekylibre, jQuery);

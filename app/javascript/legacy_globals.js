@@ -1,4 +1,4 @@
-// Modules exposed as globals to the legacy scripts (app/assets/javascripts),
+// Modules exposed as globals to the legacy libraries (see legacy.js),
 // loaded before them (see ApplicationHelper#javascript_tags)
 import 'pages';
 

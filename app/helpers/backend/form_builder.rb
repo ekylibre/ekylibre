@@ -378,7 +378,7 @@ module Backend
 
       no_map = options.delete(:no_map)
       map_options = {}
-      map_options = { input_html: { data: { map_editor: editor } } } unless no_map
+      map_options = { input_html: { data: { map_editor: editor, controller: stimulus_controllers(options.dig(:input_html, :data, :controller), 'map-editor') } } } unless no_map
       input(attribute_name, options.deep_merge(map_options))
     end
 
@@ -394,7 +394,7 @@ module Backend
       options[:input_html][:data][:map_editor][:overlays] ||= MapLayer.available_overlays.collect(&:to_json_object)
 
       # return self.input(attribute_name, options.merge(input_html: {data: {spatial: geometry.to_json_object}}))
-      input_field(attribute_name, options.merge(input_html: { data: { map_editor: { edit: geometry.to_json_object } } }))
+      input_field(attribute_name, options.merge(input_html: { data: { map_editor: { edit: geometry.to_json_object }, controller: stimulus_controllers(options.dig(:input_html, :data, :controller), 'map-editor') } }))
     end
 
     def geolocation(attribute_name = :geolocation, options = {})
@@ -421,7 +421,7 @@ module Backend
         marker[:marker] = marker[:view][:center] if marker[:view]
       end
       marker[:background] ||= MapLayer.available_backgrounds.collect(&:to_json_object)
-      input(attribute_name, options.merge(input_html: { data: { map_marker: marker } }))
+      input(attribute_name, options.merge(input_html: { data: { map_marker: marker, controller: stimulus_controllers(options.dig(:input_html, :data, :controller), 'map-marker') } }))
     end
 
     def point_field(attribute_name, options = {})
@@ -440,7 +440,7 @@ module Backend
       end
       marker[:background] ||= MapLayer.available_backgrounds.collect(&:to_json_object).first
       marker[:background] &&= MapLayer.default_background.to_json_object
-      input_field(attribute_name, options.merge(data: { map_marker: marker }))
+      input_field(attribute_name, options.merge(data: { map_marker: marker, controller: stimulus_controllers(options.dig(:data, :controller), 'map-marker') }))
     end
 
     def money(attribute_name, *args)
@@ -840,6 +840,11 @@ module Backend
       end
 
     private
+
+      # Value of data-controller with the given Stimulus controllers added
+      def stimulus_controllers(*controllers)
+        controllers.flat_map { |names| names.to_s.split }.uniq.join(' ')
+      end
 
       def is_nomenclature_select?(attribute_name)
         @object.class.respond_to?(:nomenclature_reflections) && @object.class.nomenclature_reflections.key?(attribute_name)

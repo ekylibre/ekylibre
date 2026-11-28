@@ -242,12 +242,5 @@
   }
   );
 
-  $.loadMapMarker = function() {
-    $("*[data-map-marker]").each(function() {
-      return $(this).mapmarker();
-    });
-  };
-
-  return $(document).on("turbo:load cocoon:after-insert cell:load dialog:show", $.loadMapMarker);
 
 })(jQuery);
