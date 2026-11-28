@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { ajaxErrorHandler } from 'lib/forms';
 import { onJQueryEvents } from 'lib/jquery_events';
 import { checkAccesses } from 'controllers/access_controller';
 
@@ -28,7 +29,7 @@ export default class extends Controller {
                 });
                 checkAccesses($('*[data-access]'));
             },
-            error: window.ekylibre.ajaxErrorHandler,
+            error: ajaxErrorHandler,
         });
     }
 }

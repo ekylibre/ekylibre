@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { formScopedSelect } from 'lib/forms';
 import { onJQueryEvents } from 'lib/jquery_events';
 
 // Check boxes and radio buttons showing (data-show) or hiding (data-hide) the
@@ -36,10 +37,10 @@ const toggle = (input) => {
     const $ = window.jQuery;
     const checkable = $(input);
     const checked = $("input[type='radio'][data-show]:checked, input[type='radio'][data-hide]:checked").first();
-    const masterShow = checked.formScopedSelect(interpolatedData(checked, 'show'));
-    const masterHide = checked.formScopedSelect(interpolatedData(checked, 'hide'));
-    let toShow = checkable.formScopedSelect(interpolatedData(checkable, 'show'));
-    let toHide = checkable.formScopedSelect(interpolatedData(checkable, 'hide'));
+    const masterShow = formScopedSelect(checked, interpolatedData(checked, 'show'));
+    const masterHide = formScopedSelect(checked, interpolatedData(checked, 'hide'));
+    let toShow = formScopedSelect(checkable, interpolatedData(checkable, 'show'));
+    let toHide = formScopedSelect(checkable, interpolatedData(checkable, 'hide'));
     const slidingOptions = {
         complete() {
             $(this).trigger('visibility:change', this);

@@ -3,6 +3,9 @@
 // removed on disconnect, `onReady` runs once on the next turbo:load (the
 // former ready event, see scripts/jquery_turbo_patch).
 /* eslint-disable */
+import { stopEvent } from 'lib/forms';
+import { PlantLandParcelSelector } from 'lib/plant_land_parcel_selector';
+
 export function install({ E, $, on, onReady, behaveOnce }) {
 
   const PLANNED_REALISED_ACCEPTED_GAP = { intervention_doer: 1.2, intervention_tool: 1.2 , intervention_input: 1.2};
@@ -685,7 +688,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     const harvestInProgressError = $(nestedCultivationBlock).find('.harvest-in-progress-error');
     if ($(harvestInProgressError).length > 0) { $(harvestInProgressError).remove(); }
 
-    const plantLandParcelSelector = new E.PlantLandParcelSelector();
+    const plantLandParcelSelector = new PlantLandParcelSelector();
     return plantLandParcelSelector.changeUnrollUrl(event, unrollElement);
   });
 
@@ -1031,7 +1034,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
 
       return $('.delete-tasks').on('click', function(event) {
 
-        ekylibre.stopEvent(event);
+        stopEvent(event);
 
         const confirmMessage = $(event.target).attr('data-confirm');
         const answer = confirm(confirmMessage);

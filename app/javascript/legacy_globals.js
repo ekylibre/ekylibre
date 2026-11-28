@@ -14,6 +14,7 @@ import { I18n } from 'services/i18n';
 import * as Behave from 'services/behave';
 import { delegateListener, onDomReady, onElementDetected } from 'lib/domEventUtils';
 import autosize from 'autosize';
+import { ajaxErrorHandler, setStorageUnitName, stopEvent, toggleValidateButton } from 'lib/forms';
 import { openDialog } from 'components/dialog';
 import _ from 'lodash';
 import L from 'leaflet';
@@ -32,6 +33,7 @@ import 'components/map/pause-icon';
 
 export let Ekylibre = {
     ajax,
+    ajaxErrorHandler,
     delegateListener,
     Dialog: { open: openDialog },
     fetch: customFetch,
@@ -48,7 +50,10 @@ export let Ekylibre = {
     ProductService,
     GeocodingService,
     modal: Modal,
+    setStorageUnitName,
+    stopEvent,
     taskboard: Taskboard,
+    toggleValidateButton,
 };
 
 export let globals = {

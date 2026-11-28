@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { cable as getCable } from 'lib/cable';
 
 // Buttons enqueuing a job (link_to_async_action): disabled with a spinner
 // while the job runs, the page is reloaded when it is over. The
@@ -8,8 +9,8 @@ const buttonOf = (job) => document.querySelector(`[data-perform-job-button][data
 
 export default class extends Controller {
     connect() {
-        const cable = window.cable;
-        if (!cable || cable.subscriptions.PerformJobButtonsChannel || cable.subscriptions.PerformJobButtonsChannelPending) return;
+        const cable = getCable();
+        if (cable.subscriptions.PerformJobButtonsChannel || cable.subscriptions.PerformJobButtonsChannelPending) return;
         cable.subscriptions.PerformJobButtonsChannelPending = true;
         cable.consumer.subscriptions.create('PerformJobButtonsChannel', {
             received(data) {

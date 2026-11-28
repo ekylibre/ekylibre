@@ -2,6 +2,8 @@
 // element marked with data-trade-item, its fields are marked with
 // data-trade-component (quantity, unit_pretax_amount, tax, amount…)
 
+import { toggleValidateButton } from 'lib/forms';
+
 const $ = (...args) => window.jQuery(...args);
 
 export function round(value, digits) {
@@ -194,7 +196,7 @@ export function updateValues($element, isInitialization, source = $element[0]) {
             if (!isInitialization && data.unit) {
                 fillUnit(item, options, data.unit, data.name);
                 updateUnitPretaxAmount(item);
-                window.ekylibre.toggleValidateButton(item, false);
+                toggleValidateButton(item, false);
                 if (taxIds != null && taxIds.length > 0) $taxSelector.val(taxIds[0]);
             }
             updateUnitPretaxAmount(item);

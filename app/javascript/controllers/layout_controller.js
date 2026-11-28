@@ -3,7 +3,7 @@ import { onDocumentEvents } from 'lib/document_events';
 
 // Global controller (on the layout body), set up on connect, before the
 // legacy scripts hide collapsed fields (former ui.js): first text input focused, tooltips, fieldsets with errors marked,
-// textareas resized with their content, time zone selected from the browser
+// textareas resized with their content, side menu scroll restored, time zone selected from the browser
 // (data-auto-timezone), header shadow while the content is scrolled, titles
 // of icon buttons and links from their hidden text, closable alerts
 export default class extends Controller {
@@ -23,6 +23,13 @@ export default class extends Controller {
                 if (link.attr('title') == null) link.attr('title', $.trim(link.text()));
                 return true;
             }],
+            // Scroll of the side menu kept across pages
+            ['click', '.snippet-content > ul > li', () => {
+                try { localStorage.scrollTop = $('.inner').scrollTop(); } catch (_error) { /* no storage */ }
+            }],
+            ['click', '.collapse', () => {
+                try { localStorage.clear(); } catch (_error) { /* no storage */ }
+            }],
             ['click', '[data-alert] a.close', (event) => {
                 $(event.currentTarget).closest('[data-alert]').fadeOut(400, function remove() { $(this).remove(); });
                 return false;
@@ -40,6 +47,7 @@ export default class extends Controller {
         const $ = window.jQuery;
         const input = [...document.querySelectorAll("input[type='text']")].find((element) => !element.classList.contains('flatpickr-input'));
         if (input) input.focus();
+        try { $('.inner').animate({ scrollTop: localStorage.scrollTop }, 0); } catch (_error) { /* no storage */ }
         window.autosize($('textarea'));
         $('.fieldset .fieldset-fields').each((_index, fields) => {
             if ($(fields).find('.error').length > 0) $(fields).parents('.fieldset').addClass('error');

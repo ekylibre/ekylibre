@@ -9,3 +9,9 @@ if (Turbo.config && Turbo.config.forms) {
 } else {
     Turbo.setFormMode('off');
 }
+
+// Links to an anchor of the page are not visits
+document.addEventListener('turbo:click', (event) => {
+    const href = event.target.getAttribute('href');
+    if (href && href.charAt(0) === '#') event.preventDefault();
+});

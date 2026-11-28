@@ -8,6 +8,7 @@ module JavascriptsHelper
 
   # Images used by the JavaScript code (digested paths)
   JAVASCRIPT_ASSETS = %w[
+    icon/ipad.png
     leaflet/marker-icon.png leaflet/marker-icon-2x.png leaflet/marker-shadow.png
     map/pause-icon.png map/pause-icon-2x.png
     map/marker/sensor.png map/marker/sensor-2x.png map/marker/shadow.png
