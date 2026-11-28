@@ -22,8 +22,8 @@ pin "autocompleter" # @6.1.3
 pin "autosize" # @4.0.2
 pin "flatpickr" # @4.5.7
 pin "i18n-js" # @3.7.1
-pin "leaflet" # @1.2.0
-pin "leaflet-draw" # @0.4.12
+pin "leaflet" # @1.9.4
+pin "leaflet-draw" # @1.0.4
 pin "lodash" # @4.17.20
 pin "moment" # @2.27.0
 pin "rbush" # @3.0.1

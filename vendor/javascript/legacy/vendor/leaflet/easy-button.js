@@ -1,4 +1,5 @@
 // Converted from a classic script: top-level declarations stay global
+// leaflet-easybutton@2.4.0
 (function(){
 
 // This is for grouping buttons into a bar
@@ -112,15 +113,21 @@ L.Control.EasyButton = L.Control.extend({
                                 //   icon: 'fa-circle',    // wrapped with <a>
                                 // }
 
-    leafletClasses:   true      // use leaflet styles for the button
+    leafletClasses:   true,     // use leaflet styles for the button
+    tagName:          'button',
   },
 
 
 
-  initialize: function(icon, onClick, title){
+  initialize: function(icon, onClick, title, id){
 
     // clear the states manually
     this.options.states = [];
+
+    // add id to options
+    if(id != null){
+      this.options.id = id;
+    }
 
     // storage between state functions
     this.storage = {};
@@ -162,24 +169,30 @@ L.Control.EasyButton = L.Control.extend({
 
   _buildButton: function(){
 
-    this.button = L.DomUtil.create('button', '');
+    this.button = L.DomUtil.create(this.options.tagName, '');
+
+    if (this.options.tagName === 'button') {
+        this.button.setAttribute('type', 'button');
+    }
 
     if (this.options.id ){
       this.button.id = this.options.id;
     }
 
     if (this.options.leafletClasses){
-      L.DomUtil.addClass(this.button, 'easy-button-button leaflet-bar-part');
+      L.DomUtil.addClass(this.button, 'easy-button-button leaflet-bar-part leaflet-interactive');
     }
 
-    // don't let double clicks get to the map
+    // don't let double clicks and mousedown get to the map
     L.DomEvent.addListener(this.button, 'dblclick', L.DomEvent.stop);
+    L.DomEvent.addListener(this.button, 'mousedown', L.DomEvent.stop);
+    L.DomEvent.addListener(this.button, 'mouseup', L.DomEvent.stop);
 
     // take care of normal clicks
     L.DomEvent.addListener(this.button,'click', function(e){
       L.DomEvent.stop(e);
       this._currentState.onClick(this, this._map ? this._map : null );
-      this._map.getContainer().focus();
+      this._map && this._map.getContainer().focus();
     }, this);
 
     // prep the contents of the control
@@ -206,6 +219,11 @@ L.Control.EasyButton = L.Control.extend({
 
 
   state: function(newState){
+
+    // when called with no args, it's a getter
+    if (arguments.length === 0) {
+      return this._currentState.stateName;
+    }
 
     // activate by name
     if(typeof newState == 'string'){
@@ -267,16 +285,12 @@ L.Control.EasyButton = L.Control.extend({
     }
   },
 
-
-
   enable: function(){
     L.DomUtil.addClass(this.button, 'enabled');
     L.DomUtil.removeClass(this.button, 'disabled');
     this.button.setAttribute('aria-hidden', 'false');
     return this;
   },
-
-
 
   disable: function(){
     L.DomUtil.addClass(this.button, 'disabled');
@@ -285,29 +299,26 @@ L.Control.EasyButton = L.Control.extend({
     return this;
   },
 
-
-  removeFrom: function (map) {
-
-    this._container.parentNode.removeChild(this._container);
-    this._map = null;
-
-    return this;
-  },
-
-  onAdd: function(){
-    var containerObj = L.easyBar([this], {
+  onAdd: function(map){
+    var bar = L.easyBar([this], {
       position: this.options.position,
       leafletClasses: this.options.leafletClasses
     });
-    this._container = containerObj.container;
-    return this._container;
-  }
+    this._anonymousBar = bar;
+    this._container = bar.container;
+    return this._anonymousBar.container;
+  },
 
+  removeFrom: function (map) {
+    if (this._map === map)
+      this.remove();
+    return this;
+  },
 
 });
 
 L.easyButton = function(/* args will pass automatically */){
-  var args = Array.prototype.concat.apply([L.Control.EasyButton],arguments)
+  var args = Array.prototype.concat.apply([L.Control.EasyButton],arguments);
   return new (Function.prototype.bind.apply(L.Control.EasyButton, args));
 };
 
@@ -327,7 +338,7 @@ function State(template, easyButton){
   // build the wrapper
   this.icon = L.DomUtil.create('span', '');
 
-  L.DomUtil.addClass(this.icon, 'button-state state-' + this.stateName.trim());
+  L.DomUtil.addClass(this.icon, 'button-state state-' + this.stateName.replace(/(^\s*|\s*$)/g,''));
   this.icon.innerHTML = buildIcon(template.icon);
   this.onClick = L.Util.bind(template.onClick?template.onClick:function(){}, easyButton);
 }
@@ -346,7 +357,7 @@ function buildIcon(ambiguousIconString) {
   // then it wasn't html, so
   // it's a class list, figure out what kind
   } else {
-      ambiguousIconString = ambiguousIconString.trim();
+      ambiguousIconString = ambiguousIconString.replace(/(^\s*|\s*$)/g,'');
       tmpIcon = L.DomUtil.create('span', '');
 
       if( ambiguousIconString.indexOf('fa-') === 0 ){
