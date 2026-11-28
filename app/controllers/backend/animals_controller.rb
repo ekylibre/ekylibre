@@ -82,8 +82,8 @@ module Backend
     def load_animals
       @read_at = params[:scope] == 'now' ? { at: Time.zone.now } : @read_at = { at: false }
 
-      @animal_groups = AnimalGroup.availables(@read_at).order(:name)
-      @animals = Animal.availables(@read_at).order(:name)
+      @animal_groups = AnimalGroup.availables(**@read_at).order(:name)
+      @animals = Animal.availables(**@read_at).order(:name)
     end
 
     def change

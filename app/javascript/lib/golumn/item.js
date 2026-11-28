@@ -1,4 +1,6 @@
-// Converted from a classic script: top-level declarations stay global
+// Golumn board of the animals (Knockout models and bindings), imported by the
+// animal-golumns controller once the legacy scripts (knockout, jQuery) are
+// evaluated
 golumn.Item = class Item {
   constructor(id, name, status, sex, show_path, parent) {
 

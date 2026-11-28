@@ -1,5 +1,9 @@
-// Converted from a classic script: top-level declarations stay global
-(function(E, $) {
+// Phytosanitary products of intervention forms: allowed mentions, badges and messages, usages and doses (former backend/interventions_phyto.js).
+// Installed by the interventions controller: `on` binds document handlers
+// removed on disconnect, `onReady` runs once on the next turbo:load (the
+// former ready event, see scripts/jquery_turbo_patch).
+/* eslint-disable */
+export function install({ E, $, on, onReady, behaveOnce }) {
   const retrieveTargetsData = () => {
     return $('[data-phytosanitary-target]').toArray()
       .filter(el => !el.classList.contains('removed-nested-fields'))
@@ -318,12 +322,12 @@
     },
 
     bindEvents() {
-      $(document).on('input', this.selectors.primaryInput, function() {
+      on('input', this.selectors.primaryInput, function() {
         const $replicaInputs = $(sprayVolume.selectors.replicaInput);
         return sprayVolume._updateReplicaInputs($replicaInputs, this.value);
       });
       
-      return $(document).on('cocoon:after-insert', '.nested-product-parameter', function(_e, $insertedItem) {
+      return on('cocoon:after-insert', '.nested-product-parameter', function(_e, $insertedItem) {
         const $replicaInput = $insertedItem.find(sprayVolume.selectors.replicaInput);
         const value = $(sprayVolume.selectors.replicaInput)
           .toArray()
@@ -345,32 +349,32 @@
   sprayVolume.bindEvents();
 
   // Update products infos on target remove
-  $(document).on('cocoon:after-remove', '.nested-targets', () => $("[data-selector-id='intervention_input_product_id']").trigger('selector:change'));
+  on('cocoon:after-remove', '.nested-targets', () => $("[data-selector-id='intervention_input_product_id']").trigger('selector:change'));
 
-  $(document).on('cocoon:after-remove', '.nested-product-parameter', function() {
+  on('cocoon:after-remove', '.nested-product-parameter', function() {
     $("[data-selector-id='intervention_input_product_id']").trigger('selector:change');
     productListManager.filterProducts();
     return sprayingMap.refresh();
   });
 
-  $(document).on('selector:created', ".nested-plant_medicine [data-selector-id='intervention_input_product_id']", function() {
+  on('selector:created', ".nested-plant_medicine [data-selector-id='intervention_input_product_id']", function() {
     return productListManager.filterProduct($(this), productListManager.retrieveProductsIds());
   });
 
   // Re-trigger all filters on target change
-  $(document).on('selector:change', "[data-selector-id='intervention_target_product_id']", function(event, _selectedElement, wasInitializing) {
+  on('selector:change', "[data-selector-id='intervention_target_product_id']", function(event, _selectedElement, wasInitializing) {
     if (wasInitializing) { return; }
     return $("[data-selector-id='intervention_input_product_id']").trigger('selector:change');
   });
 
-  $(document).on('selector:change', "[data-selector-id='intervention_input_usage_id']", function(event, _selectedElement, wasInitializing) {
+  on('selector:change', "[data-selector-id='intervention_input_usage_id']", function(event, _selectedElement, wasInitializing) {
     if (wasInitializing) { return; }
     productsInfos.display();
     return usageMainInfos.display($(this), $(this).closest('.nested-plant_medicine'));
   });
 
   // Refresh usages, allowed mentions and badges on product update
-  $(document).on('selector:change', "input[data-selector-id='intervention_input_product_id']", function(event, _selectedElement, wasInitializing) {
+  on('selector:change', "input[data-selector-id='intervention_input_product_id']", function(event, _selectedElement, wasInitializing) {
     if (wasInitializing) { return; }
     productsInfos.display();
     const $usageInput = $(this).closest('.nested-plant_medicine').find("[data-selector-id='intervention_input_usage_id']").first();
@@ -379,40 +383,39 @@
     }
   });
 
-  $(document).on('selector:change', "input[data-selector-id='intervention_input_product_id']", function(event, _selectedElement, wasInitializing) {
+  on('selector:change', "input[data-selector-id='intervention_input_product_id']", function(event, _selectedElement, wasInitializing) {
     if (wasInitializing) { return; }
     return productListManager.filterProducts();
   });
 
   // Update allowed doses on quantity change
   // And compute authorization badge again
-  $(document).on('input change', "input[data-intervention-field='quantity-value']", function() {
+  on('input change', "input[data-intervention-field='quantity-value']", function() {
     productsInfos.display();
     return usageDoseInfos.display($(this), $(this).closest('.nested-plant_medicine'));
   });
 
-  $(document).on('input change', "input[data-intervention-field='spray-volume']", function() {
+  on('input change', "input[data-intervention-field='spray-volume']", function() {
     productsInfos.display();
     const $nestedPlantMedicine = $(this).closest('.nested-plant_medicine');
     return usageDoseInfos.display($nestedPlantMedicine.find("input[data-intervention-field='quantity-value']"), $nestedPlantMedicine);
   });
   
-  $(document).on('input change', "input[data-intervention-field='working-zone-area-value']", function() {
+  on('input change', "input[data-intervention-field='working-zone-area-value']", function() {
     productsInfos.display();
     return usageDoseInfos.displayAll();
   });
 
-  $(document).on('selector:clear', "[data-selector-id='intervention_input_usage_id']", function() {
+  on('selector:clear', "[data-selector-id='intervention_input_usage_id']", function() {
     $('.nested-plant_medicine').each(function() { return usageMainInfos.displayAuthorizationDisclaimer($(this), true); });
     return sprayingMap.refresh();
   });
 
-  $(document).on('change intervention-field:value-updated', ".nested-fields.working-period input[type='hidden']", () => productsInfos.display());
+  on('change intervention-field:value-updated', ".nested-fields.working-period input[type='hidden']", () => productsInfos.display());
 
-  $(document).on('cocoon:after-remove', '.nested-working_periods', () => productsInfos.display());
+  on('cocoon:after-remove', '.nested-working_periods', () => productsInfos.display());
 
-  $(document).on('mapeditor:optional_data_loaded', '[data-map-editor]', () => sprayingMap.refresh());
+  on('mapeditor:optional_data_loaded', '[data-map-editor]', () => sprayingMap.refresh());
 
-  return $(document).on('mapchange', '[data-map-editor]', () => productsInfos.display());
-
-})(ekylibre, jQuery);
+  return on('mapchange', '[data-map-editor]', () => productsInfos.display());
+}

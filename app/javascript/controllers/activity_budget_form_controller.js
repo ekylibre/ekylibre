@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { onJQueryEvents } from 'lib/jquery_events';
+import { onPageLoad } from 'lib/page_load';
 
 // Activity budget form: coefficients of the items according to their
 // computation method and the supports, frequencies, main outputs and transfer
@@ -44,13 +45,12 @@ export default class extends Controller {
             }),
             on('main_output:set', MAIN_OUTPUT, (input) => this.mainOutputSet(input)),
         ];
-        // Once the other controllers of the form are connected and the
-        // selectors are set up
-        $(() => { this.setup = setTimeout(() => this.setUp(), 0); });
+        // Once the selectors are set up
+        this.cancelSetUp = onPageLoad(() => this.setUp());
     }
 
     disconnect() {
-        clearTimeout(this.setup);
+        this.cancelSetUp();
         this.unbinds.forEach((unbind) => unbind());
     }
 

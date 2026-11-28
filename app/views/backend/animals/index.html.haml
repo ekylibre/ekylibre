@@ -6,7 +6,7 @@
     - menu.separator
     - menu.item :add_animals.tl, { controller: :animals, action: :new }, data: { toggle: 'dialog', refresh: true }
 
-  #animals-interventions-menu.btn-group{data: {matching_interventions_path: matching_interventions_backend_animals_path, hide_on_list: true}}
+  #animals-interventions-menu.btn-group{data: {controller: 'list-face-hiding', matching_interventions_path: matching_interventions_backend_animals_path, hide_on_list: true}}
     = render partial: 'interventions_menu', locals: {t: t}
 
   .btn-group{data: {hide_on_list: true}}
@@ -27,7 +27,7 @@
     = main_list
 
   - j.face :column do
-    .golumn.loading{data: {golumns: 'animal', keep_animals_path: keep_backend_animals_path }}
+    .golumn.loading{data: {controller: 'animal-golumns', golumns: 'animal', keep_animals_path: keep_backend_animals_path }}
 
       .golumn-loading
       .golumn-columns

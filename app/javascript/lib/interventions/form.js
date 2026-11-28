@@ -1,9 +1,9 @@
-// Converted from a classic script: top-level declarations stay global
-// This module permits to execute an procedure to generate operations
-// with the user interaction.
-
-(function(E, $) {
-  'use strict';
+// Intervention forms and lists: computation of the form through the server (data-intervention-updater), costs, working periods, harvest delay warnings, taskboard and duplication of interventions (former backend/interventions_base.js).
+// Installed by the interventions controller: `on` binds document handlers
+// removed on disconnect, `onReady` runs once on the next turbo:load (the
+// former ready event, see scripts/jquery_turbo_patch).
+/* eslint-disable */
+export function install({ E, $, on, onReady, behaveOnce }) {
 
   const PLANNED_REALISED_ACCEPTED_GAP = { intervention_doer: 1.2, intervention_tool: 1.2 , intervention_input: 1.2};
 
@@ -359,7 +359,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     },
 
     showInterventionParticipationsModal() {
-      return $(document).on('click', '.has-intervention-participations', function(event) {
+      return on('click', '.has-intervention-participations', function(event) {
 
         let interventionParticipations;
         const targetted_element = $(event.target);
@@ -509,7 +509,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
   //#############################################################################
   // Triggers
   //
-  $(document).on('cocoon:after-insert', function(e, i) {
+  on('cocoon:after-insert', function(e, i) {
     $('input[data-map-editor]').each(function() {
       return $(this).mapeditor();
     });
@@ -523,17 +523,17 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     });
   });
 
-  $(document).on('cocoon:after-remove', (e, i) => $('#working-periods *[data-intervention-updater]').each(function() {
+  on('cocoon:after-remove', (e, i) => $('#working-periods *[data-intervention-updater]').each(function() {
     return E.interventions.refresh($(this));
   }));
 
-  $(document).on('mapchange', '*[data-intervention-updater]', function() {
+  on('mapchange', '*[data-intervention-updater]', function() {
     return $(this).each(function() {
       return E.interventions.refresh($(this));
     });
   });
 
-  $(document).ready(function() {
+  onReady(function() {
     const updaters = $('*[data-intervention-updater]');
     // Previous system was calling refresh method with each updater, we now use first updater because the returned values were all the same (except for a very specific case which we avoid by selecting first updater)
     const updater = updaters[0];
@@ -542,7 +542,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     return E.interventionForm.setupStoppedAtInputBehaviour();
   });
 
-  $(document).on('selector:change', '*[data-intervention-updater]', function(event, _element, wasInitializing) {
+  on('selector:change', '*[data-intervention-updater]', function(event, _element, wasInitializing) {
       if (wasInitializing) { return; }
 
       return $(this).each(function() {
@@ -554,13 +554,13 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
       });
   });
 
-  $(document).on('keyup', 'input[data-selector]', function(e) {
+  on('keyup', 'input[data-selector]', function(e) {
     return $(this).each(function() {
       return E.interventions.refresh($(this));
     });
   });
 
-  $(document).on('keyup change', 'input[data-intervention-updater]:not([data-selector], .flatpickr-input)', function(event) {
+  on('keyup change', 'input[data-intervention-updater]:not([data-selector], .flatpickr-input)', function(event) {
     return $(this).each(function() {
       const options = {};
       options['display_cost'] = true;
@@ -570,7 +570,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     });
   });
 
-  $(document).on('keyup change', 'select[data-intervention-updater]', function(event) {
+  on('keyup change', 'select[data-intervention-updater]', function(event) {
     return $(this).each(function() {
       const options = {};
       options['display_cost'] = true;
@@ -580,7 +580,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     });
   });
 
-  $(document).on('selector:change', '.intervention_group_parameters_targets_product .selector-search', function(event) {
+  on('selector:change', '.intervention_group_parameters_targets_product .selector-search', function(event) {
     const toolId = $(event.target).closest('.selector').find('.selector-value').val();
 
     return $.ajax({
@@ -601,7 +601,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     });
   });
 
-  $(document).on('selector:change', '.intervention_tools_product .selector-search', function(event) {
+  on('selector:change', '.intervention_tools_product .selector-search', function(event) {
     const toolId = $(event.target).closest('.selector').find('.selector-value').val();
 
     return $.ajax({
@@ -622,7 +622,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     });
   });
 
-  $(document).on("selector:change", 'input[data-selector-id="intervention_doer_product_id"], input[data-selector-id="intervention_tool_product_id"]', function(event) {
+  on("selector:change", 'input[data-selector-id="intervention_doer_product_id"], input[data-selector-id="intervention_tool_product_id"]', function(event) {
     const element = $(event.target);
     const blockElement = element.closest('.nested-fields');
     const participation = blockElement.find('.intervention-participation');
@@ -649,31 +649,31 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
   });
 
 
-  $(document).on("selector:change", 'input[data-generate-items]', function() {
+  on("selector:change", 'input[data-generate-items]', function() {
     return $(this).each(function() {
       return E.interventions.generateItemsArrayFromId($(this));
     });
   });
 
-  $(document).on("keyup change", 'input.input-quantity', function() {
+  on("keyup change", 'input.input-quantity', function() {
     return $(this).each(function() {
       return E.interventions.updateTotalAmount($(this));
     });
   });
 
-  $(document).on("selector:change change", 'input.reception-supplier', function() {
+  on("selector:change change", 'input.reception-supplier', function() {
     return $(this).each(function() {
       return E.interventions.isPurchaseOrderSelectorEnabled($(this));
     });
   });
 
-  $(document).behave("load", ".reception-supplier", function() {
+  behaveOnce("load", ".reception-supplier", function() {
     const supplierLabel = $($(this).parents('.nested-receptions').find('.control-label')[0]);
     supplierLabel.addClass('required');
     return supplierLabel.prepend("<abbr title='Obligatoire'>*</abbr>");
   });
 
-  $(document).on('change', '.nested-parameters .nested-cultivation .land-parcel-plant-selector', function(event) {
+  on('change', '.nested-parameters .nested-cultivation .land-parcel-plant-selector', function(event) {
     const nestedCultivationBlock = $(event.target).closest('.nested-cultivation');
     const unrollElement = $(nestedCultivationBlock).find('.intervention_targets_product .selector-search');
     const unrollValueElement = $(nestedCultivationBlock).find('.intervention_targets_product .selector-value');
@@ -690,7 +690,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
   });
 
 
-  $(document).on('selector:change', '.nested-parameters .nested-cultivation .intervention_targets_product .selector-search', function(event) {
+  on('selector:change', '.nested-parameters .nested-cultivation .intervention_targets_product .selector-search', function(event) {
     const landParcelPlantSelectorElement = $(event.target).closest('.nested-cultivation').find('.land-parcel-plant-selector');
     const productId = $(event.target).closest('.selector').find('.selector-value').val();
 
@@ -703,7 +703,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
   });
 
 
-  $(document).on('keyup change dp.change', '.nested-fields.working-period input[data-intervention-updater]', function(event) {
+  on('keyup change dp.change', '.nested-fields.working-period input[data-intervention-updater]', function(event) {
     let nestedProductParameterBlock = $('.nested-product-parameter.nested-cultivation');
     if ($(nestedProductParameterBlock).length === 0) { nestedProductParameterBlock = $('.nested-product-parameter.nested-plant'); }
     if ($(nestedProductParameterBlock).length === 0) { nestedProductParameterBlock = $('.nested-product-parameter.nested-land_parcel'); }
@@ -723,7 +723,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
   });
 
 
-  $(document).on('selector:change', '.nested-parameters .nested-plant .intervention_targets_product .selector-search', function(event, _selectedElement, wasInitializing) {
+  on('selector:change', '.nested-parameters .nested-plant .intervention_targets_product .selector-search', function(event, _selectedElement, wasInitializing) {
     const landParcelPlantSelectorElement = $(event.target).closest('.nested-product_parameter').find('.land-parcel-plant-selector');
     const productId = $(event.target).closest('.selector').find('.selector-value').val();
 
@@ -735,7 +735,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     return E.interventionForm.checkHarvestInProgress(event, productId, landParcelPlantSelectorElement);
   });
 
-  $(document).on('selector:change', "[data-selector-id=intervention_target_product_id]", function(event, _selectedElement, wasInitializing) {
+  on('selector:change', "[data-selector-id=intervention_target_product_id]", function(event, _selectedElement, wasInitializing) {
     if (wasInitializing) {
       return;
     }
@@ -749,7 +749,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     return E.interventionForm.setWorkingZoneArea(productId, $workingZoneAreaInput);
   });
 
-  $(document).on('change', '#compare-planned-and-realised', event => $.ajax({
+  on('change', '#compare-planned-and-realised', event => $.ajax({
     url: '/backend/preferences/compare_planned_and_realised',
     type: 'PATCH',
     data: { value: event.target.checked },
@@ -758,7 +758,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     }
   }));
 
-  $(document).on('click', '.calendar-img', function(event) {
+  on('click', '.calendar-img', function(event) {
     if ($(event.target).parents('.task-data').attr('class').includes('no-request')) { return; }
     const intervention_id = $(event.target).parents('.task').data('intervention').id;
     return $.ajax({
@@ -769,7 +769,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     });
   });
 
-  $(document).on('shown.bs.modal', '#compare-planned-with-realised', event => $('.details').each(function() {
+  on('shown.bs.modal', '#compare-planned-with-realised', event => $('.details').each(function() {
     const product_id = $(this).data('productId');
     const type = $(this).data('type');
     const same_elements = $('.details[data-product-id=' + product_id + '][data-type=' + type + ']');
@@ -926,7 +926,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
 
 
 
-  $(document).ready(function() {
+  onReady(function() {
 
     // E.interventions.hideKujakuFilters($('.view-toolbar a[data-janus-href="cobbles"]').hasClass('active'))
 
@@ -1172,7 +1172,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
 
   true;
 
-  $(document).ready(function() {
+  onReady(function() {
     //TODO: Refacto this to not be coupled so tight to URL
     let intervention;
     if (window.location.pathname.includes('/backend/interventions/')) {
@@ -1189,7 +1189,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
       });
     }
 
-    $(document).on('change', '#interventions-list .list-selector', e => {
+    on('change', '#interventions-list .list-selector', e => {
       e.stopImmediatePropagation();
       const interventions = $.map( $(".list-data input:checked"), (n, i) => n.value);
       $('.duplicate-intervention').remove();
@@ -1203,7 +1203,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
       });
     });
 
-    $(document).on('change', '.requests #check_nature', e => {
+    on('change', '.requests #check_nature', e => {
       e.stopImmediatePropagation();
       $(e.currentTarget).parent('.task');
       $(e.currentTarget).closest('.taskboard-column').find(".taskboard-header");
@@ -1238,7 +1238,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     });
 
 
-    $(document).on('click', '.duplicate-intervention', e => {
+    on('click', '.duplicate-intervention', e => {
       e.stopImmediatePropagation();
       const {
         interventions
@@ -1262,7 +1262,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
       });
     });
 
-    $(document).on('click', '#duplicate-modal #validate-duplication', e => {
+    on('click', '#duplicate-modal #validate-duplication', e => {
       e.stopImmediatePropagation();
       ({
         intervention
@@ -1294,14 +1294,14 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
       });
     });
 
-    $(document).on('change intervention-field:value-updated', '.nested-fields.working-period input', () => updateHarvestDelayWarnings());
+    on('change intervention-field:value-updated', '.nested-fields.working-period input', () => updateHarvestDelayWarnings());
 
-    $(document).on('selector:change', ".nested-targets .intervention_targets_product", function(event, _selectedElement, wasInitializing) {
+    on('selector:change', ".nested-targets .intervention_targets_product", function(event, _selectedElement, wasInitializing) {
       if (wasInitializing) { return; }
       return updateHarvestDelayWarnings();
     });
 
-    return $(document).on('cocoon:after-remove', '.nested-working_periods', () => updateHarvestDelayWarnings());
+    return on('cocoon:after-remove', '.nested-working_periods', () => updateHarvestDelayWarnings());
   });
 
   const queryDelayWarningsForPeriod = ($periodElement, $parcelSelectors) => {
@@ -1407,7 +1407,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     }
   };
 
-  $(document).on('cocoon:after-insert', '#parameter-settings', function(e, insertedItem ) {
+  on('cocoon:after-insert', '#parameter-settings', function(e, insertedItem ) {
     return settingForm.updateInsertedSettingName($(this), insertedItem);
   });
 
@@ -1465,7 +1465,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     }
   };
 
-  $(document).on('selector:change', sprayerForm.selectors.toolInput, function(_event, _selectedElement, was_initializing) {
+  on('selector:change', sprayerForm.selectors.toolInput, function(_event, _selectedElement, was_initializing) {
     if (was_initializing) {
       return;
     }
@@ -1473,7 +1473,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
     return sprayerForm.onSelectorChange($(this), id);
   });
 
-  $(document).on('click', sprayerForm.selectors.reloadSprayerLink, function(event) {
+  on('click', sprayerForm.selectors.reloadSprayerLink, function(event) {
     const $nestedField = $(this).parents(".nested-fields");
     const productId = $nestedField.find(sprayerForm.selectors.toolInput).next().val();
     return sprayerForm.updateReadingInputs($nestedField,productId);
@@ -1487,15 +1487,13 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
   });
 
   const refreshQuantityWhenTargetChange = function() {
-    $(document).on('mapchange', "[data-intervention-updater$='working_zone']",
+    on('mapchange', "[data-intervention-updater$='working_zone']",
       refreshQuantityWithDelay);
 
-    return $(document).on('input', "[data-intervention-updater$='working_zone_area_value']",
+    return on('input', "[data-intervention-updater$='working_zone_area_value']",
       refreshQuantityWithDelay);
   };
 
   // Hack: we need to recompute quantity population when target change
   return refreshQuantityWhenTargetChange();
-
-
-})(ekylibre, jQuery);
+}

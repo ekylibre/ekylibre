@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { onPageLoad } from 'lib/page_load';
 
 // Activity production form: the support shape follows the cultivable zone,
 // the usage follows the production nature, the period follows the campaign,
@@ -39,7 +40,7 @@ export default class extends Controller {
             });
             on(window, 'focus', update);
             // Once the selectors are set up (value inputs)
-            $(update);
+            this.listeners.push(onPageLoad(update));
         }
     }
 

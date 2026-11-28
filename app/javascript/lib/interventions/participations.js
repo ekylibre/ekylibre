@@ -1,8 +1,11 @@
-// Converted from a classic script: top-level declarations stay global
-(function(E, $) {
-  'use strict';
+// Working times of the doers and tools of an intervention form (#working_times modal) (former backend/intervention_participations.js).
+// Installed by the interventions controller: `on` binds document handlers
+// removed on disconnect, `onReady` runs once on the next turbo:load (the
+// former ready event, see scripts/jquery_turbo_patch).
+/* eslint-disable */
+export function install({ E, $, on, onReady, behaveOnce }) {
 
-  $(document).on('shown.bs.modal', '#working_times', function(event) {
+  on('shown.bs.modal', '#working_times', function(event) {
     const participations = $(event.target).find('.participations .participation');
 
     if (participations.length > 0) {
@@ -13,7 +16,7 @@
   });
 
 
-  $(document).on('click', '#working_times .clear-period', function(event) {
+  on('click', '#working_times .clear-period', function(event) {
     const element = $(event.target);
     const participation = element.closest('.participation');
 
@@ -28,7 +31,7 @@
   });
 
 
-  $(document).on("click", "#working_times .actions .action", function(event) {
+  on("click", "#working_times .actions .action", function(event) {
     event.preventDefault();
 
     const element = $(this);
@@ -84,7 +87,7 @@
   });
 
 
-  $(document).on('click', '#validParticipationsForm', function(event) {
+  on('click', '#validParticipationsForm', function(event) {
     const element = $(event.target);
 
     const participation = new Object();
@@ -144,7 +147,7 @@
   });
 
 
-  $(document).on("keyup", '#working_times .participations input[type="text"]', function(event) {
+  on("keyup", '#working_times .participations input[type="text"]', function(event) {
     const element = $(event.target);
 
     if ($('#working_times #intervention_tool').length === 1) {
@@ -155,7 +158,7 @@
   });
 
 
-  $(document).on("click", '#participation_auto_calculate_equipments', function(event) {
+  on("click", '#participation_auto_calculate_equipments', function(event) {
 
     const isChecked = $(event.target).is(':checked');
     return E.interventionParticipations.changeCalculMode(isChecked);
@@ -255,4 +258,4 @@
 
 
   return true;
-})(ekylibre, jQuery);
+}
