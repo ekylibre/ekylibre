@@ -8,7 +8,7 @@
     -#= plugins_link_tag
     = theme_link_tag
     = javascript_tags
-  %body.body-authentication
+  %body.body-authentication{ data: { controller: global_stimulus_controllers } }
     = yield :popover
     #wrap
       #main

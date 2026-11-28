@@ -6,7 +6,7 @@
     = icon_tags
     = theme_link_tag(:tekyla)
     = javascript_tags
-  %body.body-exception
+  %body.body-exception{ data: { controller: global_stimulus_controllers } }
     #wrap
       #main
         #header

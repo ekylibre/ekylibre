@@ -53,7 +53,6 @@ import 'scripts/jquery/ext';
 import 'scripts/selector';
 import 'legacy/bootstrap-sass/bootstrap/tooltip';
 import 'legacy/bootstrap-sass/bootstrap/dropdown';
-import 'scripts/ui';
 import 'legacy/vendor/jstz';
 import 'legacy/vendor/heatmap';
 import 'legacy/vendor/geographiclib';
