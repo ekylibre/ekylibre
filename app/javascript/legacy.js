@@ -5,9 +5,6 @@
 // Stimulus controllers (app/javascript/controllers).
 
 import 'legacy/jquery-rails/jquery';
-import 'legacy/jquery-rails/jquery_ujs';
-import 'legacy/remotipart/jquery.iframe-transport';
-import 'legacy/remotipart/jquery.remotipart';
 import 'lib/jquery_turbo_patch';
 import 'lib/behave_compat';
 import 'lib/legacy_setup';
@@ -28,7 +25,6 @@ import 'legacy/vendor/leaflet/modal';
 import 'lib/leaflet/draw_i18n';
 import 'lib/calcul_install';
 import 'legacy/bootstrap-sass/bootstrap/modal';
-import 'legacy/actioncable/action_cable';
 import 'legacy/npm/echarts/dist/echarts.min';
 import 'lib/core_ext';
 import 'lib/leaflet/geographic_util_patch';

@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { handleRemote } from 'lib/ujs';
 import { onJQueryEvents } from 'lib/jquery_events';
 
 // Field refreshing its dependent elements (data-dependents selector) when it
@@ -30,7 +31,7 @@ export default class extends Controller {
                 }
             }
             if (!dependent.attr('data-update')) dependent.attr('data-update', 'self');
-            $.rails.handleRemote(dependent);
+            handleRemote(dependent);
         });
         return true;
     }

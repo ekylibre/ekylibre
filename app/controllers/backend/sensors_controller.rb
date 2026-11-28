@@ -70,7 +70,7 @@ module Backend
       @sensor = Sensor.find(params[:id]) if params[:id].present?
 
       respond_to do |format|
-        format.js
+        format.turbo_stream
       end
     end
 

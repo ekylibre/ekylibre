@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
-# Redirections of XHR non-GET requests (jquery_ujs remote forms and links)
-# are answered with a Turbo visit, so the browser follows them. The location
-# is also given in the X-Xhr-Redirect header for JavaScript callers.
+# Redirections of XHR non-GET requests (remote forms and links, jQuery
+# requests) are answered with the location in the X-Xhr-Redirect header and
+# the X-Xhr-Redirect-Action header (replace or advance): lib/ujs follows them
+# with a Turbo visit.
 module XhrRedirection
   def redirect_to(url = {}, options = {})
     turbo = options.delete(:turbo)
@@ -19,8 +20,9 @@ module XhrRedirection
 
       self.status = 200
       response.headers['X-Xhr-Redirect'] = location
+      response.headers['X-Xhr-Redirect-Action'] = visit_options[:action]
       response.delete_header('Location')
-      self.content_type = 'text/javascript'
-      self.response_body = "Turbo.cache.clear()\nTurbo.visit(#{location.to_json}, #{visit_options.to_json})"
+      self.content_type = 'text/plain'
+      self.response_body = ''
     end
 end

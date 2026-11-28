@@ -1,0 +1,2 @@
+<%= turbo_stream.update_all '#mark_journal_entry_items tbody', partial: 'mark_items', locals: { items: @items, unmark_title: @unmark_title, confirm_label: @confirm_label, unmark_label: @unmark_label, account_id: @account_id, currency: @currency } %>
+<%= turbo_stream_action_tag :trigger, targets: 'a[data-complete-link-with-checked-row-ids]', event: 'after-refresh-list' %>

@@ -36,7 +36,7 @@ module Ekylibre
 
     # lib/ files are required by name (config/initializers/20-start.rb)
     config.add_autoload_paths_to_load_path = true
-    # Remote forms are still handled by jquery_ujs (form_with :local option)
+    # Remote forms are handled by lib/ujs (form_with :local option)
     config.action_view.form_with_generates_remote_forms = true
     # Redirections to other hosts (OAuth, tenant subdomains, external links)
     config.action_controller.raise_on_open_redirects = false

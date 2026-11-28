@@ -435,6 +435,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
 
           return $.ajax({
             url: "/backend/interventions/change_page",
+            dataType: 'script',
             data: { interventions_taskboard: params, compare_planned_realised: comparePlannedRealised },
             success(data, status, request) {
               loadContent = false;

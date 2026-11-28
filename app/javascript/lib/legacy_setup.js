@@ -1,8 +1,9 @@
 // Setup of the legacy libraries (imported by legacy.js after jquery_ujs)
 import { echartFor } from 'lib/echarts';
+import { install as installUjs } from 'lib/ujs';
 
-// jquery_ujs reads the href property (resolved URL): read the attribute
-window.jQuery.rails.href = (element) => window.jQuery(element).attr('href');
+// Rails unobtrusive behaviours (data-confirm, data-method, data-remote)
+installUjs();
 
 window.L.Icon.Default.imagePath = '/assets';
 

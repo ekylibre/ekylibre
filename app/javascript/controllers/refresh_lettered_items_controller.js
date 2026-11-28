@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { onJQueryEvents } from 'lib/jquery_events';
 
 // Account marking page: (un)masking the lettered items reloads the items to
-// mark (JavaScript answer of the data-refresh-list-url) (former
+// mark (Turbo Stream answer of the data-refresh-list-url) (former
 // backend/accounts.js)
 export default class extends Controller {
     connect() {
@@ -20,6 +20,7 @@ export default class extends Controller {
         $.ajax({
             url: input.data('refresh-list-url'),
             type: 'GET',
+            dataType: 'script',
             data: {
                 masked: input.is(':checked'),
                 period: input.data('period'),

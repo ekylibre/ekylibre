@@ -175,7 +175,7 @@ export default class extends Controller {
             $.post(this.element.dataset.keepAnimalsPath, { id: ids }, (data) => {
                 if (data.id) this.keeperId = data.id;
             });
-            $.get($('*[data-matching-interventions-path]').first().data('matching-interventions-path'), { id: ids });
+            $.ajax($('*[data-matching-interventions-path]').first().data('matching-interventions-path'), { data: { id: ids }, dataType: 'script' });
         });
     }
 

@@ -20,6 +20,7 @@ export default class extends Controller {
         if (!parent.val() || !element.val()) return;
         $.ajax({
             url: element.data('sensor-url'),
+            dataType: 'script',
             data: { vendor_euid: parent.val(), model_euid: element.val(), id: element.data('sensor-id') },
         });
     }

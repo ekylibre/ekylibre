@@ -1,8 +1,8 @@
 require 'test_helper'
 
 module Upgrade
-  # Redirections of remote (jquery_ujs) non-GET requests are followed with a
-  # Turbo visit, like the turbolinks gem did with Turbolinks
+  # Redirections of remote non-GET requests are given in headers, followed
+  # with a Turbo visit by lib/ujs, like the turbolinks gem did
   class XhrRedirectionTest < Ekylibre::Testing::ApplicationControllerTestCase::WithFixtures
     tests Backend::TeamsController
 
@@ -11,12 +11,12 @@ module Upgrade
       @team = Team.first
     end
 
-    test 'XHR update redirection is answered with a Turbo visit' do
+    test 'XHR update redirection is given in headers' do
       patch :update, xhr: true, params: { id: @team.id, team: { name: 'Remote team' } }
       assert_response :success
-      assert_equal 'text/javascript', response.media_type
-      assert_match(/Turbo\.visit\(".+", \{"action":"replace"\}\)/, response.body)
+      assert_empty response.body
       assert response.headers['X-Xhr-Redirect'].present?
+      assert_equal 'replace', response.headers['X-Xhr-Redirect-Action']
       assert_nil response.headers['Location']
       assert_equal 'Remote team', @team.reload.name
     end
@@ -29,7 +29,7 @@ module Upgrade
 
     test 'XHR GET requests are not changed' do
       get :edit, xhr: true, params: { id: @team.id }
-      refute_match(/Turbo\.visit/, response.body)
+      assert_nil response.headers['X-Xhr-Redirect']
     end
   end
 end

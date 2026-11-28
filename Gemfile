@@ -55,7 +55,6 @@ gem 'simple_calendar', '~> 2.4.0'
 
 # Front
 gem 'kaminari', '~> 1.1'
-gem 'remotipart', '~> 1.2'
 gem 'simple_form', '~> 5.1'
 
 # View Engines

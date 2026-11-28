@@ -4,6 +4,7 @@
 pin 'application', to: 'application.js'
 pin '@hotwired/turbo-rails', to: 'turbo.min.js'
 pin '@hotwired/stimulus', to: 'stimulus.min.js'
+pin '@rails/actioncable', to: 'actioncable.esm.js' # from the actioncable gem
 pin_all_from 'app/javascript/controllers', under: 'controllers'
 pin 'legacy_globals', to: 'legacy_globals.js'
 # Legacy libraries (vendor/javascript/legacy) and their extensions

@@ -549,7 +549,7 @@ module Backend
         validated: Intervention.with_unroll(options.merge(nature: :record, state: :validated))
       }
       respond_to do |format|
-        format.js
+        format.turbo_stream
       end
     end
 
@@ -608,7 +608,7 @@ module Backend
       @intervention = Intervention.find(params[:intervention_id])
       @request_intervention = @intervention.request_intervention
       respond_to do |format|
-        format.js
+        format.turbo_stream
       end
     end
 

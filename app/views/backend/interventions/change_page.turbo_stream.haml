@@ -18,5 +18,4 @@
 
 - @tasks.each do |state, tasks|
   - tasks.each do |task|
-    :plain
-      $(".taskboard-column.#{state.to_s} .tasks").append("#{escape_javascript(render partial: '/backend/shared/taskboard/task', locals: { task: task } )}");
+    = turbo_stream.append_all(".taskboard-column.#{state} .tasks", partial: '/backend/shared/taskboard/task', locals: { task: task })
