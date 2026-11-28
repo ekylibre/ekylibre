@@ -2,7 +2,7 @@
   display_activity_item_field = !!Preference[:distribute_sales_and_purchases_on_activities]
   display_team_item_field = !!Preference[:distribute_sales_and_purchases_on_teams]
 
-.purchase-form
+.purchase-form{ data: { controller: "purchase-form", purchase_form_kind_value: "purchase_order" } }
   = field_set do
     = f.referenced_association :nature, as: :hidden
     = f.referenced_association :supplier, source: :suppliers, new: { supplier: 1 }

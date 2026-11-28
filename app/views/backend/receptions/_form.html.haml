@@ -8,7 +8,7 @@
 = content_for(:heading_toolbar) do
   = reception_badges f.object
 
-.purchase-form
+.purchase-form{ data: { controller: "reception-form reconciliation-form", reconciliation_form_open_with_value: ("purchase_order_ids" if f.object.new_record?) } }
   = field_set :general_informations, class: ['reception-form', ('reception-form--late' if f.object.late_delivery), 'reconciliable-form', "reconciliable-form--#{f.object.reconciliation_state.to_s.dasherize}"] do
     = f.input :nature, as: :hidden
     = f.input :contract_id, as: :hidden

@@ -15,6 +15,10 @@
 (function($) {
   "use strict";
 
+  // Tooltips and crosshairs stay displayed when the pointer leaves a chart
+  // (synchronized charts of supervisions, formerly in backend/supervision.js)
+  Highcharts.Pointer.prototype.reset = function() {};
+
   $.widget("ui.highchart", {
     options: {
       chart: {

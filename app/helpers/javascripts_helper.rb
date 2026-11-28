@@ -16,7 +16,7 @@ module JavascriptsHelper
   # Stimulus controllers of the whole page (app/javascript/controllers), set on
   # the body of the layouts: behaviours applying to every matching element,
   # including the ones inserted later
-  GLOBAL_STIMULUS_CONTROLLERS = %w[date-pickers nested-removal auto-calculate].freeze
+  GLOBAL_STIMULUS_CONTROLLERS = %w[date-pickers nested-removal auto-calculate trade-items conditioning-units annotations delivery-items beehives].freeze
 
   def global_stimulus_controllers
     GLOBAL_STIMULUS_CONTROLLERS.join(' ')
@@ -28,8 +28,34 @@ module JavascriptsHelper
       javascript_importmap_tags('application'),
       javascript_import_module_tag('legacy_globals'),
       javascript_import_module_tag('legacy'),
+      stimulus_controllers_tag,
       (javascript_include_tag(*Ekylibre::Plugin.javascripts, defer: true) if Ekylibre::Plugin.javascripts.any?)
     ], "\n")
+  end
+
+  # Registers the Stimulus controllers with static imports once the legacy
+  # scripts are evaluated: they are connected before DOMContentLoaded, so
+  # before the legacy behaviours are set up (selectors initialization…)
+  def stimulus_controllers_tag
+    javascript_tag(JavascriptsHelper.stimulus_controllers_registration, type: 'module')
+  end
+
+  # Module registering every controller of app/javascript/controllers
+  # (a/b_c_controller.js is registered as a--b-c), cached when eager loading
+  def self.stimulus_controllers_registration
+    return @stimulus_controllers_registration if @stimulus_controllers_registration
+
+    root = Rails.root.join('app/javascript/controllers')
+    names = Dir.glob('**/*_controller.js', base: root).sort.map { |path| path.delete_suffix('.js') }
+    lines = ["import { application } from 'controllers/application';"]
+    names.each_with_index { |name, index| lines << "import c#{index} from 'controllers/#{name}';" }
+    names.each_with_index do |name, index|
+      identifier = name.delete_suffix('_controller').tr('_', '-').gsub('/', '--')
+      lines << "application.register('#{identifier}', c#{index});"
+    end
+    registration = lines.join("\n")
+    @stimulus_controllers_registration = registration if Rails.application.config.eager_load
+    registration
   end
 
   def javascript_asset_paths_tag

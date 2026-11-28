@@ -7,7 +7,7 @@
 = content_for(:heading_toolbar) do
   = purchase_invoice_badges f.object
 
-.purchase-form
+.purchase-form{ data: { controller: "purchase-form reconciliation-form", purchase_form_kind_value: "purchase_invoice", reconciliation_form_open_with_value: ("reception_ids" if f.object.new_record?) } }
   = field_set class: ['reconciliable-form', "reconciliable-form--#{f.object.reconciliation_state.to_s.dasherize}"] do
     = f.referenced_association :supplier, source: :suppliers, new: { supplier: 1 }
     = f.input :reference_number

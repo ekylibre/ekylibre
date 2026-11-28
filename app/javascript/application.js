@@ -1,6 +1,5 @@
 // Application modules
 import { Turbo } from '@hotwired/turbo-rails';
-import 'controllers';
 import 'pages';
 
 // Turbo Drive handles links; forms are still submitted by the browser or by

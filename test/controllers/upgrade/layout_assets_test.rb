@@ -29,6 +29,10 @@ module Upgrade
       importmap = JSON.parse(css_select('script[type=importmap]').first.text)['imports']
       assert importmap.key?('legacy/jquery-rails/jquery')
       assert importmap.key?('scripts/legacy_setup')
+      # Controllers are registered with static imports after the legacy
+      # scripts, to be connected before the selectors are initialized
+      assert_includes body, "application.register('trade-items', "
+      assert body.index('import "legacy"') < body.index("import { application } from 'controllers/application'")
       refute_includes body, '/packs/'
       refute_match(/turbolinks/i, body)
     end
@@ -38,6 +42,14 @@ module Upgrade
       pinned = JSON.parse(Rails.application.importmap.to_json(resolver: ActionController::Base.helpers))['imports'].keys
       imports.each { |name| assert_includes pinned, name, "Module #{name} is not pinned" }
       assert imports.index('legacy/jquery-rails/jquery') < imports.index('scripts/legacy_setup'), 'jQuery comes before the scripts using it'
+    end
+
+    test 'every Stimulus controller is registered under its identifier' do
+      registration = JavascriptsHelper.stimulus_controllers_registration
+      controllers = Dir.glob('**/*_controller.js', base: Rails.root.join('app/javascript/controllers'))
+      assert_equal controllers.size, registration.scan('application.register(').size
+      assert_includes registration, "import c0 from 'controllers/"
+      assert_includes registration, "application.register('list-selection-button', "
     end
 
     test 'every theme compiles with Dart Sass' do

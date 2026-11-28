@@ -123,7 +123,7 @@ module Backend
           sender_id: supplier_ids.length > 1 ? nil : supplier_ids.first,
           given_at: farest_date_from_today || Date.today,
           reconciliation_state: 'reconcile',
-          items: ReceivableItemsFilter.new.filter(purchase_orders.includes(items: [parcels_purchase_orders_items: :reception]).references(items: [parcels_purchase_orders_items: :reception]))
+          items: ReceivableItemsFilter.new.filter(purchase_orders.includes(items: [parcels_purchase_orders_items: :reception]).references(items: [parcels_purchase_orders_items: :reception]).order(:id, PurchaseItem.arel_table[:id]))
         }
 
         @reception = Reception.new(reception_attributes)
