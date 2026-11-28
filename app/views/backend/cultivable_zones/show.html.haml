@@ -84,7 +84,7 @@
     = cell :ndvi, params: {cultivable_zone_id: resource.id}
   - c.cobble(:productions) do
     - disabled = Activity.count.zero?
-    %button{ class: "btn btn-default btn-default--parcel #{'disabled' if disabled}", id: "generate-land-parcel-btn", title: "#{:before_add_a_land_parcel.tl if disabled}", data: { cultivable_zone: resource.id} }
+    %button{ class: "btn btn-default btn-default--parcel #{'disabled' if disabled}", id: "generate-land-parcel-btn", title: "#{:before_add_a_land_parcel.tl if disabled}", data: { cultivable_zone: resource.id, controller: "land-parcel-generation", action: "land-parcel-generation#open" } }
       = :new.tl
     = cobble_list(:productions)
   -# c.cobble(:contained_products) do

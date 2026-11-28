@@ -18,7 +18,7 @@
 
 - if f.object.nature.present?
   = field_set do
-    = f.referenced_association :nature, label: :product_nature.tl, controller: '/backend/product_natures', source: { scope: scope }, disabled: true, input_html: { data: { controller: 'variety-by-nature' } }
+    = f.referenced_association :nature, label: :product_nature.tl, controller: '/backend/product_natures', source: { scope: scope }, disabled: true, input_html: { data: { controller: 'variety-by-nature variant-form' } }
     = f.referenced_association :category, label: :product_nature_category.tl ,controller: '/backend/product_nature_categories', source: { scope: scope }
     = f.variety scope: nature, child_scope: f.object.products
     = f.input :name

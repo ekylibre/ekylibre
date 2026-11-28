@@ -1,6 +1,5 @@
 // Modules exposed as globals to the legacy libraries (see legacy.js),
 // loaded before them (see ApplicationHelper#javascript_tags)
-import 'pages';
 
 import { StateBadgeSet, StateSet } from 'components/state_badge_set';
 import { geocodingInput } from 'components/geocodingInput';

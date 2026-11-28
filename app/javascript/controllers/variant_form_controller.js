@@ -1,25 +1,24 @@
-import { onDomReady } from 'lib/domEventUtils';
+import { Controller } from '@hotwired/stimulus';
 import { MeasureService } from 'services/measureService';
 import { UnitService } from 'services/unitService';
 import _ from 'lodash';
+
 const { round } = _;
 
-onDomReady(() => {
-    const formElement = document.querySelector('#new_product_nature_variant, #edit_product_nature_variant');
-    if (formElement !== null && !!formElement.querySelector('#product_nature_variant_nature_id').value) {
-        form.init(formElement);
-    }
-});
-
-const form = { init, bindDefaultUnitToUnitName, bindDefaultUnitInputToIndicatorInput, bindSeedIndicators, disableNetMassWhenUnity };
-
-function init(formElement) {
-    form.bindDefaultUnitInputToIndicatorInput();
-    form.bindDefaultUnitToUnitName();
-    const natureSelector = formElement.querySelector('#product_nature_variant_nature_id');
-    if (natureSelector != null && natureSelector.dataset.selectorId.includes('seed_and_plant_article')) {
-        form.bindSeedIndicators();
-        form.disableNetMassWhenUnity();
+// Variant form (on its nature selector, connected after the selectors set up
+// and before their first change): the default unit and quantity fill the
+// unit name and the matching indicator, and for seeds the thousand grains
+// mass and the grains count are computed from each other (former
+// pages/backend/product_nature_variants.js)
+export default class extends Controller {
+    connect() {
+        if (!this.element.value) return;
+        bindDefaultUnitInputToIndicatorInput();
+        bindDefaultUnitToUnitName();
+        if (this.element.dataset.selectorId && this.element.dataset.selectorId.includes('seed_and_plant_article')) {
+            bindSeedIndicators();
+            disableNetMassWhenUnity();
+        }
     }
 }
 

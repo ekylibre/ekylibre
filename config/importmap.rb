@@ -14,7 +14,6 @@ pin 'duke_widget', to: 'duke_widget.js'
 pin_all_from 'app/javascript/components', under: 'components'
 pin_all_from 'app/javascript/duke', under: 'duke'
 pin_all_from 'app/javascript/lib', under: 'lib'
-pin_all_from 'app/javascript/pages', under: 'pages'
 pin_all_from 'app/javascript/services', under: 'services'
 pin 'services/i18n/translations', to: 'services/i18n/translations.json', preload: false
 
