@@ -14,6 +14,7 @@ import { I18n } from 'services/i18n';
 import * as Behave from 'services/behave';
 import { delegateListener, onDomReady, onElementDetected } from 'lib/domEventUtils';
 import autosize from 'autosize';
+import { openDialog as openAjaxDialog } from 'lib/dialog';
 import { ajaxErrorHandler, setStorageUnitName, stopEvent, toggleValidateButton } from 'lib/forms';
 import { openDialog } from 'components/dialog';
 import _ from 'lodash';
@@ -35,6 +36,7 @@ export let Ekylibre = {
     ajax,
     ajaxErrorHandler,
     delegateListener,
+    dialog: { open: openAjaxDialog },
     Dialog: { open: openDialog },
     fetch: customFetch,
     forms: {

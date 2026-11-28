@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { openDialog } from 'lib/dialog';
 import { onJQueryEvents } from 'lib/jquery_events';
 import { onPageLoad } from 'lib/page_load';
 import 'lib/golumn/container';
@@ -48,7 +49,7 @@ class AnimalsBoard {
         Object.values(this.selectedItemsIndex).forEach((item) => {
             if (item.parent.parent.id !== group.id && group !== undefined) params.new_group = group.id;
         });
-        window.ekylibre.dialog.open(this.rebuildUrl(params), {
+        openDialog(this.rebuildUrl(params), {
             returns: {
                 success: (frame) => {
                     window.Turbo.visit(window.location.href, { action: 'replace' });
@@ -165,7 +166,7 @@ export default class extends Controller {
         const link = $(event.currentTarget);
         const dropdown = link.closest('.dropdown-menu').siblings('.dropdown-toggle');
         if (dropdown != null) dropdown.dropdown('toggle');
-        window.ekylibre.dialog.open(window.app.rebuildUrl({ base_url: event.currentTarget.getAttribute('href'), parameters: link.data('parameters'), reference_name: link.data('reference-name') }), {
+        openDialog(window.app.rebuildUrl({ base_url: event.currentTarget.getAttribute('href'), parameters: link.data('parameters'), reference_name: link.data('reference-name') }), {
             returns: {
                 success: (frame) => {
                     frame.dialog('close');
