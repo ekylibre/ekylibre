@@ -6,12 +6,11 @@ import { onJQueryEvents } from 'lib/jquery_events';
 // backend/purchase_process/purchase_orders.js). Its URLs get the IDs of the
 // checked rows: in the path ("path" mode: <model>s/<ids>/) or as parameters
 // ("prefilled" mode: mode=prefilled&<model>_ids=<ids>). It is enabled when
-// rows are checked, all of the same third (data-<third>-id of the rows) and
-// without excluded row data values. (The invoiceable?/shippable? conditions of
-// shipments never applied: these row attributes are rendered as
-// data-invoiceable_ and data-shippable_; the server checks them.)
+// rows are checked, all of the same third (data-<third>-id of the rows), with
+// the required row data true (data-shippable…) and without excluded row data
+// values.
 export default class extends Controller {
-    static values = { model: String, third: String, mode: String, excluded: Object };
+    static values = { model: String, third: String, mode: String, excluded: Object, required: Array };
 
     connect() {
         const $ = window.jQuery;
@@ -41,7 +40,8 @@ export default class extends Controller {
         this.setUrls(ids);
         const thirds = window._.uniq(window._.compact(rows.map((row) => row.data(`${this.thirdValue}Id`))));
         const excluded = Object.entries(this.excludedValue).some(([key, values]) => rows.some((row) => values.includes(row.data(key))));
-        this.button.toggleClass('disabled', !(ids.length > 0 && thirds.length === 1 && !excluded));
+        const required = this.requiredValue.every((key) => rows.every((row) => row.data(key) === true));
+        this.button.toggleClass('disabled', !(ids.length > 0 && thirds.length === 1 && required && !excluded));
     }
 
     setUrls(ids) {

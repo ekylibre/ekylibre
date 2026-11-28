@@ -82,7 +82,8 @@ module ActiveList
               attr = attr.to_s
               next unless record.has_attribute?(attr) || record.class.method_defined?(attr)
 
-              attrs["data-#{attr.tr('_', '-')}"] = record.public_send(attr)
+              # data-shippable for shippable? ("?" is escaped in attribute names)
+              attrs["data-#{attr.delete_suffix('?').tr('_', '-')}"] = record.public_send(attr)
             end
             classes = table.options[:line_class] ? Evaluation.record_value(view, table.options[:line_class], record).to_s.dup : +''
             classes << ' focus' if focus_id == record.id

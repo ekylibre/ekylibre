@@ -58,11 +58,11 @@ export default class extends Controller {
             done: (_event, data) => {
                 const file = $(data.context).closest('.file');
                 file.attr('data-attachment-preview', data.result.path);
-                file.find('.file-name').html(data.result.name);
+                file.find('.file-name').text(data.result.name);
                 file.removeClass('loading').removeClass('failed');
                 file.find('.file-body').css('background-image', `url('${data.result.document.thumbnail_path}')`);
                 const indicator = file.find('*[data-attachment-destroy]');
-                indicator.data('href', data.result.path);
+                indicator.attr('href', data.result.path);
                 indicator.removeAttr('disabled');
             },
             fail: (_event, data) => {
