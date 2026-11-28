@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { widgetInstance } from 'lib/widget';
 import { onDocumentEvents } from 'lib/document_events';
 
 // Global controller (on the layout body), for journal entry and bank
@@ -35,7 +36,7 @@ export default class extends Controller {
                 const [scope, fromSelector] = from.split('@');
                 const fromField = $(input.closest(scope)).find(fromSelector);
                 if ($(toField).parent().hasClass('selector') && fromField.val() !== null) {
-                    $(newRow).find(toField).data('ui-selector').value(fromField.val());
+                    widgetInstance($(newRow).find(toField), 'selector').value(fromField.val());
                 } else {
                     const fromValue = fromField.val().length < 1 || Number.isNaN(Number(fromField.val())) ? fromField.val() : fromField.numericalValue();
                     $(newRow).find(toField).val(fromValue);

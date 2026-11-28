@@ -1,4 +1,5 @@
 // Converted from a classic script: top-level declarations stay global
+import { defineWidget } from 'lib/widget';
 //= require_self
 //= require mapeditor/simple
 //= require mapeditor/categories
@@ -56,7 +57,7 @@
     return this.update();
   };
 
-  $.widget("ui.mapeditor", {
+  defineWidget("mapeditor", {
     options: {
       box: {
         height: 400,

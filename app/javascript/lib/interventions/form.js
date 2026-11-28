@@ -4,6 +4,7 @@
 // former ready event, see lib/jquery_turbo_patch).
 /* eslint-disable */
 import { stopEvent } from 'lib/forms';
+import { hasWidget } from 'lib/widget';
 import { PlantLandParcelSelector } from 'lib/plant_land_parcel_selector';
 
 export function install({ E, $, on, onReady, behaveOnce }) {
@@ -13,7 +14,7 @@ export function install({ E, $, on, onReady, behaveOnce }) {
   const no_submit = () => false;
 
   E.value = function(element) {
-    if (element.is(":ui-selector")) {
+    if (hasWidget(element, "selector")) {
       return element.selector("value");
     } else {
       return element.val();
@@ -200,7 +201,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
                 }
               }
               const element = $(this);
-              if (element.is(':ui-selector')) {
+              if (hasWidget(element, 'selector')) {
                 if (value !== element.selector('value')) {
                   if (value === null) {
                     console.log(`Clear #${subprefix}`);
@@ -210,7 +211,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
                     return element.selector('value', value);
                   }
                 }
-              } else if (element.is(":ui-mapeditor")) {
+              } else if (hasWidget(element, "mapeditor")) {
                 value = $.parseJSON(value);
                 if (((value.geometries != null) && (value.geometries.length > 0)) || ((value.coordinates != null) && (value.coordinates.length > 0))) {
                   element.mapeditor("edit", value);

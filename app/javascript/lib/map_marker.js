@@ -1,8 +1,9 @@
 // Converted from a classic script: top-level declarations stay global
+import { defineWidget } from 'lib/widget';
 (function($) {
   "use strict";
 
-  $.widget("ui.mapmarker", {
+  defineWidget("mapmarker", {
     options: {
       box: {
         height: 400,

@@ -3,6 +3,7 @@
 // data-trade-component (quantity, unit_pretax_amount, tax, amount…)
 
 import { toggleValidateButton } from 'lib/forms';
+import { widgetInstance } from 'lib/widget';
 
 const $ = (...args) => window.jQuery(...args);
 
@@ -128,7 +129,7 @@ function fillUnit(item, options, unit, name) {
     if (unit.name) item.find(options.unit_name_tag || '.unit-name').html(name);
     if (unit.conditioning_id) {
         const conditioningSelector = item.find("[id$='conditioning_unit_id']");
-        if (!conditioningSelector.val()) conditioningSelector.data('ui-selector').value(unit.conditioning_id, true);
+        if (!conditioningSelector.val()) widgetInstance(conditioningSelector, 'selector').value(unit.conditioning_id, true);
     }
     let input = item.find(options.unit_pretax_amount_field || "*[data-trade-component='unit_pretax_amount']");
     if (unit.pretax_amount != null) {

@@ -5,10 +5,11 @@
 // selector:menu-closed.
 /* eslint-disable */
 import { closeDialog, openDialog } from 'lib/dialog';
+import { defineWidget } from 'lib/widget';
 
 const $ = (...args) => window.jQuery(...args);
 
-  window.jQuery.widget("ui.selector", {
+  defineWidget("selector", {
     options: {
       clear: false
     },

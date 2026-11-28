@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { hasWidget } from 'lib/widget';
 import { onJQueryEvents } from 'lib/jquery_events';
 
 // Delivery items of the page (shipments, receptions, purchases, inventories…),
@@ -142,7 +143,7 @@ export default class extends Controller {
         }
         const newVal = typeof value === 'string' ? value.toLowerCase() : value;
         const field = $field.get(0);
-        if ($field.is(':ui-selector')) {
+        if (hasWidget($field, 'selector')) {
             $field.selector('value', newVal);
         } else if (field._flatpickr != null) {
             field._flatpickr.setDate(newVal);
