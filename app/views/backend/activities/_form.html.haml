@@ -14,7 +14,8 @@
       %a{href:"#", class:"btn btn-next icn icn-only"}
       = simple_fields_for :campaign do |c|
         = c.input :name, as: :hidden, input_html: { value: params.dig(:campaign,:name) || @campaign.name , form: "new_activity"}
-  - if %w[administering tool_maintaining animal_farming plant_farming vine_farming wine_making processing].include?(f.object.family)
-    = render "backend/activities/form/#{f.object.family}", f: f, campaign: @campaign
-  - else
-    = render "backend/activities/form/default", f: f
+  .activity-form{ data: { controller: "activity-form" } }
+    - if %w[administering tool_maintaining animal_farming plant_farming vine_farming wine_making processing].include?(f.object.family)
+      = render "backend/activities/form/#{f.object.family}", f: f, campaign: @campaign
+    - else
+      = render "backend/activities/form/default", f: f
