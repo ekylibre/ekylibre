@@ -1,64 +1,59 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
 
-// Charts of a supervision (data-sync-chart), synchronized on zoom and on
-// hover, the hovered point being shown on the map (former
-// backend/supervision.js)
+// Charts of a supervision (data-sync-chart: name, unit, series of [time,
+// value]) drawn with ECharts, connected for the zoom and the tooltip; the
+// hovered time is shown on the map (former backend/supervision.js)
+let groupSequence = 0;
+
 export default class extends Controller {
     connect() {
-        const $ = window.jQuery;
-        const { Highcharts } = window;
-        const syncExtremes = function (event) {
-            Highcharts.charts.forEach((chart) => {
-                if (chart && chart !== this.chart && chart.xAxis[0].setExtremes) chart.xAxis[0].setExtremes(event.min, event.max);
+        const { echarts } = window;
+        groupSequence += 1;
+        this.group = `supervision-${groupSequence}`;
+        this.charts = [...this.element.querySelectorAll('*[data-sync-chart]')].map((element) => {
+            const dataset = JSON.parse(element.dataset.syncChart);
+            element.style.height = '250px';
+            const chart = echarts.init(element);
+            chart.group = this.group;
+            chart.setOption({
+                grid: { left: 40, right: 20, top: 30, bottom: 50 },
+                legend: { show: true, top: 0 },
+                xAxis: { type: 'time', axisPointer: { show: true } },
+                yAxis: { type: 'value' },
+                dataZoom: [{ type: 'inside' }, { type: 'slider', height: 16, bottom: 8 }],
+                tooltip: {
+                    trigger: 'axis',
+                    alwaysShowContent: true,
+                    valueFormatter: (value) => `${value} ${dataset.unit}`,
+                },
+                series: dataset.series.map((serie) => ({ name: serie.name, type: 'line', smooth: serie.type === 'spline', showSymbol: false, data: serie.data, itemStyle: { color: serie.color } })),
             });
-        };
-        $(this.element).find('*[data-sync-chart]').each((_index, element) => {
-            const dataset = $(element).data('sync-chart');
-            $(element).highcharts({
-                chart: { marginLeft: 40, spacingTop: 20, spacingBottom: 20, height: 250 },
-                title: { text: null },
-                credits: { enabled: false },
-                legend: { enabled: true },
-                xAxis: { type: 'datetime', crosshair: true, events: { setExtremes: syncExtremes } },
-                yAxis: { title: { text: null } },
-                tooltip: { pointFormat: `{point.y} ${dataset.unit}` },
-                series: dataset.series,
+            chart.on('updateAxisPointer', (event) => {
+                const axis = event.axesInfo && event.axesInfo[0];
+                if (axis) this.showOnMap(axis.value);
             });
+            return chart;
         });
-        this.resize = setTimeout(() => $(window).trigger('resize'), 400);
-        this.unbind = onJQueryEvents(this.element, 'mousemove touchmove', (event) => this.hover(event), '*[data-sync-chart]');
+        echarts.connect(this.group);
+        this.resize = () => this.charts.forEach((chart) => chart.resize());
+        window.addEventListener('resize', this.resize);
     }
 
     disconnect() {
-        clearTimeout(this.resize);
-        this.unbind();
+        window.removeEventListener('resize', this.resize);
+        window.echarts.disconnect(this.group);
+        this.charts.forEach((chart) => chart.dispose());
     }
 
-    hover(event) {
-        const $ = window.jQuery;
-        const master = $(event.currentTarget).highcharts();
-        const masterSerie = master.hoverSeries != null ? master.hoverSeries : master.series[0];
-        masterSerie.searchPoint(event, true);
-        let point;
-        window.Highcharts.charts.filter(Boolean).forEach((chart) => {
-            const normalized = chart.pointer.normalize(event);
-            const serie = chart.series.find((s) => s.name === masterSerie.name) || chart.hoverSeries || chart.series[0];
-            point = serie.searchPoint(normalized, true);
-            if (point) {
-                if (serie.visible) {
-                    point.onMouseOver();
-                } else {
-                    serie.onMouseOut();
-                }
-                chart.tooltip.refresh(point);
-                chart.xAxis[0].drawCrosshair(normalized, point);
-            }
-        });
-        if (point) {
-            const map = $('#map .map');
-            map.find('.crumb.hover').each((_index, crumb) => window.L.DomUtil.removeClass(crumb, 'hover'));
-            window.L.DomUtil.addClass(map.find(`.crumb-t${point.x}`)[0], 'hover');
-        }
+    // Crumb of the map at the nearest time of the first serie
+    showOnMap(time) {
+        const map = this.element.querySelector('#map .map, #map');
+        if (!map) return;
+        const times = this.charts.flatMap((chart) => (chart.getOption().series[0] || { data: [] }).data.map((point) => point[0]));
+        if (!times.length) return;
+        const nearest = times.reduce((best, value) => (Math.abs(value - time) < Math.abs(best - time) ? value : best));
+        map.querySelectorAll('.crumb.hover').forEach((crumb) => crumb.classList.remove('hover'));
+        const crumb = map.querySelector(`.crumb-t${nearest}`);
+        if (crumb) crumb.classList.add('hover');
     }
 }

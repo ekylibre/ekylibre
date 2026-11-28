@@ -482,7 +482,7 @@ div.nested-fields {
       background: background-hover($menu-background);
     }
 
-    &.tt-cursor {
+    &.tt-cursor, &.selected {
       background: background-hover($menu-background);
     }
 
