@@ -1,5 +1,4 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
 
 // Numeric fields of forms (SimpleForm numeric inputs, rendered as text inputs):
 // - the decimal comma is accepted and other characters are removed (formerly an
@@ -7,13 +6,12 @@ import { onJQueryEvents } from 'lib/jquery_events';
 // - arrow keys increment or decrement the value (former form/numeric.js).
 export default class extends Controller {
     connect() {
-        // input events are also triggered by legacy scripts with jQuery
-        // (the former inline handler ran for them too)
-        this.unbind = onJQueryEvents(this.element, 'input', () => this.normalize());
+        this.normalize = this.normalize.bind(this);
+        this.element.addEventListener('input', this.normalize);
     }
 
     disconnect() {
-        this.unbind();
+        this.element.removeEventListener('input', this.normalize);
     }
 
     normalize() {

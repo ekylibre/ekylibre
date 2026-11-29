@@ -1,39 +1,37 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { toCurrency } from 'lib/calcul';
 
 // Purchase affair check box of a new outgoing payment list: selects the
 // affair and updates the total of its supplier (former
 // backend/outgoing_payment_lists.js)
 export default class extends Controller {
     connect() {
-        this.unbind = onJQueryEvents(this.element, 'change', () => this.update());
+        this.update = this.update.bind(this);
+        this.element.addEventListener('change', this.update);
     }
 
     disconnect() {
-        this.unbind();
+        this.element.removeEventListener('change', this.update);
     }
 
     update() {
-        const $ = window.jQuery;
-        const checkbox = $(this.element);
+        const checkbox = this.element;
         const affair = checkbox.closest('[data-outgoing-payment-purchase-affair]');
-        const selection = affair.find('[data-outgoing-payment-purchase-affair-selection]');
-        const amount = affair.find('[data-outgoing-payment-purchase-affair-amount]').data('outgoing-payment-purchase-affair-amount');
-        if (checkbox.prop('checked')) {
-            selection.val(affair.data('outgoing-payment-purchase-affair'));
-            checkbox.data('outgoing-payment-selected-amount', amount);
+        const selection = affair.querySelector('[data-outgoing-payment-purchase-affair-selection]');
+        const amount = affair.querySelector('[data-outgoing-payment-purchase-affair-amount]').dataset.outgoingPaymentPurchaseAffairAmount;
+        if (checkbox.checked) {
+            selection.value = affair.dataset.outgoingPaymentPurchaseAffair;
+            checkbox.dataset.outgoingPaymentSelectedAmount = amount;
         } else {
-            selection.val('');
-            checkbox.data('outgoing-payment-selected-amount', 0);
+            selection.value = '';
+            checkbox.dataset.outgoingPaymentSelectedAmount = 0;
         }
         const third = checkbox.closest('[data-outgoing-payment-third]');
-        const total = third.find('[data-outgoing-payment-total]');
-        total.removeClass('error');
-        let sum = 0.0;
-        third.find('[data-outgoing-payment-selected-amount]').each(function () {
-            sum += parseFloat($(this).data('outgoing-payment-selected-amount'));
-        });
-        total.text(window.calcul.toCurrency(sum.toFixed(2)));
-        if (sum < 0) total.addClass('error');
+        const total = third.querySelector('[data-outgoing-payment-total]');
+        total.classList.remove('error');
+        const sum = [...third.querySelectorAll('[data-outgoing-payment-selected-amount]')]
+            .reduce((result, element) => result + parseFloat(element.dataset.outgoingPaymentSelectedAmount), 0.0);
+        total.textContent = toCurrency(sum.toFixed(2));
+        if (sum < 0) total.classList.add('error');
     }
 }

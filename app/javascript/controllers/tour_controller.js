@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import http from 'lib/http';
 
 // Guided tour described by the data-tour attribute of the page body (see
 // Backend::BaseHelper#tour): each step is shown next to its element with
@@ -57,7 +58,7 @@ export default class extends Controller {
 
     finish() {
         document.body.classList.remove('shepherd-active');
-        window.jQuery.ajax({ url: this.options.url, method: 'POST' });
+        http.post(this.options.url);
     }
 
     show() {

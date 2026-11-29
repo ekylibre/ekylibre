@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { closeDialog } from 'lib/dialog';
-import { onDocumentEvents } from 'lib/document_events';
+import { dispatch, hide, isVisible, on, query, show, slideToggle, toggle } from 'lib/dom';
 import { onPageLoad } from 'lib/page_load';
 
 // Global controller (on the layout body): elements shown, hidden, removed or
@@ -16,73 +16,75 @@ import { onPageLoad } from 'lib/page_load';
 // - *[data-click]: clicks the elements
 // - input:checkbox[data-add-class-to]: sets the classes (data-add-class or
 //   its own) on the elements while checked
+const all = (selector) => {
+    try {
+        return selector ? [...document.querySelectorAll(selector)] : [];
+    } catch (_error) {
+        return [];
+    }
+};
+
 function slideToggleTargets(radio) {
-    const $ = window.jQuery;
-    const input = $(radio);
-    const targets = input.closest(input.data('parent')).find(input.data('slide-toggle'));
-    return input.data('slide-toggle-closest') ? targets.closest(input.data('slide-toggle-closest')) : targets;
+    const parent = radio.closest(radio.dataset.parent);
+    const targets = parent ? query(radio.dataset.slideToggle, parent) : [];
+    const closest = radio.dataset.slideToggleClosest;
+    return closest ? [...new Set(targets.map((target) => target.closest(closest)).filter(Boolean))] : targets;
 }
 
 function showValueElements(select) {
-    const $ = window.jQuery;
-    const prefix = $(select).data('show-value');
-    $(select).find('option').each((_index, option) => $(prefix + $(option).val()).hide());
-    $(prefix + $(select).val()).show();
+    const prefix = select.dataset.showValue;
+    [...select.options].forEach((option) => hide(all(prefix + option.value)));
+    show(all(prefix + select.value));
 }
+
+// Handlers returning true let the event go on
+const handled = (handler) => (event, element) => {
+    if (handler(event, element) === true) return;
+    event.preventDefault();
+    event.stopPropagation();
+};
 
 export default class extends Controller {
     connect() {
-        const $ = window.jQuery;
-        this.unbind = onDocumentEvents([
-            ['change keypress', 'select[data-show-value]', (event) => showValueElements(event.currentTarget)],
-            ['click', 'a[data-toggle-with]', (event) => {
-                const link = $(event.currentTarget);
-                const scope = link.data('use-closest') ? link.closest(link.data('use-closest')) : $('html');
-                const visible = link.is(':visible');
-                link.toggle(!visible);
-                scope.find(link.data('toggle-with')).toggle(visible);
-                return false;
+        const bindings = [
+            ['change keypress', 'select[data-show-value]', (_event, select) => showValueElements(select)],
+            ['click', 'a[data-toggle-with]', handled((_event, link) => {
+                const scope = link.dataset.useClosest ? link.closest(link.dataset.useClosest) : document.documentElement;
+                const visible = isVisible(link);
+                toggle(link, !visible);
+                if (scope) toggle(query(link.dataset.toggleWith, scope), visible);
+            })],
+            ['click', 'a[data-toggle-visibility]', handled((_event, link) => {
+                all(link.dataset.toggleVisibility).forEach((target) => toggle(target, !isVisible(target)));
+            })],
+            ['change', "input[type='radio'][data-slide-toggle]", (_event, input) => {
+                slideToggle(slideToggleTargets(input));
+                const parent = input.closest(input.dataset.parent);
+                if (!parent) return;
+                parent.querySelectorAll(`input[type='radio'][name='${input.getAttribute('name')}'][data-slide-toggle]`).forEach((radio) => {
+                    if (radio !== input) dispatch(radio, 'uncheck');
+                });
             }],
-            ['click', 'a[data-toggle-visibility]', (event) => {
-                $($(event.currentTarget).data('toggle-visibility')).each((_index, target) => $(target).toggle(!$(target).is(':visible')));
-                return false;
+            ['uncheck', "input[type='radio'][data-slide-toggle]", (_event, input) => hide(slideToggleTargets(input))],
+            ['click', 'a[data-target]', handled((_event, link) => all(link.dataset.target).forEach((target) => target.classList.toggle('visible')))],
+            ['click', 'a[data-remove]', handled((_event, link) => all(link.dataset.remove).forEach((target) => target.remove()))],
+            ['click', 'a[data-remove-closest]', handled((_event, link) => {
+                const target = link.closest(link.dataset.removeClosest);
+                if (target) target.remove();
+            })],
+            ['click', '*[data-close-dialog]', handled((_event, element) => closeDialog(String(element.dataset.closeDialog)))],
+            ['click', '*[data-click]', handled((_event, element) => all(element.dataset.click).forEach((target) => target.click()))],
+            ['change', "input[type='checkbox'][data-add-class-to]", (_event, input) => {
+                const classes = (input.dataset.addClass || input.getAttribute('class') || '').split(/\s+/).filter(Boolean);
+                all(input.dataset.addClassTo).forEach((target) => classes.forEach((name) => target.classList.toggle(name, input.checked)));
             }],
-            ['change', 'input:radio[data-slide-toggle]', (event) => {
-                const input = $(event.currentTarget);
-                slideToggleTargets(input).slideToggle();
-                input.closest(input.data('parent')).find(`input:radio[name='${input.attr('name')}'][data-slide-toggle]`).not(input).trigger('uncheck');
-            }],
-            ['uncheck', 'input:radio[data-slide-toggle]', (event) => slideToggleTargets(event.currentTarget).hide()],
-            ['click', 'a[data-target]', (event) => {
-                $($(event.currentTarget).data('target')).toggleClass('visible');
-                return false;
-            }],
-            ['click', 'a[data-remove]', (event) => {
-                $($(event.currentTarget).data('remove')).deepRemove();
-                return false;
-            }],
-            ['click', 'a[data-remove-closest]', (event) => {
-                $(event.currentTarget).closest($(event.currentTarget).data('removeClosest')).remove();
-                return false;
-            }],
-            ['click', '*[data-close-dialog]', (event) => {
-                closeDialog(String($(event.currentTarget).data('close-dialog')));
-                return false;
-            }],
-            ['click', '*[data-click]', (event) => {
-                $($(event.currentTarget).data('click')).each((_index, element) => $(element).trigger('click'));
-                return false;
-            }],
-            ['change', 'input:checkbox[data-add-class-to]', (event) => {
-                const input = $(event.currentTarget);
-                $(input.data('add-class-to')).toggleClass(input.data('add-class') || input.attr('class'), input.prop('checked'));
-            }],
-        ]);
-        this.cancelSetUp = onPageLoad(() => $('select[data-show-value]').each((_index, select) => showValueElements(select)));
+        ];
+        this.unbinds = bindings.map(([events, selector, handler]) => on(document, events, selector, handler));
+        this.cancelSetUp = onPageLoad(() => document.querySelectorAll('select[data-show-value]').forEach((select) => showValueElements(select)));
     }
 
     disconnect() {
-        this.unbind();
+        this.unbinds.forEach((unbind) => unbind());
         this.cancelSetUp();
     }
 }

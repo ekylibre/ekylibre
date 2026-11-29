@@ -4,18 +4,18 @@ import { Controller } from '@hotwired/stimulus';
 // view bounding box), see Backend::MapsHelper (former maps.js)
 export default class extends Controller {
     connect() {
-        const $ = window.jQuery;
         const { L } = window;
-        const element = $(this.element);
-        if (element.prop('mapLoaded') === true) return;
-        const options = element.data('map');
+        const element = this.element;
+        if (element.mapLoaded === true) return;
+        const options = JSON.parse(element.dataset.map);
         if (options.box) {
-            if (options.box.height) element.height(options.box.height);
-            if (options.box.width) element.width(options.box.width);
+            const size = (value) => (typeof value === 'number' || /^\d+(\.\d+)?$/.test(value) ? `${value}px` : value);
+            if (options.box.height) element.style.height = size(options.box.height);
+            if (options.box.width) element.style.width = size(options.box.width);
         }
-        element.css({ display: 'block' });
-        const map = L.map(this.element, { maxZoom: 25, scrollWheelZoom: false, zoomControl: false, attributionControl: true });
-        element.prop('map', map);
+        element.style.display = 'block';
+        const map = L.map(element, { maxZoom: 25, scrollWheelZoom: false, zoomControl: false, attributionControl: true });
+        element.map = map;
         if (options.background != null) {
             const { attribution, minZoom, maxZoom, subdomains } = options.background;
             const layerOptions = Object.fromEntries(Object.entries({ attribution, minZoom, maxZoom, subdomains }).filter(([, value]) => value != null));
@@ -23,7 +23,7 @@ export default class extends Controller {
         } else {
             L.tileLayer.provider('OpenStreetMap.HOT').addTo(map);
         }
-        $.each(options.geometries, (_index, geometry) => {
+        (options.geometries || []).forEach((geometry) => {
             if (!geometry.shape) return;
             const layer = L.GeoJSON.geometryToLayer(geometry.shape).setStyle({ weight: 2 });
             if (geometry.url) layer.on('click', () => window.location.assign(geometry.url));
@@ -31,6 +31,6 @@ export default class extends Controller {
         });
         map.addControl(new L.Control.Scale({ imperial: false, maxWidth: 200 }));
         if (options.view && options.view.boundingBox) map.fitBounds(L.latLngBounds(options.view.boundingBox));
-        element.prop('mapLoaded', true);
+        element.mapLoaded = true;
     }
 }

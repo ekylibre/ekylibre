@@ -1,23 +1,23 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { dispatchSelector } from 'lib/selector';
 
 // Sampling date of the inspection form: the plants offered by the product
 // selector are the ones available at this date (former backend/inspections.js)
 export default class extends Controller {
     connect() {
-        this.unbind = onJQueryEvents(this.element, 'keyup change dp.change', () => this.update());
+        this.update = this.update.bind(this);
+        ['keyup', 'change', 'dp.change'].forEach((name) => this.element.addEventListener(name, this.update));
     }
 
     disconnect() {
-        this.unbind();
+        ['keyup', 'change', 'dp.change'].forEach((name) => this.element.removeEventListener(name, this.update));
     }
 
     update() {
-        const $ = window.jQuery;
-        const unrollElement = $('.inspection_product input.selector-search');
         const unrollRegex = /(unroll\?.*scope.*availables([^&]*)at[^=]*)=([^&]*)/;
-        const unrollPath = unrollElement.attr('data-selector').replace(unrollRegex, `$1=${this.element.value}`);
-        unrollElement.attr('data-selector', unrollPath);
-        unrollElement.trigger('selector:set');
+        document.querySelectorAll('.inspection_product input.selector-search').forEach((unroll) => {
+            unroll.setAttribute('data-selector', unroll.getAttribute('data-selector').replace(unrollRegex, `$1=${this.element.value}`));
+            dispatchSelector(unroll, 'selector:set');
+        });
     }
 }

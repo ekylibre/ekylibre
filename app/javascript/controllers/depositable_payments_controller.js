@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { on } from 'lib/dom';
 
 // New deposit form: the create button shows the number of selected payments
 // of the depositable payments list (former backend/deposit.js)
@@ -10,10 +10,10 @@ export default class extends Controller {
         this.button = this.form.querySelector('input.primary');
         this.buttonValue = this.button.value;
         this.update();
-        // Checks of the list (also after list page changes, triggered with jQuery)
+        // Checks of the list (also after list page changes)
         this.unbind = [
-            onJQueryEvents(this.form, 'change', () => this.update(), 'input#deposit_payment_ids_'),
-            onJQueryEvents(document, 'list:page:change', () => this.update()),
+            on(this.form, 'change', 'input#deposit_payment_ids_', () => this.update()),
+            on(document, 'list:page:change', () => this.update()),
         ];
     }
 

@@ -1,11 +1,11 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { hide, on, show } from 'lib/dom';
 
 // Workers list: when several workers are checked, shows the button creating a
 // worker group with them (former backend/workers.js)
 export default class extends Controller {
     connect() {
-        this.unbind = onJQueryEvents(document, 'change', () => this.update(), '#workers-list td > input[data-list-selector], #workers-list th.list-selector');
+        this.unbind = on(document, 'change', '#workers-list td > input[data-list-selector], #workers-list th.list-selector', () => this.update());
     }
 
     disconnect() {
@@ -13,14 +13,13 @@ export default class extends Controller {
     }
 
     update() {
-        const $ = window.jQuery;
-        const checked = $('#workers-list td > input[data-list-selector]:checked').toArray();
+        const checked = [...document.querySelectorAll('#workers-list td > input[data-list-selector]:checked')];
         if (checked.length > 1) {
-            $(this.element).show();
+            show(this.element);
             const ids = checked.map((element) => element.value);
-            $('.create-worker-group-btn').attr('href', `/backend/worker_groups/new?worker_ids=${ids}`);
+            document.querySelectorAll('.create-worker-group-btn').forEach((button) => button.setAttribute('href', `/backend/worker_groups/new?worker_ids=${ids}`));
         } else {
-            $(this.element).hide();
+            hide(this.element);
         }
     }
 }

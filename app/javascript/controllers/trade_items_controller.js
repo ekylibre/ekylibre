@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
 import { compute, updateValues } from 'lib/trade';
+import { selectorDetail } from 'lib/selector';
+import { on } from 'lib/dom';
 
 // Items of sales, purchases and credits (data-trade-item gives the kind),
 // on the whole page as items are inserted and filled at once: amounts are
@@ -20,22 +21,20 @@ function stripDecimals(input, digits) {
 
 export default class extends Controller {
     connect() {
-        const $ = window.jQuery;
         this.unbinds = [
-            onJQueryEvents(this.element, 'keyup', (event) => {
-                const digits = DECIMALS[$(event.currentTarget).data('trade-component')];
-                if (digits) stripDecimals(event.currentTarget, digits);
-            }, '[data-trade-component=amount], [data-trade-component=pretax_amount], [data-trade-component=unit_pretax_amount]'),
-            onJQueryEvents(this.element, 'keyup change', (event) => {
-                const item = $(event.currentTarget).closest('*[data-trade-item]');
-                compute(item.data('trade-item'), item, $(event.currentTarget));
-            }, 'form *[data-trade-item] *[data-trade-component]'),
-            onJQueryEvents(this.element, 'change', (event) => {
-                $(event.currentTarget).closest('*[data-trade-item]').find('*[data-compute-from-updater]').val($(event.currentTarget).data('compute-from'));
-            }, '*[data-compute-from]'),
-            onJQueryEvents(this.element, 'selector:change', (event, _value, isInitialization) => {
-                updateValues($(event.currentTarget), isInitialization);
-            }, '*[data-variant-of-deal-item]'),
+            on(this.element, 'keyup', '[data-trade-component=amount], [data-trade-component=pretax_amount], [data-trade-component=unit_pretax_amount]', (_event, input) => {
+                const digits = DECIMALS[input.dataset.tradeComponent];
+                if (digits) stripDecimals(input, digits);
+            }),
+            on(this.element, 'keyup change', 'form *[data-trade-item] *[data-trade-component]', (_event, component) => {
+                const item = component.closest('*[data-trade-item]');
+                compute(item.dataset.tradeItem, item, component);
+            }),
+            on(this.element, 'change', '*[data-compute-from]', (_event, element) => {
+                const item = element.closest('*[data-trade-item]');
+                if (item) item.querySelectorAll('*[data-compute-from-updater]').forEach((updater) => { updater.value = element.dataset.computeFrom; });
+            }),
+            on(this.element, 'selector:change', '*[data-variant-of-deal-item]', (event, element) => updateValues(element, selectorDetail(event).wasInitializing)),
         ];
     }
 

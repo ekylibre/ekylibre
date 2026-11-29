@@ -1,25 +1,27 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { slideDown, slideUp } from 'lib/dom';
 
 // Early re-entry check box of the intervention form: shows the PPE and
 // reason block, which is emptied when unchecked (former
 // backend/interventions_phyto_register.js)
 export default class extends Controller {
     connect() {
-        this.unbind = onJQueryEvents(this.element, 'change', () => this.toggle());
+        this.toggle = this.toggle.bind(this);
+        this.element.addEventListener('change', this.toggle);
     }
 
     disconnect() {
-        this.unbind();
+        this.element.removeEventListener('change', this.toggle);
     }
 
     toggle() {
-        const details = window.jQuery('#early-reentry-details');
+        const details = document.getElementById('early-reentry-details');
+        if (!details) return;
         if (this.element.checked) {
-            details.slideDown(150);
+            slideDown(details, 150);
         } else {
-            details.slideUp(150);
-            details.find('textarea').val('');
+            slideUp(details, 150);
+            details.querySelectorAll('textarea').forEach((textarea) => { textarea.value = ''; });
         }
     }
 }

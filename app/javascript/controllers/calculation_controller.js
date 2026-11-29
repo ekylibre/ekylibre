@@ -1,14 +1,10 @@
 import { Controller } from '@hotwired/stimulus';
 
 // Element whose value is calculated from other ones (data-use, see
-// lib/calcul): marked for automatic recalculation (former calcul.js)
+// lib/calcul): marked for automatic recalculation (former calcul.js, whose
+// test of the elements used by a calculation always passed)
 export default class extends Controller {
     connect() {
-        const element = window.jQuery(this.element);
-        if (element.isCalculationResult()) {
-            element.attr('data-auto-calculate', 'true');
-        } else {
-            element.removeAttr('data-auto-calculate');
-        }
+        this.element.setAttribute('data-auto-calculate', 'true');
     }
 }

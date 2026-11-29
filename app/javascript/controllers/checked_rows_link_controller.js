@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { on, toggle } from 'lib/dom';
 
 // Link completed with the IDs of the list rows checked in the check boxes
 // matching data-complete-link-with-checked-row-ids (parameter named after the
@@ -9,7 +9,7 @@ import { onJQueryEvents } from 'lib/jquery_events';
 export default class extends Controller {
     connect() {
         this.selector = this.element.dataset.completeLinkWithCheckedRowIds;
-        this.unbind = onJQueryEvents(document, 'change', (event) => this.update(event.currentTarget), this.selector);
+        this.unbind = on(document, 'change', this.selector, (_event, checkbox) => this.update(checkbox));
     }
 
     disconnect() {
@@ -17,16 +17,15 @@ export default class extends Controller {
     }
 
     update(checkbox) {
-        const $ = window.jQuery;
-        const link = $(this.element);
-        const paramName = link.attr('name');
-        let url = link.attr('href');
+        const link = this.element;
+        const paramName = link.getAttribute('name');
+        let url = link.getAttribute('href');
         let ids = idsFromUrl(url, paramName);
-        ids = addOrRemoveIds($(checkbox), ids, $(this.selector));
+        ids = addOrRemoveIds(checkbox, ids, document.querySelectorAll(this.selector));
         url = urlWithIds(url, ids, paramName);
-        link.attr('href', url);
-        toggleActions(link, ids.length, 'show-if-checked', (form, on) => form.toggle(on));
-        toggleActions(link, ids.length, 'enable-if-checked', (form, on) => form.toggleClass('disabled', !on));
+        link.setAttribute('href', url);
+        toggleActions(link, ids.length, 'showIfChecked', (form, shown) => toggle(form, shown));
+        toggleActions(link, ids.length, 'enableIfChecked', (form, enabled) => form.classList.toggle('disabled', !enabled));
     }
 }
 
@@ -41,7 +40,8 @@ const idsFromUrl = (url, paramName) => {
 };
 
 const rowId = (checkbox) => {
-    const attrId = checkbox.closest('tr').attr('id');
+    const row = checkbox.closest('tr');
+    const attrId = row ? row.getAttribute('id') : null;
     return attrId == null ? null : parseInt(attrId.substring(1), 10);
 };
 
@@ -55,12 +55,11 @@ const addOrRemoveIds = (checkbox, ids, checkboxes) => {
     };
     const id = rowId(checkbox);
     if (id !== null) {
-        update(id, checkbox.is(':checked'));
-    } else if (checkbox.is('*[data-list-selector="all"]')) {
-        const checked = checkbox.is(':checked');
-        checkboxes.each(function () {
-            const other = rowId(window.jQuery(this));
-            if (other !== null) update(other, checked);
+        update(id, checkbox.checked);
+    } else if (checkbox.matches('*[data-list-selector="all"]')) {
+        checkboxes.forEach((other) => {
+            const otherId = rowId(other);
+            if (otherId !== null) update(otherId, checkbox.checked);
         });
     }
     return ids;
@@ -73,7 +72,6 @@ const urlWithIds = (url, ids, paramName) => {
     let idsArray = url.split(paramName)[1];
     let optionalParameters = '';
     if (idsArray.indexOf('&') > 0) {
-        // The former code read an undefined variable here and failed
         optionalParameters = idsArray.substring(idsArray.indexOf('&'));
         idsArray = idsArray.split('&')[0];
     }
@@ -84,12 +82,13 @@ const urlWithIds = (url, ids, paramName) => {
 };
 
 const toggleActions = (link, count, mode, apply) => {
-    const $ = window.jQuery;
-    const showMode = link.data(mode);
+    const showMode = link.dataset[mode];
     const actionForm = link.closest('.action-form');
+    if (!actionForm) return;
+    const text = (selector) => (document.querySelector(selector) || {}).textContent;
     if (showMode === 'any') {
         apply(actionForm, count !== 0);
     } else if (showMode === 'two-or-more') {
-        apply(actionForm, count >= 2 && $('#total-credit').text() !== $('#total-debit').text());
+        apply(actionForm, count >= 2 && text('#total-credit') !== text('#total-debit'));
     }
 };

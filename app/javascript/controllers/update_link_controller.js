@@ -1,11 +1,11 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { on } from 'lib/dom';
 
 // Link whose URL takes the value of the fields matching data-update-link-with,
 // as a parameter named after them (former form/links.js)
 export default class extends Controller {
     connect() {
-        this.unbind = onJQueryEvents(document, 'change', (event) => this.update(event.currentTarget), this.element.dataset.updateLinkWith);
+        this.unbind = on(document, 'change', this.element.dataset.updateLinkWith, (_event, input) => this.update(input));
     }
 
     disconnect() {
@@ -15,7 +15,7 @@ export default class extends Controller {
     update(input) {
         let url = this.element.getAttribute('href');
         const id = input.getAttribute('name');
-        const value = window.jQuery(input).val();
+        const value = input.value;
         const regExp = new RegExp(`(\\?|\\&)(${id})\\=([^&]+)`);
         if (url.match(regExp)) {
             url = url.replace(regExp, `$1$2=${value}`);

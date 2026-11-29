@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import http from 'lib/http';
 
 // Element replaced every 4 seconds by the content of its data-url
 // (import and financial year closure progresses), with the number of
@@ -16,12 +17,9 @@ export default class extends Controller {
     }
 
     refresh() {
-        const $ = window.jQuery;
-        const element = $(this.element);
-        const signatureDetails = $('span.signature-trigger').length;
-        $.ajax({
-            url: `${element.data('url')}?archives=${signatureDetails}`,
-            success: (data) => element.replaceWith(data),
+        const archives = document.querySelectorAll('span.signature-trigger').length;
+        http.get(`${this.element.dataset.url}?archives=${archives}`, { headers: { Accept: 'text/html, */*; q=0.01' } }).then(({ data }) => {
+            if (this.element.isConnected) this.element.outerHTML = data;
         });
     }
 }

@@ -1,5 +1,4 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
 
 // Family select of the new activity form, when no family is chosen yet: the
 // "valid" link (#activity_family_submit) is enabled once a family is chosen,
@@ -7,23 +6,25 @@ import { onJQueryEvents } from 'lib/jquery_events';
 // backend/activities/activity_family_form.js)
 export default class extends Controller {
     connect() {
-        const $ = window.jQuery;
-        if (!this.element.closest('form#new_activity') || $(this.element).val() !== '') return;
-        this.submit = $(this.element).closest('form').find('#activity_family_submit');
-        this.submitHref = this.submit.attr('href');
-        this.unbind = onJQueryEvents(this.element, 'change', (event) => this.update(event.target.value));
+        const form = this.element.closest('form#new_activity');
+        if (!form || this.element.value !== '') return;
+        this.submit = form.querySelector('#activity_family_submit');
+        if (!this.submit) return;
+        this.submitHref = this.submit.getAttribute('href');
+        this.update = (event) => this.changed(event.target.value);
+        this.element.addEventListener('change', this.update);
     }
 
     disconnect() {
-        if (this.unbind) this.unbind();
+        if (this.update) this.element.removeEventListener('change', this.update);
     }
 
-    update(family) {
+    changed(family) {
         if (family != null && family !== '') {
-            this.submit.attr('href', `${this.submitHref}&family=${family}`);
-            this.submit.attr('disabled', false);
+            this.submit.setAttribute('href', `${this.submitHref}&family=${family}`);
+            this.submit.removeAttribute('disabled');
         } else {
-            this.submit.attr('disabled', true);
+            this.submit.setAttribute('disabled', 'disabled');
         }
     }
 }

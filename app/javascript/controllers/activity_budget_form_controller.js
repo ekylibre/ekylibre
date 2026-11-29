@@ -1,6 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
 import { onPageLoad } from 'lib/page_load';
+import { nestedItem } from 'lib/nested_fields';
+import { changeNumericalValue, numericalValue, toBudgetCurrency } from 'lib/calcul';
+import { selectorFor } from 'lib/selector';
+import { data, dispatch, hide, on, show, toggle } from 'lib/dom';
 
 // Activity budget form: coefficients of the items according to their
 // computation method and the supports, frequencies, main outputs and transfer
@@ -9,41 +12,57 @@ const MAIN_OUTPUT = '.activity_budget_revenues_main_output .checkbox input';
 const TRANSFER_PRICE = '.activity_budget_revenues_use_transfer_price .checkbox input';
 const SUPPORT_STORAGES = '#supports .support .production_supports_storage input[data-selector]';
 
-const currency = (value) => window.calcul.toBudgetCurrency(value);
+const all = (root, selector) => (root ? [...root.querySelectorAll(selector)] : []);
+const one = (root, selector) => (root ? root.querySelector(selector) : null);
+// Previous or next sibling matching the selector (jQuery prev() and next())
+const prev = (element, selector) => {
+    const sibling = element ? element.previousElementSibling : null;
+    return sibling && sibling.matches(selector) ? sibling : null;
+};
+const next = (element, selector) => {
+    const sibling = element ? element.nextElementSibling : null;
+    return sibling && sibling.matches(selector) ? sibling : null;
+};
+const formatAmounts = (amounts) => amounts.forEach((amount) => { amount.innerHTML = toBudgetCurrency(numericalValue(amount)); });
 
 export default class extends Controller {
     connect() {
-        const $ = window.jQuery;
-        const on = (events, selector, handler) => onJQueryEvents(this.element, events, function (event, ...args) {
-            return handler($(this), event, ...args);
-        }, selector);
+        const bind = (events, selector, handler) => on(this.element, events, selector, (event, element) => handler(element, event));
         this.unbinds = [
-            on('change keyup', '.budget .computation-method', (select) => this.methodChanged(select)),
-            on('change', '#supports-quantity', (input) => {
+            bind('change keyup', '.budget .computation-method', (select) => this.methodChanged(select)),
+            bind('change', '#supports-quantity', (input) => {
                 this.updateCoefficients(input.closest('form'));
                 this.toggleSupports(input);
             }),
-            on('cocoon:after-remove', '.budget', (budget) => this.updateCoefficients(budget.closest('form'))),
-            on('cocoon:before-remove', '.budget-items', (_items, _event, row) => row.next('.frequencies').remove()),
-            on('cocoon:after-insert', '.budgets', (budgets) => budgets.find('.budget select.computation-method').trigger('change')),
-            on('cocoon:after-insert', '.budget-items', (items) => {
-                items.find('.budget-amount').each((_index, amount) => $(amount).html(currency($(amount).numericalValue())));
-                if ($('#supports-quantity').numericalValue() <= 0) $('.required-support').hide();
+            bind('cocoon:after-remove', '.budget', (budget) => this.updateCoefficients(budget.closest('form'))),
+            bind('cocoon:before-remove', '.budget-items', (_items, event) => {
+                const frequencies = next(nestedItem(event), '.frequencies');
+                if (frequencies) frequencies.remove();
             }),
-            on('change', '.v-budget-frequency', (select) => {
-                const frequency = { per_month: 12, per_day: 365 }[select.find(':selected').val()];
-                select.closest('.noHover').prev().find('.budget-frequency').text(frequency === undefined ? 1 : frequency);
+            bind('cocoon:after-insert', '.budgets', (budgets) => all(budgets, '.budget select.computation-method').forEach((select) => dispatch(select, 'change'))),
+            bind('cocoon:after-insert', '.budget-items', (items) => {
+                formatAmounts(all(items, '.budget-amount'));
+                if (numericalValue(document.querySelector('#supports-quantity')) <= 0) hide(document.querySelectorAll('.required-support'));
             }),
-            on('keyup', '.v-budget-repetition', (input) => input.closest('.noHover').prev().find('.budget-repetition').text(input.val())),
-            on('selector:change', SUPPORT_STORAGES, (input) => this.updateAllProductUnrollURL(input.closest('form'))),
-            on('cocoon:after-insert', '#supports', (supports) => this.updateAllProductUnrollURL(supports.closest('form'))),
-            on('change', MAIN_OUTPUT, (input) => input.trigger('main_output:set')),
-            on('change', '.budget-total .amount', () => $(TRANSFER_PRICE).each((_index, input) => this.updateTransferPrice($(input)))),
-            on('change', TRANSFER_PRICE, (input) => {
-                this.changeTransferPriceDisplay(input, input.is(':checked'));
-                input.closest('.transfered-activity').find('.transfered-to-activity').toggle(input.is(':checked'));
+            bind('change', '.v-budget-frequency', (select) => {
+                const option = select.selectedOptions[0];
+                const frequency = { per_month: 12, per_day: 365 }[option ? option.value : undefined];
+                const row = prev(select.closest('.noHover'), '*');
+                all(row, '.budget-frequency').forEach((cell) => { cell.textContent = frequency === undefined ? 1 : frequency; });
             }),
-            on('main_output:set', MAIN_OUTPUT, (input) => this.mainOutputSet(input)),
+            bind('keyup', '.v-budget-repetition', (input) => {
+                const row = prev(input.closest('.noHover'), '*');
+                all(row, '.budget-repetition').forEach((cell) => { cell.textContent = input.value; });
+            }),
+            bind('selector:change', SUPPORT_STORAGES, (input) => this.updateAllProductUnrollURL(input.closest('form'))),
+            bind('cocoon:after-insert', '#supports', (supports) => this.updateAllProductUnrollURL(supports.closest('form'))),
+            bind('change', MAIN_OUTPUT, (input) => dispatch(input, 'main_output:set')),
+            bind('change', '.budget-total .amount', () => document.querySelectorAll(TRANSFER_PRICE).forEach((input) => this.updateTransferPrice(input))),
+            bind('change', TRANSFER_PRICE, (input) => {
+                this.changeTransferPriceDisplay(input, input.checked);
+                toggle(all(input.closest('.transfered-activity'), '.transfered-to-activity'), input.checked);
+            }),
+            bind('main_output:set', MAIN_OUTPUT, (input) => this.mainOutputSet(input)),
         ];
         // Once the selectors are set up
         this.cancelSetUp = onPageLoad(() => this.setUp());
@@ -55,130 +74,146 @@ export default class extends Controller {
     }
 
     setUp() {
-        const $ = window.jQuery;
-        const root = $(this.element);
-        root.find('#supports-quantity').each((_index, input) => this.toggleSupports($(input)));
-        root.find('.budget-amount').each((_index, amount) => $(amount).html(currency($(amount).numericalValue())));
-        root.find(MAIN_OUTPUT).trigger('main_output:set');
-        root.find(TRANSFER_PRICE).each((_index, input) => {
-            if ($(input).is(':checked')) $(input).closest('.transfered-activity').find('.transfered-to-activity').show();
-            this.changeTransferPriceDisplay($(input), $(input).is(':checked'));
+        const root = this.element;
+        all(root, '#supports-quantity').forEach((input) => this.toggleSupports(input));
+        formatAmounts(all(root, '.budget-amount'));
+        all(root, MAIN_OUTPUT).forEach((input) => dispatch(input, 'main_output:set'));
+        all(root, TRANSFER_PRICE).forEach((input) => {
+            if (input.checked) show(all(input.closest('.transfered-activity'), '.transfered-to-activity'));
+            this.changeTransferPriceDisplay(input, input.checked);
         });
-        root.find('.budget-locked').each((_index, locked) => {
-            if ($(locked).val() === 'true') {
-                $(locked).closest('.budget').addClass('budget-item-locked');
-                $(locked).closest('.budget').next('.frequencies').addClass('budget-item-locked');
-            }
+        all(root, '.budget-locked').forEach((locked) => {
+            if (locked.value !== 'true') return;
+            const budget = locked.closest('.budget');
+            budget.classList.add('budget-item-locked');
+            const frequencies = next(budget, '.frequencies');
+            if (frequencies) frequencies.classList.add('budget-item-locked');
         });
         // Final values are computed again to ensure that all numbers are clear
-        root.find('#revenues-amount, #expenses-amount').trigger('change');
+        all(root, '#revenues-amount, #expenses-amount').forEach((element) => dispatch(element, 'change'));
     }
 
     coefficient(form, method) {
-        if (method === 'per_production_support') return form.find('#supports .support.nested-fields').length;
-        if (method === 'per_working_unit') return form.find('#supports-quantity').numericalValue();
+        if (method === 'per_production_support') return all(form, '#supports .support.nested-fields').length;
+        if (method === 'per_working_unit') return numericalValue(one(form, '#supports-quantity'));
         return 1;
     }
 
     // The quantity is adjusted to keep the total amount
     methodChanged(select) {
         const budget = select.closest('.budget');
-        const coeff = this.coefficient(budget.closest('form'), select.val());
-        budget.find('.budget-coeff').numericalValue(coeff);
-        const quantityValue = budget.find('.budget-amount').numericalValue() / budget.find('.budget-unit-amount').numericalValue();
-        const quantity = budget.find('.budget-quantity');
+        const coeff = this.coefficient(budget.closest('form'), select.value);
+        numericalValue(one(budget, '.budget-coeff'), coeff);
+        const quantityValue = numericalValue(one(budget, '.budget-amount')) / numericalValue(one(budget, '.budget-unit-amount'));
+        const quantity = one(budget, '.budget-quantity');
+        if (!quantity) return;
         if (quantityValue > 0) {
-            const round = quantity.data('calculate-round') != null ? quantity.data('calculate-round') : 3;
-            quantity.numericalValue((quantityValue / coeff).toFixed(round));
+            const round = data(quantity, 'calculateRound') != null ? data(quantity, 'calculateRound') : 3;
+            numericalValue(quantity, (quantityValue / coeff).toFixed(round));
         }
-        quantity.trigger('change');
+        dispatch(quantity, 'change');
     }
 
     updateCoefficients(form) {
-        const $ = window.jQuery;
-        form.find('.computation-method').each((_index, select) => {
-            window.calcul.changeNumericalValue($(select).closest('.budget').find('.budget-coeff'), this.coefficient(form, $(select).val()));
+        all(form, '.computation-method').forEach((select) => {
+            changeNumericalValue(one(select.closest('.budget'), '.budget-coeff'), this.coefficient(form, select.value));
         });
     }
 
     toggleSupports(input) {
         const form = input.closest('form');
-        if (input.numericalValue() > 0) {
-            form.addClass('with-some-supports');
+        if (numericalValue(input) > 0) {
+            form.classList.add('with-some-supports');
         } else {
-            form.removeClass('with-some-supports');
-            window.jQuery('.required-support').hide();
+            form.classList.remove('with-some-supports');
+            hide(document.querySelectorAll('.required-support'));
         }
     }
 
     updateAllProductUnrollURL(form) {
-        const $ = window.jQuery;
-        form.find(SUPPORT_STORAGES).each((_index, input) => this.updateProductUnrollURL($(input)));
+        all(form, SUPPORT_STORAGES).forEach((input) => this.updateProductUnrollURL(input));
     }
 
     updateProductUnrollURL(support) {
-        const $ = window.jQuery;
         const form = support.closest('form');
         let url = '/backend/products/unroll?scope[supportables]=true';
-        const variantId = form.find('#production_support_variant_id').first().selector('value');
+        const variant = one(form, '#production_support_variant_id');
+        const variantId = variant && selectorFor(variant) ? selectorFor(variant).value() : null;
         if (variantId != null) url += `&scope[of_variant]=${variantId}`;
-        form.find(SUPPORT_STORAGES).each((_index, input) => {
-            if (input !== support.get(0) && $(input).prop('widgetInitialized')) {
-                const value = $(input).selector('value');
+        all(form, SUPPORT_STORAGES).forEach((input) => {
+            if (input !== support && input.widgetInitialized) {
+                const value = selectorFor(input).value();
                 if (value != null) url += `&exclude[]=${value}`;
             }
         });
-        support.selector();
-        support.selector('url', url);
-        support.selector('check');
+        const selector = selectorFor(support);
+        selector.url(url);
+        selector.check();
     }
 
     // Only one revenue is the main output, which can use a transfer price
     mainOutputSet(input) {
-        const $ = window.jQuery;
         const frequencies = input.closest('.frequencies');
-        if (input.is(':checked')) {
-            if ($(`${MAIN_OUTPUT}:checked`).length > 1) {
-                $(MAIN_OUTPUT).prop('checked', false).trigger('change');
-                input.prop('checked', true);
+        const transfered = next(frequencies, '.transfered-activity');
+        if (input.checked) {
+            if (document.querySelectorAll(`${MAIN_OUTPUT}:checked`).length > 1) {
+                document.querySelectorAll(MAIN_OUTPUT).forEach((output) => {
+                    output.checked = false;
+                    dispatch(output, 'change');
+                });
+                input.checked = true;
             }
-            frequencies.find('.transfer-price').show();
-            frequencies.next('.transfered-activity').find('.use-transfer-price').show();
-            frequencies.find(TRANSFER_PRICE).trigger('change');
+            show(all(frequencies, '.transfer-price'));
+            show(all(transfered, '.use-transfer-price'));
+            all(frequencies, TRANSFER_PRICE).forEach((price) => dispatch(price, 'change'));
         } else {
-            frequencies.next('.transfered-activity').find(TRANSFER_PRICE).prop('checked', false).trigger('change');
-            frequencies.next('.transfered-activity').find('.use-transfer-price').hide();
-            frequencies.find('.transfer-price').hide();
+            all(transfered, TRANSFER_PRICE).forEach((price) => {
+                price.checked = false;
+                dispatch(price, 'change');
+            });
+            hide(all(transfered, '.use-transfer-price'));
+            hide(all(frequencies, '.transfer-price'));
         }
     }
 
     updateTransferPrice(element) {
-        const $ = window.jQuery;
-        const frequencies = element.closest('.transfered-activity').prev('.frequencies');
-        const budget = frequencies.prev('.budget');
-        const sum = (selector) => $(selector).toArray().reduce((total, amount) => total + parseFloat($(amount).data('trueValue')), 0);
+        const transfered = element ? element.closest('.transfered-activity') : null;
+        const frequencies = prev(transfered, '.frequencies');
+        const budget = prev(frequencies, '.budget');
+        const trueValue = (amount) => parseFloat(data(amount, 'trueValue'));
+        const sum = (selector) => [...document.querySelectorAll(selector)].reduce((total, amount) => total + trueValue(amount), 0);
         const expenses = sum('.expense-amount');
-        const revenues = sum('.revenue-amount') - budget.find('.revenue-amount').data('trueValue');
-        const quantity = parseFloat(budget.find('.budget-quantity').val());
-        const coefficient = $('.budget-coeff').val() ? $('.budget-coeff').val() : 1;
+        const revenues = sum('.revenue-amount') - trueValue(one(budget, '.revenue-amount'));
+        const quantity = parseFloat((one(budget, '.budget-quantity') || {}).value);
+        const coefficientField = document.querySelector('.budget-coeff');
+        const coefficient = coefficientField && coefficientField.value ? coefficientField.value : 1;
         let transferPrice = (expenses - revenues) / (coefficient * quantity);
-        transferPrice = $.isNumeric(transferPrice) ? transferPrice : 0.00;
-        frequencies.find('.transfer-price-box').html(currency(transferPrice));
-        frequencies.find('.v-transfer-price').attr('value', transferPrice);
-        if (element.is(':checked')) {
-            budget.find('.activity_budget_revenues_unit_amount span input').attr('value', transferPrice).prop('value', transferPrice);
+        transferPrice = Number.isFinite(transferPrice) ? transferPrice : 0.00;
+        all(frequencies, '.transfer-price-box').forEach((box) => { box.innerHTML = toBudgetCurrency(transferPrice); });
+        all(frequencies, '.v-transfer-price').forEach((price) => price.setAttribute('value', transferPrice));
+        if (element && element.checked) {
+            all(budget, '.activity_budget_revenues_unit_amount span input').forEach((price) => {
+                price.setAttribute('value', transferPrice);
+                price.value = transferPrice;
+            });
         }
         return transferPrice;
     }
 
     changeTransferPriceDisplay(element, state) {
-        const transferPrice = this.updateTransferPrice(element.closest('.transfered-activity').find('.use-transfer-price'));
-        const price = element.closest('.transfered-activity').prev('.frequencies').prev('.budget').find('.activity_budget_revenues_unit_amount span input');
-        if (state) {
-            price.attr('value', transferPrice).val(transferPrice);
-            price.prop('readonly', true).css('background', 'lightgray');
-        } else {
-            price.prop('readonly', false).css('background', 'none');
-        }
+        const transfered = element.closest('.transfered-activity');
+        const transferPrice = this.updateTransferPrice(one(transfered, '.use-transfer-price'));
+        const budget = prev(prev(transfered, '.frequencies'), '.budget');
+        all(budget, '.activity_budget_revenues_unit_amount span input').forEach((price) => {
+            if (state) {
+                price.setAttribute('value', transferPrice);
+                price.value = transferPrice;
+                price.readOnly = true;
+                price.style.background = 'lightgray';
+            } else {
+                price.readOnly = false;
+                price.style.background = 'none';
+            }
+        });
     }
 }

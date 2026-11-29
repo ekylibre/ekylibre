@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { on } from 'lib/dom';
+import { eventDetail } from 'lib/ujs';
 import { BankReconciliation } from 'lib/bank_reconciliation';
 
 // Bank reconciliation list: lines are selected, lettered, completed or
@@ -8,40 +9,41 @@ import { BankReconciliation } from 'lib/bank_reconciliation';
 // ekylibre.bankReconciliation for the new line date pickers.
 export default class extends Controller {
     connect() {
-        const $ = window.jQuery;
         const reconciliation = new BankReconciliation(parseInt(this.element.dataset.currencyPrecision, 10));
         this.reconciliation = reconciliation;
         window.ekylibre.bankReconciliation = reconciliation;
-        const on = (events, selector, handler) => onJQueryEvents(this.element, events, handler, selector);
-        const lineAction = (method) => (event) => {
-            reconciliation[method](reconciliation.closestLine($(event.currentTarget)));
-            return false;
+        const bind = (events, selector, handler) => on(this.element, events, selector, handler);
+        const lineAction = (method) => (event, link) => {
+            event.preventDefault();
+            event.stopPropagation();
+            reconciliation[method](reconciliation.closestLine(link));
         };
         this.unbinds = [
-            on('click', '.reconciliation-item[data-type=bank_statement_item] a#delete', lineAction('destroyLine')),
-            on('click', '.reconciliation-item:not(.selected)', (event) => {
-                if (!$(event.target).is('input,a,form')) reconciliation.selectLine($(event.currentTarget));
+            bind('click', '.reconciliation-item[data-type=bank_statement_item] a#delete', lineAction('destroyLine')),
+            // A click selects or deselects the line (state read once)
+            bind('click', '.reconciliation-item', (event, line) => {
+                if (line.classList.contains('selected')) {
+                    if (!event.target.matches('input,a')) reconciliation.deselectLine(line);
+                } else if (!event.target.matches('input,a,form')) {
+                    reconciliation.selectLine(line);
+                }
             }),
-            on('click', '.reconciliation-item.selected', (event) => {
-                if (!$(event.target).is('input,a')) reconciliation.deselectLine($(event.currentTarget));
+            bind('click', '.reconciliation-item a#clear', lineAction('clearReconciliationLetterFromLine')),
+            bind('click', '.reconciliation-item[data-type=journal_entry_item] a#complete', lineAction('completeJournalEntryItems')),
+            bind('confirm:complete', '#reset_reconciliation', (event) => {
+                if (eventDetail(event)[0]) reconciliation.clearAllReconciliationLetters();
             }),
-            on('click', '.reconciliation-item a#clear', (event) => {
-                event.stopPropagation();
-                return lineAction('clearReconciliationLetterFromLine')(event);
-            }),
-            on('click', '.reconciliation-item[data-type=journal_entry_item] a#complete', lineAction('completeJournalEntryItems')),
-            on('confirm:complete', '#reset_reconciliation', (_event, response) => {
-                if (response) reconciliation.clearAllReconciliationLetters();
-            }),
-            on('click', '#auto_reconciliation', () => reconciliation.autoReconciliate()),
-            on('change', '#hide-lettered', () => reconciliation.uiUpdate()),
-            on('change', '#set_period', (event) => this.setPeriod(event.target.value)),
+            bind('click', '#auto_reconciliation', () => reconciliation.autoReconciliate()),
+            bind('change', '#hide-lettered', () => reconciliation.uiUpdate()),
+            bind('change', '#set_period', (event) => this.setPeriod(event.target.value)),
         ];
         reconciliation.initialize();
         const position = /.*scroll_to=(\d+).*/.exec(window.location.search);
         if (position) {
-            const section = $(`[data-type=bank_statement_item][data-id=${position[1]}]`).parents('.date-section')[0];
-            $('.list').scrollTop(section.offsetTop - $('.list')[0].offsetTop);
+            const item = document.querySelector(`[data-type=bank_statement_item][data-id='${position[1]}']`);
+            const section = item ? item.closest('.date-section') : null;
+            const list = document.querySelector('.list');
+            if (section && list) list.scrollTop = section.offsetTop - list.offsetTop;
         }
     }
 

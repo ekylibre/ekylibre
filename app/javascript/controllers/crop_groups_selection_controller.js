@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { on } from 'lib/dom';
 
 // New intervention request/record buttons of the crop groups list: enabled
 // when crop groups are checked in #crop_groups-list, with their IDs in their
@@ -10,9 +10,9 @@ export default class extends Controller {
     connect() {
         this.buttons = BUTTONS.map((selector) => document.querySelector(selector)).filter(Boolean);
         this.urls = this.buttons.map((button) => button.href);
-        this.unbind = onJQueryEvents(document, 'change', () => {
+        this.unbind = on(document, 'change', '#crop_groups-list input[data-list-selector]', () => {
             window.setTimeout(() => this.update(), 300);
-        }, '#crop_groups-list input[data-list-selector]');
+        });
     }
 
     disconnect() {

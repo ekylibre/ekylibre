@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { on } from 'lib/dom';
 
 // Validation link of the new inventory form, following the achievement date,
 // financial year and product nature category fields (former
@@ -8,7 +8,7 @@ const FIELDS = '#inventory_achieved_at, .inventory_financial_year .selector-valu
 
 export default class extends Controller {
     connect() {
-        this.unbind = onJQueryEvents(document, 'selector:change input', () => this.update(), FIELDS);
+        this.unbind = on(document, 'selector:change input', FIELDS, () => this.update());
     }
 
     disconnect() {
@@ -16,10 +16,10 @@ export default class extends Controller {
     }
 
     update() {
-        const $ = window.jQuery;
-        const achievedAt = $('#inventory_achieved_at').val();
-        const financialYearId = $('.inventory_financial_year .selector-value')[0].value;
-        const natureCategoryId = $('.inventory_product_nature_category .selector-value')[0].value;
+        const value = (selector) => (document.querySelector(selector) || {}).value;
+        const achievedAt = value('#inventory_achieved_at');
+        const financialYearId = value('.inventory_financial_year .selector-value');
+        const natureCategoryId = value('.inventory_product_nature_category .selector-value');
         let url = natureCategoryId ? `/backend/inventories/new?product_nature_category_id=${natureCategoryId}` : '/backend/inventories/new?product_nature_category=all';
         url += financialYearId ? `&financial_year_id=${financialYearId}` : '';
         url += achievedAt ? `&achieved_at=${achievedAt}` : '';

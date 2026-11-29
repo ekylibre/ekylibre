@@ -1,26 +1,27 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { selectorFor } from 'lib/selector';
+import http from 'lib/http';
 
 // Nature selector of the product nature variant form: the variety select
 // offers the varieties compatible with the chosen nature (former
 // backend/product_natures.js)
 export default class extends Controller {
     connect() {
-        // selector:change is triggered with jQuery by the selector widget
-        this.unbind = onJQueryEvents(this.element, 'selector:change', () => this.update());
+        this.update = this.update.bind(this);
+        this.element.addEventListener('selector:change', this.update);
     }
 
     disconnect() {
-        this.unbind();
+        this.element.removeEventListener('selector:change', this.update);
     }
 
     update() {
-        const $ = window.jQuery;
-        const id = $(this.element).selector('value');
-        $.getJSON(`/backend/product_natures/${id}/compatible_varieties`, (data) => {
-            const select = $('select#product_nature_variant_variety');
-            select.find('option').remove();
-            select.append(data.data.map((variety) => new Option(variety.human_name, variety.name)));
+        const id = selectorFor(this.element).value();
+        http.get(`/backend/product_natures/${id}/compatible_varieties`).then(({ data }) => {
+            const select = document.querySelector('select#product_nature_variant_variety');
+            if (!select) return;
+            select.querySelectorAll('option').forEach((option) => option.remove());
+            select.append(...data.data.map((variety) => new Option(variety.human_name, variety.name)));
         });
     }
 }

@@ -1,4 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
+import { show } from 'lib/dom';
+import http from 'lib/http';
 
 // Total label of the items list of a sale: the hidden base unit amount column
 // (.default-unit-amount) is shown when an item has a conditioning with a
@@ -7,17 +9,11 @@ export default class extends Controller {
     static values = { url: String };
 
     connect() {
-        const $ = window.jQuery;
-        if (!$('.default-unit-amount').length) return;
-        $.ajax(this.urlValue, {
-            type: 'get',
-            dataType: 'json',
-            success: (presence) => {
-                if (!presence) return;
-                $('.default-unit-amount').show();
-                const label = $(this.element);
-                label.attr('colspan', parseInt(label.attr('colspan'), 10) + 1);
-            },
+        if (!document.querySelector('.default-unit-amount')) return;
+        http.get(this.urlValue).then(({ data: presence }) => {
+            if (!presence) return;
+            show(document.querySelectorAll('.default-unit-amount'));
+            this.element.setAttribute('colspan', parseInt(this.element.getAttribute('colspan'), 10) + 1);
         });
     }
 }

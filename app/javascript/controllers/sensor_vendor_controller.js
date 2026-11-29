@@ -1,36 +1,36 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { dispatch, query } from 'lib/dom';
+import http from 'lib/http';
 
 // Vendor select of the sensor form: loads the models of the vendor in the
 // model select (data-sensor-target) from data-sensor-url (former
 // backend/sensors.js)
 export default class extends Controller {
     connect() {
-        this.unbind = onJQueryEvents(this.element, 'change', () => this.load());
+        this.load = this.load.bind(this);
+        this.element.addEventListener('change', this.load);
         this.load();
     }
 
     disconnect() {
-        this.unbind();
+        this.element.removeEventListener('change', this.load);
     }
 
     load() {
-        const $ = window.jQuery;
-        const element = $(this.element);
-        const target = $(element.data('sensor-target'));
-        if (element.val() == null) return;
-        $.ajax({
-            url: element.data('sensor-url'),
-            data: { vendor_euid: element.val() },
-            success(data) {
-                target.html('');
-                $.each(data, (index, model) => $('<option></option>').val(model[1]).html(model[0]).appendTo(target));
-                target.prop('disabled', false);
-                target.trigger('change');
-            },
-            error() {
-                console.error('No model found');
-            },
-        });
+        const targets = query(this.element.dataset.sensorTarget);
+        if (this.element.value == null) return;
+        http.get(this.element.dataset.sensorUrl, { params: { vendor_euid: this.element.value } }).then(({ data }) => {
+            targets.forEach((target) => {
+                target.innerHTML = '';
+                data.forEach((model) => {
+                    const option = document.createElement('option');
+                    option.value = model[1];
+                    option.innerHTML = model[0];
+                    target.append(option);
+                });
+                target.disabled = false;
+                dispatch(target, 'change');
+            });
+        }).catch(() => console.error('No model found'));
     }
 }

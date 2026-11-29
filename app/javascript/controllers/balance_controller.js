@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { changeNumericalValue, numericalValue, sum } from 'lib/calcul';
+import { on } from 'lib/dom';
 
 // Balance (data-balance="plus - minus" selectors) or difference
 // (data-difference) of two sets of fields, updated when they change; a
@@ -8,22 +9,21 @@ const operandsOf = (expression, separator) => expression.split('\\-').join('@DAS
 
 export default class extends Controller {
     connect() {
-        const $ = window.jQuery;
-        const element = $(this.element);
-        const round = parseInt(element.data('calculate-round'), 10);
-        const balance = element.data('balance') != null;
-        const operands = balance ? operandsOf(element.data('balance'), /\s-\s/g) : operandsOf(element.data('difference'), /\s+-\s+/g);
-        this.unbind = onJQueryEvents(document, 'change', () => {
-            const plus = $(operands[0]).sum();
-            const minus = $(operands[1]).sum();
+        const element = this.element;
+        const round = parseInt(element.dataset.calculateRound, 10);
+        const balance = element.dataset.balance != null;
+        const operands = balance ? operandsOf(element.dataset.balance, /\s-\s/g) : operandsOf(element.dataset.difference, /\s+-\s+/g);
+        this.unbind = on(document, 'change', operands.join(', '), () => {
+            const plus = sum(document.querySelectorAll(operands[0]));
+            const minus = sum(document.querySelectorAll(operands[1]));
             let result = balance ? Math.max(plus - minus, 0) : plus - minus;
-            if (!isNaN(round)) result = parseFloat(result.toFixed(round));
+            if (!Number.isNaN(round)) result = parseFloat(result.toFixed(round));
             if (balance) {
-                element.numericalValue(result);
+                numericalValue(element, result);
             } else {
-                window.calcul.changeNumericalValue(element, result);
+                changeNumericalValue(element, result);
             }
-        }, operands.join(', '));
+        });
     }
 
     disconnect() {

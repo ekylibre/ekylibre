@@ -1,29 +1,34 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { dispatch, on } from 'lib/dom';
+import http from 'lib/http';
 
 // Journal entry form (former backend/journal_entries.js): currency of the
 // financial year of the printing date (data-change-url), entry
 // autocompletion preference, conversion of the real debit/credit amounts with
 // the exchange rate and repartition of the rounding error on the converted
 // amounts when the real amounts are balanced
+const nextMatching = (element, selector) => {
+    const next = element ? element.nextElementSibling : null;
+    return next && next.matches(selector) ? next : null;
+};
+
 export default class extends Controller {
     connect() {
-        const $ = window.jQuery;
         this.unbinds = [
-            onJQueryEvents(this.element, 'change keyup', (event) => this.checkFinancialYearCurrency(event.currentTarget), '#journal_entry_printed_on'),
-            onJQueryEvents(this.element, 'change', () => this.toggleAutocompletion(), '#preference_entry_autocompletion'),
+            on(this.element, 'change keyup', '#journal_entry_printed_on', (_event, input) => this.checkFinancialYearCurrency(input)),
+            on(this.element, 'change', '#preference_entry_autocompletion', () => this.toggleAutocompletion()),
         ];
-        if (!$(this.element).find('#subtotal').length) return;
+        if (!this.element.querySelector('#subtotal')) return;
         ['debit', 'credit'].forEach((column) => {
-            this.unbinds.push(onJQueryEvents(this.element, 'change keyup paste', (event) => {
-                this.convert(event.currentTarget, column);
+            this.unbinds.push(on(this.element, 'change keyup paste', `.real-${column}`, (_event, input) => {
+                this.convert(input, column);
                 this.evening();
-            }, `.real-${column}`));
+            }));
         });
-        this.unbinds.push(onJQueryEvents(this.element, 'change keyup paste', () => {
+        this.unbinds.push(on(this.element, 'change keyup paste', '#journal_entry_real_currency_rate', () => {
             this.convertAll();
             this.evening();
-        }, '#journal_entry_real_currency_rate'));
+        }));
         this.observer = new MutationObserver((mutations) => mutations.forEach((mutation) => {
             if (mutation.addedNodes.length > 0) {
                 this.convertAll();
@@ -42,79 +47,67 @@ export default class extends Controller {
     }
 
     checkFinancialYearCurrency(input) {
-        const $ = window.jQuery;
-        const changeItem = $(this.element);
-        const date = $(input).val();
+        const changeItem = this.element;
+        const date = input.value;
         if (!/^\d\d\d\d-\d\d-\d\d$/.test(date)) return;
-        $.ajax({
-            url: changeItem.data('change-url'),
-            data: { on: date },
-            dataType: 'json',
-            success(data) {
-                changeItem.attr('data-with-change', data.from !== data.to ? 'true' : 'false');
-                changeItem.find('#journal_entry_real_currency_rate').val(data.exchange_rate);
-                const label = changeItem.find('label[data-change-label]');
-                label.html(label.data('change-label').replace(/\{\{FROM\}\}/, data.from).replace(/\{\{TO\}\}/, data.to));
-                changeItem.find('.financial-year-currency').html(data.to);
-            },
+        http.get(changeItem.dataset.changeUrl, { params: { on: date } }).then(({ data }) => {
+            changeItem.setAttribute('data-with-change', data.from !== data.to ? 'true' : 'false');
+            changeItem.querySelectorAll('#journal_entry_real_currency_rate').forEach((rate) => { rate.value = data.exchange_rate; });
+            changeItem.querySelectorAll('label[data-change-label]').forEach((label) => {
+                label.innerHTML = label.dataset.changeLabel.replace(/\{\{FROM\}\}/, data.from).replace(/\{\{TO\}\}/, data.to);
+            });
+            changeItem.querySelectorAll('.financial-year-currency').forEach((currency) => { currency.innerHTML = data.to; });
         });
         // checks the date against the financial year (financial-year-dates controller)
-        $('#financial-year-dates').trigger('financial-year-dates:check');
+        document.querySelectorAll('#financial-year-dates').forEach((element) => dispatch(element, 'financial-year-dates:check'));
     }
 
     toggleAutocompletion() {
-        const $ = window.jQuery;
-        const checkbox = $('#preference_entry_autocompletion');
-        $.ajax({
-            url: '/backend/journal_entries/toggle-autocompletion',
-            type: 'patch',
-            data: { autocompletion: checkbox.is(':checked') },
-            error() { checkbox.attr('checked', !checkbox.is(':checked')); },
-        });
+        const checkbox = document.getElementById('preference_entry_autocompletion');
+        http.request({ method: 'patch', url: '/backend/journal_entries/toggle-autocompletion', data: new URLSearchParams({ autocompletion: checkbox.checked }) })
+            .catch(() => { checkbox.checked = !checkbox.checked; });
     }
 
     sum(column) {
-        const $ = window.jQuery;
-        let sum = 0;
-        $(`td.${column}-without-error-correction`).each((index, cell) => {
-            const value = parseFloat($(cell).html());
-            if (!isNaN(value)) sum += value;
-        });
-        return sum;
+        return [...document.querySelectorAll(`td.${column}-without-error-correction`)].reduce((sum, cell) => {
+            const value = parseFloat(cell.innerHTML);
+            return Number.isNaN(value) ? sum : sum + value;
+        }, 0);
     }
 
     withoutError(cell) {
         const column = cell.className.split(' ').filter((name) => name === 'credit' || name === 'debit')[0];
-        return window.jQuery(cell).next(`td.${column}-without-error-correction`).html();
+        const next = nextMatching(cell, `td.${column}-without-error-correction`);
+        return next ? next.innerHTML : undefined;
     }
 
     resetCorrectedValues() {
-        const $ = window.jQuery;
-        ['debit', 'credit'].forEach((column) => $(`td.${column}`).each((index, cell) => {
-            $(cell).html(this.withoutError(cell));
+        // Cells without a following uncorrected value are kept (jQuery html(undefined))
+        ['debit', 'credit'].forEach((column) => document.querySelectorAll(`td.${column}`).forEach((cell) => {
+            const value = this.withoutError(cell);
+            if (value !== undefined) cell.innerHTML = value;
         }));
     }
 
     errorRepartition(column, sum, errorSum) {
-        const $ = window.jQuery;
-        const precision = parseFloat($(`#entry-${column}.decimal`).data('calculate-round'));
-        const factor = Math.pow(10, precision);
+        const precision = parseFloat((document.querySelector(`#entry-${column}.decimal`) || { dataset: {} }).dataset.calculateRound);
+        const factor = 10 ** precision;
         const error = Math.abs(Math.round(errorSum * factor));
         let left = error;
-        $(`.${column}`).each((index, cell) => {
+        document.querySelectorAll(`.${column}`).forEach((cell) => {
             const value = parseFloat(this.withoutError(cell)) * factor;
-            if (!isNaN(value)) {
+            if (!Number.isNaN(value)) {
                 const toCorrect = Math.ceil(Math.min(left, (value / (sum * factor)) * error));
-                $(cell).html(Math.round(value + toCorrect) / factor);
+                cell.innerHTML = Math.round(value + toCorrect) / factor;
                 left -= toCorrect;
             }
         });
     }
 
     evening() {
-        const $ = window.jQuery;
         this.resetCorrectedValues();
-        if (!$('#total').hasClass('valid')) return;
+        const total = document.getElementById('total');
+        if (!total || !total.classList.contains('valid')) return;
         const debit = this.sum('debit');
         const credit = this.sum('credit');
         const errorSum = debit - credit;
@@ -126,17 +119,19 @@ export default class extends Controller {
     }
 
     convert(input, column) {
-        const $ = window.jQuery;
-        const field = $(input).closest('tr').next('tr').find(`td.${column}`);
-        const precision = field.data('calculate-round');
-        let value = parseFloat($('#journal_entry_real_currency_rate').val()) * parseFloat($(input).val());
-        value = Math.round(value * Math.pow(10, precision)) / Math.pow(10, precision);
-        field.html(value);
-        field.next(`td.${column}-without-error-correction`).html(value);
+        const nextRow = nextMatching(input.closest('tr'), 'tr');
+        const field = nextRow ? nextRow.querySelector(`td.${column}`) : null;
+        if (!field) return;
+        const precision = parseFloat(field.dataset.calculateRound);
+        const rate = parseFloat((document.getElementById('journal_entry_real_currency_rate') || {}).value);
+        let value = rate * parseFloat(input.value);
+        value = Math.round(value * 10 ** precision) / 10 ** precision;
+        field.innerHTML = value;
+        const without = nextMatching(field, `td.${column}-without-error-correction`);
+        if (without) without.innerHTML = value;
     }
 
     convertAll() {
-        const $ = window.jQuery;
-        ['debit', 'credit'].forEach((column) => $(`.real-${column}`).each((index, input) => this.convert(input, column)));
+        ['debit', 'credit'].forEach((column) => document.querySelectorAll(`.real-${column}`).forEach((input) => this.convert(input, column)));
     }
 }

@@ -1,20 +1,22 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { hide, on, query, show } from 'lib/dom';
 
 // Links of the page showing the annotation field given by data-annotate,
 // looked for in the closest data-use-closest element (former backend/trade.js)
 export default class extends Controller {
     connect() {
-        this.unbind = onJQueryEvents(this.element, 'click', (event) => {
-            const $ = window.jQuery;
-            const link = $(event.currentTarget);
-            const scope = link.data('use-closest') ? link.closest(link.data('use-closest')) : $('html');
-            link.hide();
-            const annotation = scope.find(link.data('annotate'));
-            annotation.show();
-            window.autosize(annotation.find('textarea').focus());
-            return false;
-        }, 'a[data-annotate]');
+        this.unbind = on(this.element, 'click', 'a[data-annotate]', (event, link) => {
+            event.preventDefault();
+            event.stopPropagation();
+            const scope = link.dataset.useClosest ? link.closest(link.dataset.useClosest) : document.documentElement;
+            hide(link);
+            const annotations = scope ? query(link.dataset.annotate, scope) : [];
+            show(annotations);
+            annotations.forEach((annotation) => annotation.querySelectorAll('textarea').forEach((textarea) => {
+                textarea.focus();
+                window.autosize(textarea);
+            }));
+        });
     }
 
     disconnect() {

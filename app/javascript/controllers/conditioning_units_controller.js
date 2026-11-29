@@ -1,6 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
 import { updateValues } from 'lib/trade';
+import { selectorDetail, selectorFor } from 'lib/selector';
+import { dispatch, on, query } from 'lib/dom';
+import http from 'lib/http';
 
 // Conditioning selectors of items (on the whole page), linked to the variant
 // selector given by data-variant-selector: the item fields are filled again
@@ -9,13 +11,14 @@ import { updateValues } from 'lib/trade';
 // backend/purchase_process/conditioning.js)
 export default class extends Controller {
     connect() {
-        this.unbind = onJQueryEvents(this.element, 'selector:change', (event, _value, isInitialization, options = {}) => {
-            const selector = window.jQuery(event.currentTarget);
-            if (selector.data('conditioning-data-url')) this.fetchConditioningData(selector);
-            if (options.manuallyTriggered || !selector.data('variant-selector')) return;
-            const variant = selector.closest('.nested-fields').find(selector.data('variant-selector')).first();
-            updateValues(variant, isInitialization, event.currentTarget);
-        }, '[data-conditioning-data-url], [data-variant-selector]');
+        this.unbind = on(this.element, 'selector:change', '[data-conditioning-data-url], [data-variant-selector]', (event, selector) => {
+            const { wasInitializing: isInitialization, options = {} } = selectorDetail(event);
+            if (selector.dataset.conditioningDataUrl) this.fetchConditioningData(selector);
+            if (options.manuallyTriggered || !selector.dataset.variantSelector) return;
+            const item = selector.closest('.nested-fields');
+            const variant = item ? query(selector.dataset.variantSelector, item)[0] : null;
+            if (variant) updateValues(variant, isInitialization, selector);
+        });
     }
 
     disconnect() {
@@ -23,16 +26,17 @@ export default class extends Controller {
     }
 
     fetchConditioningData(selector) {
-        const filterId = selector.selector('value');
-        const variantId = selector.closest('.nested-item-form').find(selector.data('variant-selector')).first().selector('value');
+        const filterId = selectorFor(selector).value();
+        const itemForm = selector.closest('.nested-item-form');
+        const variant = itemForm ? query(selector.dataset.variantSelector, itemForm)[0] : null;
+        const variantId = variant && selectorFor(variant) ? selectorFor(variant).value() : null;
         if (!filterId || !variantId) return;
-        const quantity = selector.closest('.storing-calculation').find("[data-trade-component='quantity']");
-        window.jQuery.getJSON(selector.data('conditioning-data-url'), { filter_id: filterId, variant_id: variantId }, (data) => {
-            selector.data('coefficient', data.coefficient);
-            selector.attr('data-coefficient', data.coefficient);
-            selector.data('interpolate-data-attribute', data.unit_name);
-            selector.attr('data-interpolate-data-attribute', data.unit_name);
-            quantity.trigger('change');
+        const calculation = selector.closest('.storing-calculation');
+        const quantities = calculation ? calculation.querySelectorAll("[data-trade-component='quantity']") : [];
+        http.get(selector.dataset.conditioningDataUrl, { params: { filter_id: filterId, variant_id: variantId } }).then(({ data }) => {
+            selector.setAttribute('data-coefficient', data.coefficient);
+            selector.setAttribute('data-interpolate-data-attribute', data.unit_name);
+            quantities.forEach((quantity) => dispatch(quantity, 'change'));
         });
     }
 }

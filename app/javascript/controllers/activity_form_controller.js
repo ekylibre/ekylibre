@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { selectorDetail } from 'lib/selector';
+import { data, dispatch, hide, on, show } from 'lib/dom';
 
 // Activity form: the production nature sets the period, cycle, varieties and
 // start states, the campaign selector of the heading toolbar sets the campaign
@@ -20,39 +21,49 @@ const UNIT_LABELS = [
 ];
 
 function optionsForSelect(options, { label, value, selected = () => false }) {
-    const $ = window.jQuery;
-    return options.map((option) => $('<option>').html(label(option)).attr('value', value(option)).attr('selected', selected(option)));
+    return options.map((item) => {
+        const option = document.createElement('option');
+        option.innerHTML = label(item);
+        option.setAttribute('value', value(item));
+        if (selected(item)) option.setAttribute('selected', 'selected');
+        return option;
+    });
 }
+
+const one = (selector) => document.querySelector(selector);
 
 export default class extends Controller {
     connect() {
-        const $ = window.jQuery;
-        this.form = $(this.element).closest('form');
-        const on = (events, selector, handler) => onJQueryEvents(this.element, events, handler, selector);
-        this.unbinds = UNIT_LABELS.map(([block, select, unit]) => on('change keyup', `${block} ${select}`, (event) => {
-            $(event.currentTarget).closest(block).find(unit).html($(event.currentTarget).find('option:selected').html());
+        this.form = this.element.closest('form');
+        const bind = (events, selector, handler) => on(this.element, events, selector, handler);
+        this.unbinds = UNIT_LABELS.map(([block, select, unit]) => bind('change keyup', `${block} ${select}`, (_event, field) => {
+            const option = field.selectedOptions[0];
+            field.closest(block).querySelectorAll(unit).forEach((label) => { label.innerHTML = option ? option.innerHTML : ''; });
         }));
         this.unbinds.push(
-            on('cocoon:after-insert', '.plant-density-abacus #items-field', (event) => $(event.currentTarget).closest('.plant-density-abacus').find('select').trigger('change')),
-            on('cocoon:after-insert', '.inspection-calibration-scale #natures-field', (event) => {
-                $(event.currentTarget).closest('.inspection-calibration-scale').find('.activity_inspection_calibration_scales_size_unit_name select').trigger('change');
+            bind('cocoon:after-insert', '.plant-density-abacus #items-field', (_event, field) => field.closest('.plant-density-abacus').querySelectorAll('select').forEach((select) => dispatch(select, 'change'))),
+            bind('cocoon:after-insert', '.inspection-calibration-scale #natures-field', (_event, field) => {
+                field.closest('.inspection-calibration-scale').querySelectorAll('.activity_inspection_calibration_scales_size_unit_name select').forEach((select) => dispatch(select, 'change'));
             }),
         );
-        if ($('select#activity_family').val() === '') return;
+        const family = one('select#activity_family');
+        if (family && family.value === '') return;
 
-        this.natureInput = this.form.find('#activity_reference_name').first();
+        this.natureInput = this.form.querySelector('#activity_reference_name');
         this.unbinds.push(
-            onJQueryEvents(this.form, 'change', (event) => this.cycleChanged(event.target.value), "input[type=radio][name='activity[production_cycle]']"),
-            onJQueryEvents(this.natureInput, 'selector:change selector:cleared', (_event, _selected, wasInitializing) => {
-                this.form.find('.field-group.activity_production_nature:first').first().find('p.form-text').hide();
+            on(this.form, 'change', "input[type=radio][name='activity[production_cycle]']", (event) => this.cycleChanged(event.target.value)),
+            on(this.natureInput, 'selector:change selector:cleared', (event) => {
+                const { wasInitializing } = selectorDetail(event);
+                this.natureHints().forEach((hint) => hide(hint));
                 if (!wasInitializing) this.natureChanged();
             }),
-            onJQueryEvents(this.form, 'cocoon:after-insert', () => {
-                this.setTechnicalInputsScope(this.natureInput.next().val());
-                this.setTacticCampaign($('.period-selector .period').data('campaign-id'));
-                $('.activity_tactics_Date').find('.date').val(this.tacticDate());
-            }, '#tactics-field'),
-            onJQueryEvents(this.form, 'change', () => this.updateTacticDate(), 'input#activity_production_started_on, #activity_production_started_on_year'),
+            on(this.form, 'cocoon:after-insert', '#tactics-field', () => {
+                this.setTechnicalInputsScope(this.natureReference());
+                const period = one('.period-selector .period');
+                this.setTacticCampaign(period ? period.dataset.campaignId : undefined);
+                document.querySelectorAll('.activity_tactics_Date .date').forEach((date) => { date.value = this.tacticDate() ?? ''; });
+            }),
+            on(this.form, 'change', 'input#activity_production_started_on, #activity_production_started_on_year', () => this.updateTacticDate()),
         );
         this.bindCampaignSelector(document.querySelector('.period-selector'));
     }
@@ -61,23 +72,37 @@ export default class extends Controller {
         this.unbinds.forEach((unbind) => unbind());
     }
 
+    natureReference() {
+        const next = this.natureInput ? this.natureInput.nextElementSibling : null;
+        return next ? next.value : undefined;
+    }
+
+    natureHints() {
+        const group = this.form.querySelector('.field-group.activity_production_nature');
+        return group ? [...group.querySelectorAll('p.form-text')] : [];
+    }
+
     flatpickr(id) {
-        return this.form.find(`input#${id}`).get(0)._flatpickr;
+        return this.form.querySelector(`input#${id}`)._flatpickr;
     }
 
     cycleChanged(cycle) {
         if (cycle === 'annual') {
             this.resetPerennialInputs();
         } else {
-            window.jQuery('select#activity_production_stopped_on_year').val(0).addClass('disabled');
+            const year = one('select#activity_production_stopped_on_year');
+            if (year) {
+                year.value = 0;
+                year.classList.add('disabled');
+            }
         }
     }
 
     natureChanged() {
-        const referenceName = this.natureInput.next().val();
+        const referenceName = this.natureReference();
         if (referenceName == null) {
             this.resetVarieties();
-            this.form.find('.field-group.activity_production_nature:first').first().find('p.form-text').show();
+            this.natureHints().forEach((hint) => show(hint));
             return;
         }
         this.setTechnicalInputsScope(referenceName);
@@ -94,8 +119,11 @@ export default class extends Controller {
                 this.resetVarieties();
             }
             if (nature.cycle) {
-                const radio = window.jQuery(`#activity_production_cycle_${nature.cycle}`);
-                if (!radio.prop('checked')) radio.prop('checked', true).trigger('change');
+                const radio = one(`#activity_production_cycle_${nature.cycle}`);
+                if (radio && !radio.checked) {
+                    radio.checked = true;
+                    dispatch(radio, 'change');
+                }
             }
             const states = nature.start_states && nature.start_states.length > 0 ? nature.start_states : DEFAULT_START_STATES;
             this.setSelectOptions('select#activity_start_state_of_production_year', optionsForSelect(states, {
@@ -108,7 +136,7 @@ export default class extends Controller {
     }
 
     resetVarieties() {
-        this.updateVarieties(window.jQuery('select#activity_cultivation_variety').data('family-cultivation-variety'));
+        this.updateVarieties(data(one('select#activity_cultivation_variety'), 'familyCultivationVariety'));
     }
 
     updateVarieties(family) {
@@ -122,55 +150,62 @@ export default class extends Controller {
     setTechnicalInputsScope(referenceName) {
         const scope = `unroll?scope[of_production]=${referenceName}`;
         ['_technical_workflow_id', '_technical_sequence_id'].forEach((suffix) => {
-            const input = this.form.find(`[id ^='activity_tactics_attributes'][id $='${suffix}']`);
-            if (input.length > 0 && referenceName !== '') input.attr('data-selector', input.data('selector').replace(/unroll.*/, scope));
+            const inputs = [...this.form.querySelectorAll(`[id ^='activity_tactics_attributes'][id $='${suffix}']`)];
+            if (inputs.length === 0 || referenceName === '') return;
+            const url = inputs[0].getAttribute('data-selector').replace(/unroll.*/, scope);
+            inputs.forEach((input) => input.setAttribute('data-selector', url));
         });
     }
 
     resetPerennialInputs() {
-        const $ = window.jQuery;
-        $('input#activity_life_duration').val(null);
-        $('select#activity_start_state_of_production_year').val(null);
-        $('select#activity_production_stopped_on_year').removeClass('disabled');
+        const life = one('input#activity_life_duration');
+        if (life) life.value = '';
+        const start = one('select#activity_start_state_of_production_year');
+        if (start) start.value = '';
+        const year = one('select#activity_production_stopped_on_year');
+        if (year) year.classList.remove('disabled');
     }
 
     setTacticCampaign(value) {
-        const input = this.form.find("[id ^='activity_tactics_attributes'][id $='_campaign_id']");
-        if (input.length > 0) input.val(value);
+        this.form.querySelectorAll("[id ^='activity_tactics_attributes'][id $='_campaign_id']").forEach((input) => { input.value = value ?? ''; });
     }
 
     // Start of perennial productions in the current campaign
     tacticDate() {
-        const $ = window.jQuery;
-        if (!$('#activity_production_cycle_perennial').is(':checked')) return undefined;
-        const startedOn = $('#activity_production_started_on').val();
-        const startedOnYear = $('#activity_production_started_on_year').val();
-        if (startedOn === '' || startedOnYear === '') return undefined;
+        const perennial = one('#activity_production_cycle_perennial');
+        if (!perennial || !perennial.checked) return undefined;
+        const startedOn = (one('#activity_production_started_on') || {}).value;
+        const startedOnYear = (one('#activity_production_started_on_year') || {}).value;
+        if (!startedOn || startedOnYear === '' || startedOnYear === undefined) return undefined;
         const campaignYear = document.querySelector('[data-campaign-id]').innerText;
         return (parseInt(campaignYear, 10) + parseInt(startedOnYear, 10)) + startedOn.slice(4);
     }
 
     updateTacticDate() {
-        window.jQuery('.activity_tactics_Date').find('.date').get(0)._flatpickr.setDate(this.tacticDate());
+        const date = one('.activity_tactics_Date .date');
+        if (date && date._flatpickr) date._flatpickr.setDate(this.tacticDate());
     }
 
     setProductionPeriod(startedOn, stoppedOn, startedOnYear, stoppedOnYear) {
-        const $ = window.jQuery;
         this.flatpickr('activity_production_started_on').setDate(startedOn);
         this.flatpickr('activity_production_stopped_on').setDate(stoppedOn);
-        $('select#activity_production_started_on_year').val(startedOnYear);
-        $('select#activity_production_stopped_on_year').val(stoppedOnYear);
+        const startYear = one('select#activity_production_started_on_year');
+        if (startYear) startYear.value = startedOnYear ?? '';
+        const stopYear = one('select#activity_production_stopped_on_year');
+        if (stopYear) stopYear.value = stoppedOnYear ?? '';
     }
 
     setLifeDuration(value) {
-        window.jQuery('input#activity_life_duration').val(value);
+        const life = one('input#activity_life_duration');
+        if (life) life.value = value ?? '';
     }
 
     setSelectOptions(selector, options) {
-        window.jQuery(selector).empty();
-        if (options) window.jQuery(selector).append(options);
+        document.querySelectorAll(selector).forEach((select) => {
+            select.replaceChildren();
+            if (options) select.append(...options.map((option) => option.cloneNode(true)));
+        });
     }
-
     bindCampaignSelector(selector) {
         if (!selector) return;
         const current = selector.querySelector('.period');

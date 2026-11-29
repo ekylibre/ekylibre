@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { query } from 'lib/dom';
 
 // Link inserting its data-insert text at the cursor of the fields matching
 // data-insert-into (mailing of listings, former text_editor.js)
@@ -6,8 +7,8 @@ export default class extends Controller {
     insert(event) {
         event.preventDefault();
         event.stopPropagation();
-        const text = window.jQuery(this.element).data('insert');
-        document.querySelectorAll(this.element.dataset.insertInto).forEach((input) => {
+        const text = this.element.dataset.insert;
+        query(this.element.dataset.insertInto).forEach((input) => {
             input.focus();
             const { selectionStart: start, selectionEnd: end } = input;
             const selected = input.value.substring(start, end);

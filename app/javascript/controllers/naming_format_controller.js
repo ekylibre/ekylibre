@@ -1,39 +1,40 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { on } from 'lib/dom';
 import { hideModal, showModal } from 'lib/ekylibre_modal';
+import http from 'lib/http';
 
 // Naming format forms (land parcels, analytic sequences): fields are labelled
 // with their position, an example of name is computed from the chosen
 // fields, and updating land parcel naming formats asks whether existing
 // records must be renamed (former backend/naming_formats.js)
-const $ = (...args) => window.jQuery(...args);
+const fields = () => [...document.querySelectorAll('.nested-association .nested-fields')];
+const fieldSelect = (field) => field.querySelector('.field-group .field-controls select');
 
 const changeAllFieldsLabels = () => {
-    $('.nested-association .nested-fields').each((index, field) => {
-        const label = $(field).find('.field-group .field-controls select').attr('data-label');
-        $(field).find('.form-label').text(`${label} ${index + 1}`);
+    fields().forEach((field, index) => {
+        const select = fieldSelect(field);
+        const label = select ? select.getAttribute('data-label') : undefined;
+        field.querySelectorAll('.form-label').forEach((element) => { element.textContent = `${label} ${index + 1}`; });
     });
 };
 
 const showExample = () => {
-    const fieldsValues = { fields_values: [] };
-    $('.nested-association .nested-fields').each((index, field) => {
-        fieldsValues.fields_values.push($(field).find('.field-group .field-controls select').val());
+    const params = new URLSearchParams();
+    fields().forEach((field) => {
+        const select = fieldSelect(field);
+        params.append('fields_values[]', select ? select.value : '');
     });
-    window.jQuery.ajax({
-        url: '/backend/naming_format_land_parcels/build_example',
-        data: fieldsValues,
-        success(data) {
-            const example = $('.naming-format-form .naming-format-example');
-            example.empty();
-            example.append($(`<h3><em></em>${data.example}</h3>`));
-        },
+    http.get(`/backend/naming_format_land_parcels/build_example?${params}`).then(({ data }) => {
+        document.querySelectorAll('.naming-format-form .naming-format-example').forEach((example) => {
+            example.innerHTML = `<h3><em></em>${data.example}</h3>`;
+        });
     });
 };
 
 const submitWithRecordsUpdate = (update) => {
-    $('.naming-format-form').append(`<input type="hidden" name="update_records" value="${update}"/>`);
-    $('.simple_form').submit();
+    document.querySelectorAll('.naming-format-form').forEach((form) => form.insertAdjacentHTML('beforeend', `<input type="hidden" name="update_records" value="${update}"/>`));
+    const form = document.querySelector('.simple_form');
+    if (form) form.requestSubmit();
     hideModal('#namingFormatModal');
 };
 
@@ -41,29 +42,33 @@ export default class extends Controller {
     connect() {
         changeAllFieldsLabels();
         showExample();
-        this.unbinds = [
-            // On document, after cocoon inserted or removed the field
-            onJQueryEvents(document, 'click', () => {
-                const fields = $('.nested-association .nested-fields');
-                const label = fields.last().find('.form-label');
-                label.text(`${label.text()} ${fields.length}`);
+        const bindings = [
+            // On document, after the nested field is inserted or removed
+            ['click', '.naming-format-form .nested-add', () => {
+                const all = fields();
+                const last = all[all.length - 1];
+                const label = last ? last.querySelector('.form-label') : null;
+                if (label) label.textContent = `${label.textContent} ${all.length}`;
                 showExample();
-            }, '.naming-format-form .nested-add'),
-            onJQueryEvents(document, 'click', (event) => {
-                $(event.target).closest('.nested-association').find('.nested-fields:first .plus-sign').remove();
+            }],
+            ['click', '.naming-format-form .nested-remove', (event) => {
+                const association = event.target.closest('.nested-association');
+                const first = association ? association.querySelector('.nested-fields') : null;
+                if (first) first.querySelectorAll('.plus-sign').forEach((sign) => sign.remove());
                 changeAllFieldsLabels();
                 showExample();
-            }, '.naming-format-form .nested-remove'),
-            onJQueryEvents(document, 'change', () => showExample(), '.naming-format-form .field-group .field-controls select'),
-            onJQueryEvents(document, 'click', (event) => {
-                if ($('.naming-format-form input[type="hidden"][name="update_records"]').length < 1) {
+            }],
+            ['change', '.naming-format-form .field-group .field-controls select', () => showExample()],
+            ['click', '.edit_naming_format_land_parcel .form-actions input[type="submit"]', (event) => {
+                if (!document.querySelector('.naming-format-form input[type="hidden"][name="update_records"]')) {
                     event.preventDefault();
                     showModal('#namingFormatModal');
                 }
-            }, '.edit_naming_format_land_parcel .form-actions input[type="submit"]'),
-            onJQueryEvents(document, 'click', () => submitWithRecordsUpdate(false), '#namingFormatModal .modal-footer .no-update-plans'),
-            onJQueryEvents(document, 'click', () => submitWithRecordsUpdate(true), '#namingFormatModal .modal-footer .update-plans'),
+            }],
+            ['click', '#namingFormatModal .modal-footer .no-update-plans', () => submitWithRecordsUpdate(false)],
+            ['click', '#namingFormatModal .modal-footer .update-plans', () => submitWithRecordsUpdate(true)],
         ];
+        this.unbinds = bindings.map(([events, selector, handler]) => on(document, events, selector, handler));
     }
 
     disconnect() {

@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { hide } from 'lib/dom';
 import { onPageLoad } from 'lib/page_load';
 
 // Toolbar buttons marked with data-hide-on-list are hidden when the list face
@@ -6,8 +7,8 @@ import { onPageLoad } from 'lib/page_load';
 export default class extends Controller {
     connect() {
         this.cancel = onPageLoad(() => {
-            const $ = window.jQuery;
-            if ($('[data-janus-href="list"]').hasClass('active')) $('[data-hide-on-list]').hide();
+            const list = document.querySelector('[data-janus-href="list"]');
+            if (list && list.classList.contains('active')) hide(document.querySelectorAll('[data-hide-on-list]'));
         });
     }
 

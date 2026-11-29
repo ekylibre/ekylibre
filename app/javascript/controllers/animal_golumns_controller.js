@@ -1,7 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 import { Dropdown } from 'bootstrap';
-import { closeDialog, openDialog } from 'lib/dialog';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { closeDialog, openDialog, setDialogContent } from 'lib/dialog';
+import { data, on } from 'lib/dom';
+import http, { turboStream } from 'lib/http';
 import { onPageLoad } from 'lib/page_load';
 
 // Animals board (golumns): groups (columns) with their places (containers)
@@ -25,22 +26,24 @@ function textElement(tag, className, text) {
 
 export default class extends Controller {
     connect() {
-        const $ = window.jQuery;
         this.selection = new Map();
         this.keeperId = undefined;
         this.unbinds = [
-            onJQueryEvents(document, 'click', (event) => this.openAction(event), 'a[data-toggle=dialog]'),
-            onJQueryEvents(document, 'click', (event) => {
-                $('[data-toggle=item-scope]').removeClass('active');
-                $(event.currentTarget).data('scope', true).addClass('active');
+            on(document, 'click', 'a[data-toggle=dialog]', (event, link) => this.openAction(event, link)),
+            on(document, 'click', '[data-scoped-items]', (event, scope) => {
+                document.querySelectorAll('[data-toggle=item-scope]').forEach((item) => item.classList.remove('active'));
+                scope.classList.add('active');
                 this.load();
                 event.preventDefault();
-            }, '[data-scoped-items]'),
+            }),
             onPageLoad(() => {
                 this.load();
-                $('.golumn-columns').on('scroll.animal-golumns', () => $('.golumn-items-counter').css('right', -$('.golumn-columns').scrollLeft()));
+                const columns = document.querySelector('.golumn-columns');
+                if (!columns) return;
+                this.scrolled = () => document.querySelectorAll('.golumn-items-counter').forEach((counter) => { counter.style.right = `${-columns.scrollLeft}px`; });
+                columns.addEventListener('scroll', this.scrolled);
+                this.unbinds.push(() => columns.removeEventListener('scroll', this.scrolled));
             }),
-            () => $('.golumn-columns').off('.animal-golumns'),
         ];
     }
 
@@ -53,17 +56,13 @@ export default class extends Controller {
     }
 
     load() {
-        const $ = window.jQuery;
         this.selection.clear();
         this.updateCounter();
-        $.ajax('/backend/animals/load_animals', {
-            type: 'GET',
-            dataType: 'JSON',
-            data: { golumn_id: this.element.dataset.golumns, scope: $('[data-scoped-items].active').data('scoped-items') },
-            beforeSend: () => this.element.classList.add('loading'),
-            complete: () => this.element.classList.remove('loading'),
-            success: (data) => this.render(data),
-        });
+        const scope = data(document.querySelector('[data-scoped-items].active'), 'scopedItems');
+        this.element.classList.add('loading');
+        http.get('/backend/animals/load_animals', { params: { golumn_id: this.element.dataset.golumns, scope } })
+            .then(({ data: animals }) => this.render(animals))
+            .finally(() => this.element.classList.remove('loading'));
     }
 
     // Groups with their places, then the animals without group
@@ -168,28 +167,27 @@ export default class extends Controller {
 
     // Selected animals are kept by the server, which lists their interventions
     impactOnSelection() {
-        const $ = window.jQuery;
         const ids = [...this.selection.keys()].join(',');
         this.updateCounter();
         window.clearTimeout(this.impactTimeout);
         this.impactTimeout = window.setTimeout(() => {
-            $.post(this.element.dataset.keepAnimalsPath, { id: ids }, (data) => {
-                if (data.id) this.keeperId = data.id;
+            http.post(this.element.dataset.keepAnimalsPath, new URLSearchParams({ id: ids })).then(({ data: keeper }) => {
+                if (keeper && keeper.id) this.keeperId = keeper.id;
             });
-            $.ajax($('*[data-matching-interventions-path]').first().data('matching-interventions-path'), { data: { id: ids }, dataType: 'script' });
+            const matching = document.querySelector('*[data-matching-interventions-path]');
+            if (matching) turboStream(matching.dataset.matchingInterventionsPath, { params: { id: ids } });
         });
     }
 
     resetSelection() {
-        const $ = window.jQuery;
         this.element.querySelectorAll('.golumn-item.active').forEach((item) => {
             item.classList.remove('active');
             item.setAttribute('draggable', 'false');
         });
         this.selection.clear();
         this.updateCounter();
-        $.post(this.element.dataset.keepAnimalsPath, { id: [] }, (data) => {
-            if (data.id != null) this.keeperId = undefined;
+        http.post(this.element.dataset.keepAnimalsPath, new URLSearchParams()).then(({ data: keeper }) => {
+            if (keeper && keeper.id != null) this.keeperId = undefined;
         });
     }
 
@@ -241,7 +239,7 @@ export default class extends Controller {
                     closeDialog(frame);
                 },
                 invalid(frame, _data, _status, request) {
-                    frame.html(request.responseText);
+                    setDialogContent(frame, request.responseText);
                 },
             },
         });
@@ -249,34 +247,34 @@ export default class extends Controller {
 
     // URL of the action with the selected animals (moving them by default)
     actionUrl(options) {
-        const $ = window.jQuery;
-        let url = options.base_url || $('a[data-target=animal_group_changing]').attr('href');
+        const changing = document.querySelector('a[data-target=animal_group_changing]');
+        let url = options.base_url || (changing ? changing.getAttribute('href') : undefined);
         const parameters = { ...options };
         delete parameters.base_url;
         delete parameters.parameters;
         if (!parameters.reference_name) parameters.reference_name = 'animal';
         if (this.selection.size && this.keeperId) parameters.keeper_id = this.keeperId;
-        if (options.parameters) url += `&${$.param(parameters)}`;
+        if (options.parameters) url += `&${new URLSearchParams(Object.entries(parameters).filter(([, value]) => value !== undefined))}`;
         return url;
     }
 
-    openAction(event) {
-        const $ = window.jQuery;
-        const link = $(event.currentTarget);
-        const dropdown = link.closest('.dropdown-menu').siblings('.dropdown-toggle');
-        if (dropdown.length) Dropdown.getOrCreateInstance(dropdown[0]).toggle();
-        openDialog(this.actionUrl({ base_url: event.currentTarget.getAttribute('href'), parameters: link.data('parameters'), reference_name: link.data('reference-name') }), {
+    openAction(event, link) {
+        event.preventDefault();
+        event.stopPropagation();
+        const menu = link.closest('.dropdown-menu');
+        const toggle = menu ? [...menu.parentElement.children].find((child) => child !== menu && child.matches('.dropdown-toggle')) : null;
+        if (toggle) Dropdown.getOrCreateInstance(toggle).toggle();
+        openDialog(this.actionUrl({ base_url: link.getAttribute('href'), parameters: data(link, 'parameters'), reference_name: data(link, 'referenceName') }), {
             returns: {
                 success: (frame) => {
                     closeDialog(frame);
-                    if (link.data('refresh')) this.load();
+                    if (data(link, 'refresh')) this.load();
                 },
                 invalid(frame, _data, _status, request) {
-                    frame.html(request.responseText);
+                    setDialogContent(frame, request.responseText);
                 },
             },
         });
         this.resetSelection();
-        return false;
     }
 }

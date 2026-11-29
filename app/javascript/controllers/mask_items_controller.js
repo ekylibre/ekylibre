@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { toggle } from 'lib/dom';
+import http from 'lib/http';
 
 // Check boxes masking the lettered items (data-mask-lettered-items) or the
 // draft items (data-mask-draft-items) of a list: the choice is saved to the
@@ -7,27 +8,21 @@ import { onJQueryEvents } from 'lib/jquery_events';
 // backend/accounts.js and backend/general_ledger.js)
 export default class extends Controller {
     connect() {
-        this.unbind = onJQueryEvents(this.element, 'change', () => this.toggle(true));
+        this.changed = () => this.toggle(true);
+        this.element.addEventListener('change', this.changed);
         this.toggle(false);
     }
 
     disconnect() {
-        this.unbind();
+        this.element.removeEventListener('change', this.changed);
     }
 
     toggle(changed) {
-        const $ = window.jQuery;
-        const input = $(this.element);
-        const lettered = input.data('mask-lettered-items');
-        const list = $(lettered || input.data('mask-draft-items'));
-        list.find(lettered ? '.lettered-item' : '.draft-item').toggle(!input.is(':checked'));
-        $.ajax({
-            url: input.data('preference-url'),
-            type: 'PATCH',
-            data: { masked: input.is(':checked') },
-            success() {
-                if (changed) window.location.reload();
-            },
+        const { maskLetteredItems: lettered, maskDraftItems: drafts, preferenceUrl } = this.element.dataset;
+        const masked = this.element.checked;
+        document.querySelectorAll(lettered || drafts).forEach((list) => toggle(list.querySelectorAll(lettered ? '.lettered-item' : '.draft-item'), !masked));
+        http.request({ method: 'patch', url: preferenceUrl, data: new URLSearchParams({ masked }) }).then(() => {
+            if (changed) window.location.reload();
         });
     }
 }

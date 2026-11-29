@@ -6,7 +6,8 @@ import { Controller } from '@hotwired/stimulus';
 export default class extends Controller {
     open(event) {
         event.preventDefault();
-        const exchangeId = window.jQuery(event.target).parents('tr').data('id');
+        const row = event.target.closest('tr');
+        const exchangeId = row ? row.dataset.id : undefined;
         window.ekylibre.Dialog.open(`/backend/financial-year-exchanges/${exchangeId}/notify_accountant_modal`);
     }
 }

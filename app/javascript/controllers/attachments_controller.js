@@ -1,26 +1,27 @@
 import { Controller } from '@hotwired/stimulus';
 import { showModal } from 'lib/ekylibre_modal';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { on, slideDown, slideUp, toggle } from 'lib/dom';
+import http from 'lib/http';
 
 // Attachments of a record: files dropped or chosen are uploaded to the URL of
 // the data-attach input, previewed in the thumbnail modal and destroyed from
 // their link (former backend/attachments.js)
+const all = (root, selector) => (root ? [...root.querySelectorAll(selector)] : []);
+
 export default class extends Controller {
     connect() {
-        const $ = window.jQuery;
-        this.root = $(this.element);
         this.fullWidget = false;
         this.unbinds = [
-            onJQueryEvents(this.element, 'click', (event) => this.destroy(event), '*[data-attachment-destroy]'),
-            onJQueryEvents(this.element, 'click', (event) => this.preview(event), '*[data-attachment-preview] .file-name, *[data-attachment-preview] .file-body'),
-            onJQueryEvents(this.element, 'click', (event) => {
+            on(this.element, 'click', '*[data-attachment-destroy]', (event, link) => this.destroy(event, link)),
+            on(this.element, 'click', '*[data-attachment-preview] .file-name, *[data-attachment-preview] .file-body', (event, element) => this.preview(event, element)),
+            on(this.element, 'click', '*[data-attachments-expand]', (event) => {
                 event.preventDefault();
                 this.fullWidget = !this.fullWidget;
-                $('.attachments').toggleClass('expanded', this.fullWidget);
-            }, '*[data-attachments-expand]'),
-            onJQueryEvents(document, 'dragover', (event) => this.dragOver(event)),
+                document.querySelectorAll('.attachments').forEach((attachments) => attachments.classList.toggle('expanded', this.fullWidget));
+            }),
+            on(document, 'dragover', (event) => this.dragOver(event)),
         ];
-        this.root.find('*[data-attach]').each((_index, input) => this.setupUpload($(input)));
+        all(this.element, '*[data-attach]').forEach((input) => this.setupUpload(input));
         this.refreshPlaceholder();
     }
 
@@ -31,141 +32,134 @@ export default class extends Controller {
     // Files chosen or dropped on the files zone are uploaded one by one to the
     // URL of the input, with a common progress bar
     setupUpload(input) {
-        const $ = window.jQuery;
         this.uploads = { loaded: {}, total: {}, pending: 0 };
-        input.on('change.attachments', () => {
-            [...input[0].files].forEach((file) => this.upload(input, file));
-            input.val('');
-        });
-        const zone = this.root.find('.attachment-files');
-        zone.on('dragover.attachments', (event) => event.preventDefault());
-        zone.on('drop.attachments', (event) => {
-            const files = event.originalEvent.dataTransfer && event.originalEvent.dataTransfer.files;
-            if (!files || !files.length) return;
-            event.preventDefault();
-            [...files].forEach((file) => this.upload(input, file));
-        });
-        this.unbinds.push(() => {
-            input.off('.attachments');
-            zone.off('.attachments');
-            $(document).off('.attachments');
+        this.unbinds.push(on(input, 'change', () => {
+            [...input.files].forEach((file) => this.upload(input, file));
+            input.value = '';
+        }));
+        all(this.element, '.attachment-files').forEach((zone) => {
+            this.unbinds.push(on(zone, 'dragover', (event) => event.preventDefault()));
+            this.unbinds.push(on(zone, 'drop', (event) => {
+                const files = event.dataTransfer && event.dataTransfer.files;
+                if (!files || !files.length) return;
+                event.preventDefault();
+                [...files].forEach((file) => this.upload(input, file));
+            }));
         });
     }
 
+    setProgress(width) {
+        all(this.element, '.file-progress-bar .file-progress').forEach((progress) => { progress.style.width = width; });
+    }
+
     upload(input, file) {
-        const $ = window.jQuery;
-        const item = $('<div class="file"><div class="file-body"><div class="file-actions"><a href="" data-attachment-destroy="true" disabled><i></i></a></div><div class="file-name"></div></div></div>');
-        item.find('.file-name').text(file.name);
-        item.appendTo(this.root.find('.attachment-files')).addClass('loading');
+        const item = document.createElement('div');
+        item.className = 'file loading';
+        item.innerHTML = '<div class="file-body"><div class="file-actions"><a href="" data-attachment-destroy="true" disabled><i></i></a></div><div class="file-name"></div></div>';
+        item.querySelector('.file-name').textContent = file.name;
+        const zone = this.element.querySelector('.attachment-files');
+        if (zone) zone.append(item);
         this.refreshPlaceholder();
         const data = new FormData();
-        data.append(input.attr('name'), file);
+        data.append(input.getAttribute('name'), file);
         data.append('attachments[document_attributes][name]', file.name);
         data.append('attachments[document_attributes][key]', `${new Date().getTime()}-${file.name}`);
         data.append('attachments[document_attributes][uploaded]', true);
         const id = `${Date.now()}-${Math.random()}`;
         this.uploads.pending += 1;
         this.uploads.total[id] = file.size;
-        this.root.find('.file-progress-bar .file-progress').css({ width: '0%' });
-        this.root.find('.file-progress-bar').slideDown();
+        this.setProgress('0%');
+        slideDown(this.element.querySelectorAll('.file-progress-bar'));
         const request = new XMLHttpRequest();
-        request.open('POST', input.data('attach'));
+        request.open('POST', input.dataset.attach);
         request.setRequestHeader('Accept', 'application/json');
-        request.setRequestHeader('X-CSRF-Token', $('meta[name="csrf-token"]').attr('content'));
+        const token = document.querySelector('meta[name="csrf-token"]');
+        if (token) request.setRequestHeader('X-CSRF-Token', token.content);
         request.upload.addEventListener('progress', (event) => {
             this.uploads.loaded[id] = event.loaded;
             const loaded = Object.values(this.uploads.loaded).reduce((sum, value) => sum + value, 0);
             const total = Object.values(this.uploads.total).reduce((sum, value) => sum + value, 0);
-            this.root.find('.file-progress-bar .file-progress').css({ width: `${parseInt((loaded / total) * 100, 10)}%` });
+            this.setProgress(`${parseInt((loaded / total) * 100, 10)}%`);
         });
         request.addEventListener('loadend', () => {
             if (request.status >= 200 && request.status < 300) {
                 this.uploaded(item, JSON.parse(request.responseText));
             } else {
-                item.removeClass('loading').addClass('failed');
-                item.find('*[data-attachment-destroy]').attr('title', request.statusText);
+                item.classList.remove('loading');
+                item.classList.add('failed');
+                all(item, '*[data-attachment-destroy]').forEach((link) => link.setAttribute('title', request.statusText));
             }
             this.uploads.pending -= 1;
             if (this.uploads.pending === 0) {
                 this.uploads = { loaded: {}, total: {}, pending: 0 };
-                this.root.find('.file-progress-bar').slideUp();
+                slideUp(this.element.querySelectorAll('.file-progress-bar'));
             }
         });
         request.send(data);
     }
 
     uploaded(item, result) {
-        item.attr('data-attachment-preview', result.path);
-        item.find('.file-name').text(result.name);
-        item.removeClass('loading').removeClass('failed');
-        item.find('.file-body').css('background-image', `url('${result.document.thumbnail_path}')`);
-        const indicator = item.find('*[data-attachment-destroy]');
-        indicator.attr('href', result.path);
-        indicator.removeAttr('disabled');
+        item.setAttribute('data-attachment-preview', result.path);
+        item.querySelector('.file-name').textContent = result.name;
+        item.classList.remove('loading', 'failed');
+        item.querySelector('.file-body').style.backgroundImage = `url('${result.document.thumbnail_path}')`;
+        all(item, '*[data-attachment-destroy]').forEach((indicator) => {
+            indicator.setAttribute('href', result.path);
+            indicator.removeAttribute('disabled');
+        });
     }
 
-    destroy(event) {
-        const $ = window.jQuery;
+    destroy(event, link) {
         event.preventDefault();
-        const file = $(event.currentTarget).closest('.file');
-        const url = $(event.currentTarget).attr('href');
+        const file = link.closest('.file');
+        const url = link.getAttribute('href');
         if (!url) {
             file.remove();
             this.refreshPlaceholder();
-            return false;
+            return;
         }
-        $.ajax({
-            url,
-            method: 'post',
-            data: { _method: 'delete' },
-            success: () => {
-                file.remove();
-                this.refreshPlaceholder();
-            },
-            error: () => {
-                file.addClass('failed');
-                console.log('Unable to delete file');
-            },
+        http.post(url, new URLSearchParams({ _method: 'delete' })).then(() => {
+            file.remove();
+            this.refreshPlaceholder();
+        }).catch(() => {
+            file.classList.add('failed');
+            console.log('Unable to delete file');
         });
-        return false;
     }
 
-    preview(event) {
-        const $ = window.jQuery;
+    preview(event, element) {
         event.preventDefault();
-        $.ajax({
-            url: $(event.currentTarget).closest('*[data-attachment-preview]').data('attachment-preview'),
-            method: 'GET',
-            success(data) {
-                const modal = $('*[data-attachment-thumblink-target]');
-                modal.find('.modal-title').html(data.name);
-                modal.find('.modal-body').html($('<iframe>').attr('src', data.document.file_path));
-                showModal(modal);
-            },
-            error() {
-                console.log('Unable to load file');
-            },
-        });
-        return false;
+        const url = element.closest('*[data-attachment-preview]').dataset.attachmentPreview;
+        http.get(url).then(({ data }) => {
+            const modal = document.querySelector('*[data-attachment-thumblink-target]');
+            if (!modal) return;
+            modal.querySelectorAll('.modal-title').forEach((title) => { title.innerHTML = data.name; });
+            modal.querySelectorAll('.modal-body').forEach((body) => {
+                const frame = document.createElement('iframe');
+                frame.src = data.document.file_path;
+                body.replaceChildren(frame);
+            });
+            showModal(modal);
+        }).catch(() => console.log('Unable to load file'));
     }
 
     dragOver(event) {
-        const dropZone = window.jQuery('.attachment-files');
+        const zones = document.querySelectorAll('.attachment-files');
         if (this.dropZoneTimeout) {
             clearTimeout(this.dropZoneTimeout);
         } else {
-            dropZone.addClass('in');
+            zones.forEach((zone) => zone.classList.add('in'));
         }
-        dropZone.toggleClass('hover', dropZone[0] != null && dropZone[0].contains(event.target));
+        zones.forEach((zone) => zone.classList.toggle('hover', zone.contains(event.target)));
         this.dropZoneTimeout = setTimeout(() => {
             this.dropZoneTimeout = null;
-            dropZone.removeClass('in hover');
+            zones.forEach((zone) => zone.classList.remove('in', 'hover'));
         }, 100);
     }
 
     refreshPlaceholder() {
-        const any = this.root.find('.attachment-files .file').length > 0;
-        this.root.find('.attachment-files-placeholder').toggle(!any);
-        this.root.find('*[data-attachments-expand]').toggle(any);
+        const any = all(this.element, '.attachment-files .file').length > 0;
+        toggle(all(this.element, '.attachment-files-placeholder'), !any);
+        toggle(all(this.element, '*[data-attachments-expand]'), any);
     }
 }

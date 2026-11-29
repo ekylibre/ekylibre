@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
-import { onDocumentEvents } from 'lib/document_events';
+import { on, query, setHTML } from 'lib/dom';
+import { eventDetail } from 'lib/ujs';
 
 // Global controller (on the layout body): remote links and forms update the
 // page with their response (data-update, data-update-at, data-update-mode,
@@ -7,33 +8,36 @@ import { onDocumentEvents } from 'lib/document_events';
 // fields (data-with), and selects redirect on change (data-redirect,
 // data-use-redirect on options) (former ui.js)
 const POSITIONS = {
-    top: 'prepend',
-    bottom: 'append',
-    before: 'before',
-    after: 'after',
-    replace: 'replaceWith',
+    top: 'afterbegin',
+    bottom: 'beforeend',
+    before: 'beforebegin',
+    after: 'afterend',
 };
 
 export default class extends Controller {
     connect() {
-        this.unbind = onDocumentEvents([
-            ['ajax:success', '*[data-update]', (event, data) => this.update(event.currentTarget, data)],
-            ['ajax:success', '*[data-redirect]', (_event, data) => window.location.replace(data)],
-            ['ajax:error', '*[data-update], *[data-redirect]', (_event, _request, status, error) => {
+        const bindings = [
+            ['ajax:success', '*[data-update]', (event, element) => this.update(element, eventDetail(event)[0])],
+            ['ajax:success', '*[data-redirect]', (event) => window.location.replace(eventDetail(event)[0])],
+            ['ajax:error', '*[data-update], *[data-redirect]', (event) => {
+                const [, status, error] = eventDetail(event);
                 // eslint-disable-next-line no-alert
                 alert(`AJAX ${status}: ${error}`);
             }],
-            ['ajax:before confirm', '*[data-with]', (event) => this.addParams(event.currentTarget)],
-            ['change keyup', 'select[data-redirect]', (event) => {
-                const select = window.jQuery(event.currentTarget);
-                const params = { [select.attr('name') || select.attr('id') || 'undefined']: select.val() };
-                window.location.replace(window.jQuery.buildURL(select.data('redirect'), params));
+            ['ajax:before confirm', '*[data-with]', (_event, element) => this.addParams(element)],
+            ['change keyup', 'select[data-redirect]', (_event, select) => {
+                const url = new URL(select.dataset.redirect, window.location.href);
+                url.searchParams.set(select.getAttribute('name') || select.id || 'undefined', select.value);
+                window.location.replace(url.toString());
             }],
-            ['change keyup', 'select[data-use-redirect]', (event) => {
-                const url = window.jQuery(event.currentTarget).find(':selected').data('redirect');
+            ['change keyup', 'select[data-use-redirect]', (_event, select) => {
+                const option = select.selectedOptions[0];
+                const url = option ? option.dataset.redirect : undefined;
                 if (url != null) window.location.replace(url);
             }],
-        ]);
+        ];
+        const unbinds = bindings.map(([events, selector, handler]) => on(document, events, selector, handler));
+        this.unbind = () => unbinds.forEach((unbind) => unbind());
     }
 
     disconnect() {
@@ -41,31 +45,38 @@ export default class extends Controller {
     }
 
     update(element, data) {
-        const $ = window.jQuery;
-        const link = $(element);
-        let target;
-        if (link.data('update-mode') === 'closest') {
-            target = link.closest(link.data('update')).first();
-        } else if (link.data('closest')) {
-            target = link.closest(link.data('closest')).find(link.data('update'));
+        let targets;
+        if (element.dataset.updateMode === 'closest') {
+            const closest = element.closest(element.dataset.update);
+            targets = closest ? [closest] : [];
+        } else if (element.dataset.closest) {
+            const closest = element.closest(element.dataset.closest);
+            targets = closest ? query(element.dataset.update, closest) : [];
         } else {
-            target = $(link.data('update'));
+            targets = [...query(element.dataset.update)];
         }
-        target[POSITIONS[$.trim(link.data('update-at')).toLowerCase()] || 'html'](data);
+        const position = (element.dataset.updateAt || '').trim().toLowerCase();
+        targets.forEach((target) => {
+            if (position === 'replace') {
+                target.outerHTML = data;
+            } else if (POSITIONS[position]) {
+                target.insertAdjacentHTML(POSITIONS[position], data);
+            } else {
+                setHTML(target, data);
+            }
+        });
     }
 
     // Values (or contents) of the data-with elements are added to the params
     // of the link, named by their data-parameter-name, name or id
     addParams(element) {
-        const $ = window.jQuery;
-        const link = $(element);
-        const params = $.unparam(link.data('params'));
-        const fields = link.data('closest') ? link.closest(link.data('closest')).find(link.data('with')) : $(link.data('with'));
-        fields.each((_index, field) => {
-            const name = $(field).data('parameter-name') || $(field).attr('name') || $(field).attr('id');
-            if (name != null) params[name] = $(field).val() || $(field).html();
+        const params = new URLSearchParams(element.dataset.params || '');
+        const container = element.dataset.closest ? element.closest(element.dataset.closest) : document;
+        const fields = container ? query(element.dataset.with, container) : [];
+        fields.forEach((field) => {
+            const name = field.dataset.parameterName || field.getAttribute('name') || field.id;
+            if (name != null) params.set(name, field.value || field.innerHTML);
         });
-        link.data('params', $.param(params));
-        return true;
+        element.dataset.params = params.toString();
     }
 }

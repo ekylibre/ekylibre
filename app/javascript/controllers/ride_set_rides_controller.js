@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { on } from 'lib/dom';
+import { visualizationFor } from 'lib/visualization';
 
 // Rides of a ride set: the intervention buttons get the selected rides,
 // affected rides cannot be selected, and the rides get the color of their map
@@ -11,8 +12,8 @@ export default class extends Controller {
         this.urls = [this.requestButton.href, this.recordButton.href];
         this.disableAffectedRides();
         this.unbinds = [
-            onJQueryEvents(this.element, 'change', () => setTimeout(() => this.updateButtons(), 300), '#rides-list input[data-list-selector]'),
-            onJQueryEvents(document, 'list:page:change', () => {
+            on(this.element, 'change', '#rides-list input[data-list-selector]', () => setTimeout(() => this.updateButtons(), 300)),
+            on(document, 'list:page:change', () => {
                 this.disableAffectedRides();
                 this.rideNames().forEach((name) => {
                     const legend = document.querySelector(`#legend-${name.toLowerCase()}`);
@@ -64,9 +65,10 @@ export default class extends Controller {
     }
 
     colorizeFromMap() {
-        const visualization = window.jQuery('[data-visualization]');
-        if (!visualization.length) return;
-        const { map } = visualization.visualization('instance');
+        const element = document.querySelector('[data-visualization]');
+        const visualization = element ? visualizationFor(element) : null;
+        if (!visualization) return;
+        const { map } = visualization;
         map.on('async-layers-loaded', () => {
             const names = this.rideNames();
             Object.values(map._targets)
@@ -82,13 +84,8 @@ export default class extends Controller {
         window.ekylibre.Dialog.open(this.requestButton.href, {
             title: this.requestButton.dataset.modalTitle,
             success: (response) => {
-                // The server redirects (see XhrRedirection): follow it without evaluating the response
-                const location = response.headers['x-xhr-redirect'];
-                if (location) {
-                    window.Turbo.visit(location, { action: 'replace' });
-                } else {
-                    window.location.reload();
-                }
+                // The server redirects (see XhrRedirection), followed by lib/http
+                if (!response.headers['x-xhr-redirect']) window.location.reload();
             },
         });
     }

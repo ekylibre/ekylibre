@@ -1,5 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 import { onPageLoad } from 'lib/page_load';
+import { selectorFor } from 'lib/selector';
+import http from 'lib/http';
+import { mapEditorFor } from 'lib/map_editor';
 
 // Activity production form: the support shape follows the cultivable zone,
 // the usage follows the production nature, the period follows the campaign,
@@ -18,12 +21,11 @@ export default class extends Controller {
         const unlessInitializing = (handler) => (event) => {
             if (!event.detail.wasInitializing) handler(event);
         };
-        const $ = window.jQuery;
         const zone = this.element.querySelector('#activity_production_cultivable_zone_id');
         const nature = this.element.querySelector('#activity_production_reference_name');
         const campaign = this.element.querySelector('#activity_production_campaign_id');
-        on(zone, 'unroll:selector:change', unlessInitializing(() => this.editOnMap($(zone).selector('value'))));
-        on(nature, 'unroll:selector:change', unlessInitializing(() => this.setUsage($(nature).next().val())));
+        on(zone, 'unroll:selector:change', unlessInitializing(() => this.editOnMap(selectorFor(zone).value())));
+        on(nature, 'unroll:selector:change', unlessInitializing(() => this.setUsage(nature.nextElementSibling.value)));
         on(campaign, 'unroll:selector:change', unlessInitializing(() => this.updatePeriod(parseInt(campaign.value, 10))));
 
         this.preview = this.element.querySelector('[data-support-name-preview]');
@@ -67,8 +69,8 @@ export default class extends Controller {
     }
 
     editOnMap(zoneId) {
-        const map = window.jQuery(this.element.querySelector('#activity_production_support_shape'));
-        new window.ekylibre.CultivableZoneService().get(zoneId).then((zone) => map.mapeditor('edit', zone.shape, true));
+        const editor = mapEditorFor(this.element.querySelector('#activity_production_support_shape'));
+        new window.ekylibre.CultivableZoneService().get(zoneId).then((zone) => editor && editor.edit(zone.shape, true));
     }
 
     showLoader() {
@@ -91,16 +93,11 @@ export default class extends Controller {
     }
 
     updatePreview() {
-        window.jQuery.ajax({
-            url: NAMING_FORMAT_URL,
-            data: this.params(),
-            success: (data) => {
-                this.preview.classList.remove('spinner', 'active');
-                this.preview.textContent = data.name;
-                this.setFreeFieldVisibility(data.has_free_field);
-            },
-            error: () => window._.delay(() => this.preview.classList.add('loading-error'), 1000),
-        });
+        http.get(NAMING_FORMAT_URL, { params: this.params() }).then(({ data }) => {
+            this.preview.classList.remove('spinner', 'active');
+            this.preview.textContent = data.name;
+            this.setFreeFieldVisibility(data.has_free_field);
+        }).catch(() => window._.delay(() => this.preview.classList.add('loading-error'), 1000));
     }
 
     setFreeFieldVisibility(visible) {

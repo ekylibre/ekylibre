@@ -5,15 +5,20 @@ import { Controller } from '@hotwired/stimulus';
 // stored in a hidden field as "ability(param1, param2)" (former
 // backend/product_natures.js)
 const refreshValue = (ability) => {
-    const $ = window.jQuery;
-    const element = $(ability);
-    const parameters = element.find('*[data-ability-parameter]');
-    let value = element.data('ability');
+    const parameters = ability.querySelectorAll('*[data-ability-parameter]');
+    let value = ability.dataset.ability;
     if (parameters.length > 0) {
-        const values = parameters.toArray().map((parameter, index) => element.find(`*[data-ability-parameter='${index}']`).val());
+        const values = [...parameters].map((_parameter, index) => (ability.querySelector(`*[data-ability-parameter='${index}']`) || {}).value);
         value += `(${values.join(', ')})`;
     }
-    element.find('.ability-value').val(value);
+    ability.querySelectorAll('.ability-value').forEach((input) => { input.value = value; });
+};
+
+const create = (tag, attributes = {}, content) => {
+    const element = document.createElement(tag);
+    Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
+    if (content != null) element.innerHTML = content;
+    return element;
 };
 
 export default class extends Controller {
@@ -28,21 +33,21 @@ export default class extends Controller {
         if (!link) return;
         event.preventDefault();
         event.stopPropagation();
-        const $ = window.jQuery;
-        const root = $(this.element);
-        const option = root.find(link.getAttribute('href')).find('option:selected');
-        const ability = $('<div>', { class: 'ability' });
-        ability.attr('data-ability', option.val());
-        ability.append($('<label>').html(option.html()));
-        ability.append($('<input>').attr('type', 'hidden').attr('class', 'ability-value').attr('name', $(link).data('add-ability')));
-        if (option.data('ability-parameters') != null) {
-            option.data('ability-parameters').split(/\s*,\s*/g).forEach((parameter, index) => {
+        const select = this.element.querySelector(link.getAttribute('href'));
+        const option = select ? select.selectedOptions[0] : null;
+        if (!option) return;
+        const ability = create('div', { class: 'ability', 'data-ability': option.value });
+        ability.append(create('label', {}, option.innerHTML));
+        ability.append(create('input', { type: 'hidden', class: 'ability-value', name: link.dataset.addAbility }));
+        if (option.dataset.abilityParameters != null) {
+            option.dataset.abilityParameters.split(/\s*,\s*/g).forEach((parameter, index) => {
                 ability.append(' ');
-                ability.append($('<select>').attr('data-ability-parameter', index).html(root.find(`*[data-ability-parameter-list='${parameter}']`).html()));
+                const list = this.element.querySelector(`*[data-ability-parameter-list='${parameter}']`);
+                ability.append(create('select', { 'data-ability-parameter': index }, list ? list.innerHTML : ''));
             });
         }
-        ability.append($('<a>').attr('href', '#').attr('data-remove-closest', '.ability').html($('<i>')));
-        root.find('.abilities').append(ability);
+        ability.append(create('a', { href: '#', 'data-remove-closest': '.ability' }, '<i></i>'));
+        this.element.querySelectorAll('.abilities').forEach((abilities) => abilities.append(ability));
         refreshValue(ability);
     }
 }

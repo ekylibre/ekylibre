@@ -1,23 +1,26 @@
 import { Controller } from '@hotwired/stimulus';
+import { elements } from 'lib/dom';
 
 // Access rights of a role or user form (data-access): toggling a right also
 // grants the rights it needs (data-need-accesses) and revokes the rights
 // needing it (former accesses.js)
-export function checkAccesses(elements) {
-    const $ = window.jQuery;
-    $(elements).each(function () {
-        const element = $(this);
-        if (element.hasClass('active')) {
-            element.find('input').prop('checked', true);
-            if (element.data('need-accesses')) {
-                element.data('need-accesses').split(' ').forEach((access) => {
-                    checkAccesses($(`*[data-access=${access}]`).addClass('active'));
+export function checkAccesses(targets) {
+    elements(targets).forEach((element) => {
+        if (element.classList.contains('active')) {
+            element.querySelectorAll('input').forEach((input) => { input.checked = true; });
+            if (element.dataset.needAccesses) {
+                element.dataset.needAccesses.split(' ').forEach((access) => {
+                    const needed = [...document.querySelectorAll(`*[data-access=${access}]`)];
+                    needed.forEach((item) => item.classList.add('active'));
+                    checkAccesses(needed);
                 });
             }
         } else {
-            element.find('input').prop('checked', false);
-            if (element.data('access')) {
-                checkAccesses($(`*[data-need-accesses~=${element.data('access')}]`).removeClass('active'));
+            element.querySelectorAll('input').forEach((input) => { input.checked = false; });
+            if (element.dataset.access) {
+                const needing = [...document.querySelectorAll(`*[data-need-accesses~=${element.dataset.access}]`)];
+                needing.forEach((item) => item.classList.remove('active'));
+                checkAccesses(needing);
             }
         }
     });

@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { data, on } from 'lib/dom';
+import { selectorDetail, selectorFor } from 'lib/selector';
 
 // Wrapper of a link (and optionally a selector input) acting on the rows
 // checked in the list of the page: the link URL gets the IDs of the checked
@@ -11,23 +12,20 @@ export default class extends Controller {
     static values = { model: String };
 
     connect() {
-        const $ = window.jQuery;
-        this.button = $(this.element).children('a');
-        this.selector = $(this.element).find('input[data-selector]');
+        this.buttons = [...this.element.children].filter((child) => child.matches('a'));
+        this.selectors = [...this.element.querySelectorAll('input[data-selector]')];
         this.unbinds = [
-            onJQueryEvents(document, 'change', () => {
+            on(document, 'change', 'input[data-list-selector]', () => {
                 const selected = this.selectedItems();
-                this.setUrlParam(selected.map(function () { return $(this).data('list-selector'); }).toArray(), `${this.modelValue}_ids`);
+                this.setUrlParam(selected.map((input) => data(input, 'listSelector')), `${this.modelValue}_ids`);
                 this.updateStates(selected);
-            }, 'input[data-list-selector]'),
-        ];
-        this.selector.each((index, input) => {
-            this.unbinds.push(onJQueryEvents(input, 'selector:change', (event, selectedElement, wasInitializing) => {
-                if (wasInitializing) return;
-                this.setUrlParam([$(this.selector[0]).selector('value')], this.selector.attr('id'));
+            }),
+            ...this.selectors.map((input) => on(input, 'selector:change', (event) => {
+                if (selectorDetail(event).wasInitializing) return;
+                this.setUrlParam([selectorFor(this.selectors[0]).value()], this.selectors[0].id);
                 this.updateStates(this.selectedItems());
-            }));
-        });
+            })),
+        ];
     }
 
     disconnect() {
@@ -35,20 +33,18 @@ export default class extends Controller {
     }
 
     selectedItems() {
-        const $ = window.jQuery;
-        return $('input[data-list-selector]:checked').filter(function () {
-            return /\d/.test($(this).data('list-selector'));
-        });
+        return [...document.querySelectorAll('input[data-list-selector]:checked')].filter((input) => /\d/.test(input.dataset.listSelector));
     }
 
     setUrlParam(values, param) {
         if (values.length === 0) return;
         const regExp = new RegExp(`${param}=(\\d|,)+`);
-        this.button.prop('href', this.button.attr('href').replace(regExp, `${param}=${values.join(',')}`));
+        this.buttons.forEach((button) => { button.href = button.getAttribute('href').replace(regExp, `${param}=${values.join(',')}`); });
     }
 
     updateStates(selected) {
-        this.button.toggleClass('disabled', !(selected.length > 0 && this.selector.val() != ''));
-        this.selector.prop('disabled', !(selected.length > 0));
+        const value = this.selectors[0] ? this.selectors[0].value : undefined;
+        this.buttons.forEach((button) => button.classList.toggle('disabled', !(selected.length > 0 && value != '')));
+        this.selectors.forEach((input) => { input.disabled = !(selected.length > 0); });
     }
 }

@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { toggle } from 'lib/dom';
 
 // Nested associations with a minimum (data-association-insertion-minimum: no
 // remove links at the minimum) and/or a maximum
@@ -7,25 +7,24 @@ import { onJQueryEvents } from 'lib/jquery_events';
 // of items (former cocoon_ext.js)
 export default class extends Controller {
     connect() {
-        // cocoon triggers its events with jQuery
-        this.unbind = onJQueryEvents(this.element, 'cocoon:after-remove cocoon:after-insert', () => this.update());
+        this.update = this.update.bind(this);
+        ['cocoon:after-remove', 'cocoon:after-insert'].forEach((name) => this.element.addEventListener(name, this.update));
         this.update();
     }
 
     disconnect() {
-        this.unbind();
+        ['cocoon:after-remove', 'cocoon:after-insert'].forEach((name) => this.element.removeEventListener(name, this.update));
     }
 
     update() {
-        const $ = window.jQuery;
-        const item = $(this.element);
-        const minimum = item.data('association-insertion-minimum');
-        const maximum = item.data('association-insertion-maximum');
+        const { associationInsertionMinimum: minimum, associationInsertionMaximum: maximum } = this.element.dataset;
         if (minimum !== undefined) {
-            item.find('> .nested-fields .nested-remove').toggle(item.find('.nested-fields').length > minimum);
+            const count = this.element.querySelectorAll('.nested-fields').length;
+            toggle(this.element.querySelectorAll(':scope > .nested-fields .nested-remove'), count > parseInt(minimum, 10));
         }
         if (maximum !== undefined) {
-            item.find('> .links').toggle(item.children('.nested-fields').length < maximum);
+            const count = this.element.querySelectorAll(':scope > .nested-fields').length;
+            toggle(this.element.querySelectorAll(':scope > .links'), count < parseInt(maximum, 10));
         }
     }
 }

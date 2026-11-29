@@ -1,11 +1,12 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { numericalValue } from 'lib/calcul';
+import { on, query } from 'lib/dom';
 
 // Element marked valid when the numerical value of its descendant given by
 // data-check-positive is positive, invalid when negative (former calcul.js)
 export default class extends Controller {
     connect() {
-        this.unbind = onJQueryEvents(this.element, 'keyup change', () => this.update());
+        this.unbind = on(this.element, 'keyup change', () => this.update());
         this.update();
     }
 
@@ -14,9 +15,8 @@ export default class extends Controller {
     }
 
     update() {
-        const element = window.jQuery(this.element);
-        const value = element.find(element.data('check-positive')).numericalValue();
-        element.toggleClass('invalid', value < 0);
-        element.toggleClass('valid', value > 0);
+        const value = numericalValue(query(this.element.dataset.checkPositive, this.element)[0]);
+        this.element.classList.toggle('invalid', value < 0);
+        this.element.classList.toggle('valid', value > 0);
     }
 }

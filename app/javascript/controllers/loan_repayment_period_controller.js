@@ -21,15 +21,13 @@ export default class extends Controller {
 
     apply(input) {
         if (!input) return;
-        const $ = window.jQuery;
-        const form = $(input).closest('form');
-        form.find('.input-group-text.period').html($(input).closest('label').text());
+        const form = input.closest('form');
+        const label = input.closest('label');
+        form.querySelectorAll('.input-group-text.period').forEach((period) => { period.innerHTML = label ? label.textContent : ''; });
         const period = this.lastPeriod;
         if (period != null && period !== input.value && FACTORS[period] && FACTORS[input.value]) {
-            form.find("input[name='loan[repayment_duration]'], input[name='loan[shift_duration]']").each(function () {
-                const duration = $(this);
-                const value = duration.val() * FACTORS[period] / FACTORS[input.value];
-                duration.val(value.toFixed(0));
+            form.querySelectorAll("input[name='loan[repayment_duration]'], input[name='loan[shift_duration]']").forEach((duration) => {
+                duration.value = (duration.value * FACTORS[period] / FACTORS[input.value]).toFixed(0);
             });
         }
         this.lastPeriod = input.value;

@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { on } from 'lib/dom';
 
 // "Delete selected ride sets" link (Samsys synchronization): enabled when ride
 // sets are checked in #ride_sets-list, with their IDs in its URL (former
@@ -7,9 +7,9 @@ import { onJQueryEvents } from 'lib/jquery_events';
 export default class extends Controller {
     connect() {
         this.url = this.element.href;
-        this.unbind = onJQueryEvents(document, 'change', () => {
+        this.unbind = on(document, 'change', '#ride_sets-list input[data-list-selector]', () => {
             window.setTimeout(() => this.update(), 300);
-        }, '#ride_sets-list input[data-list-selector]');
+        });
     }
 
     disconnect() {

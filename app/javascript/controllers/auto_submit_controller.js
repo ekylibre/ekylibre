@@ -1,12 +1,12 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { on } from 'lib/dom';
 
 // Field submitting its form when changed (general ledger selector, former
-// backend/general_ledger.js); the form is submitted with jQuery so that its
-// submit handlers run
+// backend/general_ledger.js); the form is submitted with its submit event so
+// that its handlers (lib/ujs) run
 export default class extends Controller {
     connect() {
-        this.unbind = onJQueryEvents(this.element, 'change', () => window.jQuery(this.element).closest('form').submit());
+        this.unbind = on(this.element, 'change', () => this.element.closest('form')?.requestSubmit());
     }
 
     disconnect() {

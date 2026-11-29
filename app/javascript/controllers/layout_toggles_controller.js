@@ -1,49 +1,50 @@
 import { Controller } from '@hotwired/stimulus';
-import { onDocumentEvents } from 'lib/document_events';
+import { dispatch, on, slideDown, slideUp } from 'lib/dom';
+import http from 'lib/http';
 
 // Global controller (on the layout body): side menu (small screens), help
 // panel, kujaku filters and snippets are shown or collapsed; the state of the
 // last three is saved with a request to the link (former ui.js)
-function save(link, data) {
-    window.jQuery.ajax(link.attr('href'), { data, type: 'POST' });
+function save(link, collapsed) {
+    http.post(link.getAttribute('href'), new URLSearchParams({ collapsed }));
 }
 
 export default class extends Controller {
     connect() {
-        const $ = window.jQuery;
-        this.unbind = onDocumentEvents([
-            ["click", "a[data-toggle='side']", (event) => {
-                const shown = !$('#wrap').hasClass('mini-screen-show-side');
-                $(event.currentTarget).toggleClass('active', shown);
-                $('#wrap').toggleClass('mini-screen-show-side', shown);
-                return false;
+        const wrap = () => document.getElementById('wrap');
+        const handlers = [
+            ["a[data-toggle='side']", (link) => {
+                const shown = !wrap().classList.contains('mini-screen-show-side');
+                link.classList.toggle('active', shown);
+                wrap().classList.toggle('mini-screen-show-side', shown);
             }],
-            ["click", "a[data-toggle='help']", (event) => {
-                const shown = !$('#wrap').hasClass('show-help');
-                $('a[data-toggle="help"]').toggleClass('active', shown);
-                $('#wrap').toggleClass('show-help', shown);
-                $(window).trigger('resize');
-                save($(event.currentTarget), { collapsed: shown ? 0 : 1 });
-                return false;
+            ["a[data-toggle='help']", (link) => {
+                const shown = !wrap().classList.contains('show-help');
+                document.querySelectorAll('a[data-toggle="help"]').forEach((help) => help.classList.toggle('active', shown));
+                wrap().classList.toggle('show-help', shown);
+                dispatch(window, 'resize');
+                save(link, shown ? 0 : 1);
             }],
-            ["click", "a[data-toggle='kujaku']", (event) => {
-                const link = $(event.currentTarget);
-                const wrap = link.closest('.kujaku');
-                const collapsed = !wrap.hasClass('collapsed');
-                wrap.toggleClass('collapsed', collapsed);
-                save(link, { collapsed: collapsed ? 1 : 0 });
-                return false;
+            ["a[data-toggle='kujaku']", (link) => {
+                const kujaku = link.closest('.kujaku');
+                const collapsed = !kujaku.classList.contains('collapsed');
+                kujaku.classList.toggle('collapsed', collapsed);
+                save(link, collapsed ? 1 : 0);
             }],
-            ['click', 'a[data-toggle-snippet]', (event) => {
-                const link = $(event.currentTarget);
+            ['a[data-toggle-snippet]', (link) => {
                 const snippet = link.closest('.snippet');
-                const collapsed = !snippet.hasClass('collapsed');
-                snippet.toggleClass('collapsed', collapsed);
-                snippet.find('.snippet-content')[collapsed ? 'slideUp' : 'slideDown']();
-                save(link, { collapsed: collapsed ? 1 : 0 });
-                return false;
+                const collapsed = !snippet.classList.contains('collapsed');
+                snippet.classList.toggle('collapsed', collapsed);
+                (collapsed ? slideUp : slideDown)(snippet.querySelectorAll('.snippet-content'));
+                save(link, collapsed ? 1 : 0);
             }],
-        ]);
+        ];
+        const unbinds = handlers.map(([selector, handler]) => on(document, 'click', selector, (event, link) => {
+            event.preventDefault();
+            event.stopPropagation();
+            handler(link);
+        }));
+        this.unbind = () => unbinds.forEach((unbind) => unbind());
     }
 
     disconnect() {

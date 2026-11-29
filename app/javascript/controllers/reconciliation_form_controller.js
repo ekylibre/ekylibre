@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
 import { disableSelectorInput, markNonCompliant, openReconciliationModal, refreshState } from 'lib/reconciliation';
+import { nestedItem } from 'lib/nested_fields';
+import { detailOf, on } from 'lib/dom';
 
 // Reception or purchase invoice form reconciled with purchase orders or
 // receptions: badges, non compliant items, reconciliation modal, opened on
@@ -10,29 +11,31 @@ export default class extends Controller {
     static values = { openWith: String };
 
     connect() {
-        const $ = window.jQuery;
         this.unbinds = [
-            onJQueryEvents(this.element, 'change', (event) => {
-                $(event.currentTarget).closest('.reception-form').toggleClass('reception-form--late', $(event.currentTarget).is(':checked'));
+            on(this.element, 'change', '#reception_late_delivery', (_event, input) => {
+                const form = input.closest('.reception-form');
+                if (form) form.classList.toggle('reception-form--late', input.checked);
                 refreshState();
-            }, '#reception_late_delivery'),
-            onJQueryEvents(this.element, 'change', (event) => markNonCompliant($(event.currentTarget).closest('tbody.nested-fields'), $(event.currentTarget)), '.reception-item-non-compliant'),
+            }),
+            on(this.element, 'change', '.reception-item-non-compliant', (_event, input) => markNonCompliant(input.closest('tbody.nested-fields'), input)),
             // Variants of reconciled items cannot be changed
-            onJQueryEvents(this.element, 'cocoon:after-insert', (event, inserted) => {
-                let target = $(inserted || event.target);
-                if (!target.is('tbody')) target = target.closest('tbody');
-                if (target.find('.nested-item-form[data-item-id]').length) disableSelectorInput(target.find('input[id*="variant"]'));
+            on(this.element, 'cocoon:after-insert', (event) => {
+                const inserted = nestedItem(event) || event.target;
+                const body = inserted.matches('tbody') ? inserted : inserted.closest('tbody');
+                if (body && body.querySelector('.nested-item-form[data-item-id]')) disableSelectorInput(body.querySelectorAll('input[id*="variant"]'));
             }),
-            onJQueryEvents(this.element, 'cocoon:after-remove', () => refreshState()),
-            onJQueryEvents(this.element, 'iceberg:cancelled iceberg:validated', (_event, data) => {
-                markNonCompliant(data.line);
+            on(this.element, 'cocoon:after-remove', () => refreshState()),
+            on(this.element, 'iceberg:cancelled iceberg:validated', (event) => {
+                markNonCompliant((detailOf(event) || {}).line);
                 refreshState();
             }),
-            onJQueryEvents(this.element, 'click', (event) => openReconciliationModal($(event.target).closest('form')), '#showReconciliationModal'),
-            onJQueryEvents(this.element, 'selector:change', () => $('#showReconciliationModal').removeClass('disabled'), '.reception_sender .field-controls .selector, .purchase_invoice_supplier .field-controls .selector'),
+            on(this.element, 'click', '#showReconciliationModal', (event) => openReconciliationModal(event.target.closest('form'))),
+            on(this.element, 'selector:change', '.reception_sender .field-controls .selector, .purchase_invoice_supplier .field-controls .selector', () => {
+                document.querySelectorAll('#showReconciliationModal').forEach((button) => button.classList.remove('disabled'));
+            }),
         ];
         if (this.openWithValue && new URLSearchParams(window.location.search).has(this.openWithValue)) {
-            const open = () => openReconciliationModal($(this.element).closest('form'));
+            const open = () => openReconciliationModal(this.element.closest('form'));
             document.addEventListener('turbo:load', open, { once: true });
             this.unbinds.push(() => document.removeEventListener('turbo:load', open));
         }

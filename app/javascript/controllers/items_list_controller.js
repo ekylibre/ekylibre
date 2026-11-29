@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { dispatch, on } from 'lib/dom';
 
 // Nomenclature items lists (Backend::FormBuilder#items_list): checked items
 // are highlighted and titled with their name; an indicator cannot be both
@@ -12,8 +12,7 @@ const MIRRORS = {
 
 export default class extends Controller {
     connect() {
-        // the mirror input is changed with jQuery
-        this.unbind = onJQueryEvents(this.element, 'click change', (event) => this.toggle(event), '.nomenclature-item input');
+        this.unbind = on(this.element, 'click change', '.nomenclature-item input', (_event, input) => this.toggle(input));
     }
 
     disconnect() {
@@ -25,13 +24,15 @@ export default class extends Controller {
         if (item && item.getAttribute('title') == null) item.setAttribute('title', item.querySelector('span').innerHTML);
     }
 
-    toggle(event) {
-        const input = event.currentTarget;
-        const $ = window.jQuery;
-        $(input).closest('label').toggleClass('checked', input.checked);
+    toggle(input) {
+        const label = input.closest('label');
+        if (label) label.classList.toggle('checked', input.checked);
         const group = Object.keys(MIRRORS).find((name) => input.closest(`.field-group.${name}`));
         if (!group) return;
-        const mirror = $(`.field-group.${MIRRORS[group]} .nomenclature-item input[value='${input.value}']`);
-        if (mirror.is(':checked')) mirror.prop('checked', !input.checked).trigger('change');
+        document.querySelectorAll(`.field-group.${MIRRORS[group]} .nomenclature-item input[value='${input.value}']`).forEach((mirror) => {
+            if (!mirror.checked) return;
+            mirror.checked = !input.checked;
+            dispatch(mirror, 'change');
+        });
     }
 }

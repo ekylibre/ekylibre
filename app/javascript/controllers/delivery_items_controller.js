@@ -1,6 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
-import { hasWidget } from 'lib/widget';
-import { onJQueryEvents } from 'lib/jquery_events';
+import { hasSelector, selectorDetail, selectorFor } from 'lib/selector';
+import { mapEditorFor } from 'lib/map_editor';
+import { data, dispatch, hide, on, show, toggle } from 'lib/dom';
+import http from 'lib/http';
 
 // Delivery items of the page (shipments, receptions, purchases, inventories…),
 // as items are inserted and filled at once: fields filled from the chosen
@@ -9,20 +11,19 @@ const MODES = {
     "form label input[name='shipment[delivery_mode]']": (value) => `#delivery-mode-${value}`,
     "form label input[name='delivery[mode]']": (value) => `#${value}`,
 };
+const all = (root, selector) => (root ? [...root.querySelectorAll(selector)] : []);
 
 export default class extends Controller {
     connect() {
-        const $ = window.jQuery;
         this.unbinds = Object.entries(MODES).map(([selector, block]) => {
-            $(this.element).find(selector).each((_index, input) => this.showMode(input, selector, block));
-            return onJQueryEvents(this.element, 'click', (event) => this.showMode(event.currentTarget, selector, block), selector);
+            all(this.element, selector).forEach((input) => this.showMode(input, selector, block));
+            return on(this.element, 'click', selector, (_event, input) => this.showMode(input, selector, block));
         });
         this.unbinds.push(
-            onJQueryEvents(this.element, 'selector:set', (event, wasInitializing) => this.productChanged($(event.currentTarget), wasInitializing), '*[data-product-of-delivery-item]'),
-            onJQueryEvents(this.element, 'click', (event) => {
-                const parted = $(event.currentTarget);
-                parted.closest('.delivery-item').find('.item-quantifier').toggleClass('hidden', !parted.is(':checked'));
-            }, '.item-parted'),
+            on(this.element, 'selector:set', '*[data-product-of-delivery-item]', (event, element) => this.productChanged(element, selectorDetail(event).wasInitializing)),
+            on(this.element, 'click', '.item-parted', (_event, parted) => {
+                all(parted.closest('.delivery-item'), '.item-quantifier').forEach((quantifier) => quantifier.classList.toggle('hidden', !parted.checked));
+            }),
         );
     }
 
@@ -32,139 +33,136 @@ export default class extends Controller {
 
     // Shows the block of the checked mode only
     showMode(input, selector, block) {
-        const $ = window.jQuery;
-        if (!$(input).is(':checked')) return;
-        $(input).closest('form').find(selector.replace(/^form label /, '')).each((_index, mode) => $(block($(mode).val())).hide());
-        $(block($(input).val())).show();
+        if (!input.checked) return;
+        all(input.closest('form'), selector.replace(/^form label /, '')).forEach((mode) => hide(document.querySelectorAll(block(mode.value))));
+        show(document.querySelectorAll(block(input.value)));
     }
 
     productChanged(element, wasInitializing) {
-        const $ = window.jQuery;
-        const options = element.data('product-of-delivery-item');
-        const productId = element.selector('value');
+        const options = data(element, 'productOfDeliveryItem');
+        const productId = selectorFor(element).value();
         if (productId == null) {
             console.warn('Cannot get product ID');
             return;
         }
         const item = element.closest('.delivery-item');
-        $.ajax({
-            url: options.url.replace(/\bRECORD_ID\b/g, productId),
-            data: { sale_nature_id: options.sale_nature_id, planned_at: options.planned_at },
-            dataType: 'json',
-            success: (data) => {
-                const unit = item.find('.item-population-unit-name');
-                if (data.conditioning_unit_name) {
-                    unit.show();
-                    unit.html(data.conditioning_unit_name);
-                    item.attr('data-conditioning-unit-name', data.conditioning_unit_name);
-                } else if (data.unit_name) {
-                    unit.html(data.unit_name);
-                    item.attr('data-unit-name', data.unit_name);
-                } else {
-                    unit.html('#');
-                }
-                if (!wasInitializing) item.find('.item-unit-pretax-sale-amount').val(data.default_sale_price || 0.00);
-                if (data.variant) item.find('.item-variant-name').html(data.variant.name);
-                this.fillPopulation(element, item, data);
-                this.applyWhenItems(item, data, options.scope);
-            },
-            error(_request, _status, error) {
-                console.log(`Error while retrieving price and tax fields content: ${error}`);
-            },
-        });
+        const params = { sale_nature_id: options.sale_nature_id, planned_at: options.planned_at };
+        http.get(options.url.replace(/\bRECORD_ID\b/g, productId), { params }).then(({ data: product }) => {
+            const units = all(item, '.item-population-unit-name');
+            if (product.conditioning_unit_name) {
+                show(units);
+                units.forEach((unit) => { unit.innerHTML = product.conditioning_unit_name; });
+                item.setAttribute('data-conditioning-unit-name', product.conditioning_unit_name);
+            } else if (product.unit_name) {
+                units.forEach((unit) => { unit.innerHTML = product.unit_name; });
+                item.setAttribute('data-unit-name', product.unit_name);
+            } else {
+                units.forEach((unit) => { unit.innerHTML = '#'; });
+            }
+            if (!wasInitializing) all(item, '.item-unit-pretax-sale-amount').forEach((amount) => { amount.value = product.default_sale_price || 0.00; });
+            if (product.variant) all(item, '.item-variant-name').forEach((name) => { name.innerHTML = product.variant.name; });
+            this.fillPopulation(element, item, product);
+            this.applyWhenItems(item, product, options.scope);
+        }).catch((error) => console.log(`Error while retrieving price and tax fields content: ${error.message}`));
     }
 
-    fillPopulation(element, item, data) {
-        const pop = item.find('.item-population');
-        const total = item.find('.item-population-total');
-        const prefilled = element.closest('tr').find('.prefilled-conditioning');
-        if (prefilled.length > 0 && data.conditioning_coefficient) {
-            total.html(data.population);
-            pop.val((prefilled.data('conditioningQuantity') * prefilled.data('conditioningCoefficient')) / data.conditioning_coefficient);
-        } else if (data.population) {
-            total.html(data.population);
+    fillPopulation(element, item, product) {
+        const populations = all(item, '.item-population');
+        const totals = all(item, '.item-population-total');
+        const row = element.closest('tr');
+        const prefilled = row ? row.querySelector('.prefilled-conditioning') : null;
+        if (prefilled && product.conditioning_coefficient) {
+            totals.forEach((total) => { total.innerHTML = product.population; });
+            const value = (data(prefilled, 'conditioningQuantity') * data(prefilled, 'conditioningCoefficient')) / product.conditioning_coefficient;
+            populations.forEach((population) => { population.value = value; });
+        } else if (product.population) {
+            totals.forEach((total) => { total.innerHTML = product.population; });
         } else {
-            total.html('&ndash;');
-            pop.attr('placeholder', '0');
+            totals.forEach((total) => { total.innerHTML = '&ndash;'; });
+            populations.forEach((population) => population.setAttribute('placeholder', '0'));
         }
-        pop.attr('min', 0);
-        pop.attr('max', data.population);
-        if (data.population_counting === 'unitary') {
-            pop.attr('disabled', 'disabled');
-        } else {
-            pop.removeAttr('disabled');
-        }
-        if (data.population_counting === 'integer') {
-            pop.attr('step', 1);
-        } else if (data.population_counting === 'decimal') {
-            pop.removeAttr('step');
-        }
+        populations.forEach((population) => {
+            population.setAttribute('min', 0);
+            population.setAttribute('max', product.population);
+            if (product.population_counting === 'unitary') {
+                population.setAttribute('disabled', 'disabled');
+            } else {
+                population.removeAttribute('disabled');
+            }
+            if (product.population_counting === 'integer') {
+                population.setAttribute('step', 1);
+            } else if (product.population_counting === 'decimal') {
+                population.removeAttribute('step');
+            }
+        });
     }
 
     // Fields marked with data-when-item are set, shown, hidden or filtered
     // from the product data given by their data-when-item key
-    applyWhenItems(item, data, initialScope) {
-        const $ = window.jQuery;
+    applyWhenItems(item, product, initialScope) {
         let scope = initialScope;
-        item.find('*[data-when-item]').each((_index, field) => {
-            const $field = $(field);
-            const key = $field.data('when-item');
-            const inScope = () => typeof $field.data('when-scope') === 'undefined' || $field.data('when-scope') === scope;
-            if (typeof data[key] === 'undefined') {
-                if (inScope() && typeof $field.data('when-prop-value') !== 'undefined') $field.prop($field.data('when-prop-value'), false);
-                if (typeof $field.data('when-display-value') !== 'undefined' && inScope()) {
-                    $field.toggle($field.data('when-display-value') !== true);
-                    $field.trigger('visibility:change');
+        all(item, '*[data-when-item]').forEach((field) => {
+            const key = data(field, 'whenItem');
+            const inScope = () => typeof data(field, 'whenScope') === 'undefined' || data(field, 'whenScope') === scope;
+            const propValue = data(field, 'whenPropValue');
+            const displayValue = data(field, 'whenDisplayValue');
+            if (typeof product[key] === 'undefined') {
+                if (inScope() && typeof propValue !== 'undefined') field[propValue] = false;
+                if (typeof displayValue !== 'undefined' && inScope()) {
+                    toggle(field, displayValue !== true);
+                    dispatch(field, 'visibility:change');
                 }
                 return;
             }
             if (inScope()) {
-                if (typeof $field.data('when-set-value') !== 'undefined') this.setWhenValue($field, data[key]);
-                if (typeof $field.data('when-prop-value') !== 'undefined') $field.prop($field.data('when-prop-value'), true);
-                if (typeof $field.data('when-display-value') !== 'undefined') {
-                    $field.toggle($field.data('when-display-value') === true);
-                    $field.trigger('visibility:change');
+                if (typeof data(field, 'whenSetValue') !== 'undefined') this.setWhenValue(field, product[key]);
+                if (typeof propValue !== 'undefined') field[propValue] = true;
+                if (typeof displayValue !== 'undefined') {
+                    toggle(field, displayValue === true);
+                    dispatch(field, 'visibility:change');
                 }
             }
-            if (typeof $field.data('when-filter-value') !== 'undefined') {
-                scope = `scope[${Object.keys($field.data('when-filter-value'))[0]}]=${data[key]}`;
-                let url = $field.data('selector');
+            const filterValue = data(field, 'whenFilterValue');
+            if (typeof filterValue !== 'undefined') {
+                scope = `scope[${Object.keys(filterValue)[0]}]=${product[key]}`;
+                let url = field.getAttribute('data-selector');
                 if (url.indexOf(scope) < 0) url += (url.indexOf('?') < 0 ? '?' : '&') + scope;
-                $field.attr('data-selector', url);
+                field.setAttribute('data-selector', url);
             }
         });
     }
 
-    setWhenValue($field, value) {
-        const $ = window.jQuery;
-        if ($field.data('when-set-value') !== 'RECORD_VALUE') {
-            $field.val($field.data('when-set-value'));
+    setWhenValue(field, value) {
+        const setValue = data(field, 'whenSetValue');
+        if (setValue !== 'RECORD_VALUE') {
+            field.value = setValue;
             return;
         }
         const newVal = typeof value === 'string' ? value.toLowerCase() : value;
-        const field = $field.get(0);
-        if (hasWidget($field, 'selector')) {
-            $field.selector('value', newVal);
+        if (hasSelector(field)) {
+            selectorFor(field).value(newVal);
         } else if (field._flatpickr != null) {
             field._flatpickr.setDate(newVal);
-        } else if ($field.is('select')) {
-            $field.val(newVal).change();
-        } else if ($field.is('input')) {
-            $field.val(newVal);
+        } else if (field.matches('select')) {
+            field.value = newVal;
+            dispatch(field, 'change');
+        } else if (field.matches('input')) {
+            field.value = newVal;
         } else {
-            $field.html(newVal);
+            field.innerHTML = newVal;
         }
-        $field.trigger('change');
+        dispatch(field, 'change');
         if (typeof newVal === 'string') {
             try {
-                const shape = $.parseJSON(newVal);
-                if ((shape.geometries != null && shape.geometries.length > 0) || (shape.coordinates != null && shape.coordinates.length > 0)) {
-                    $field.mapeditor('show', shape);
-                    $field.mapeditor('edit', shape);
-                    try { $field.mapeditor('view', 'edit'); } catch (_error) { /* no edit view */ }
+                const shape = JSON.parse(newVal);
+                const editor = mapEditorFor(field);
+                if (editor && ((shape.geometries != null && shape.geometries.length > 0) || (shape.coordinates != null && shape.coordinates.length > 0))) {
+                    editor.show(shape);
+                    editor.edit(shape);
+                    try { editor.view('edit'); } catch (_error) { /* no edit view */ }
                 }
             } catch (_error) { /* not a shape */ }
         }
-        if (!$field.is('select')) $field.val(newVal);
+        if (!field.matches('select')) field.value = newVal;
     }
 }
