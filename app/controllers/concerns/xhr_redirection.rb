@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Redirections of XHR non-GET requests (remote forms and links, jQuery
+# Redirections of XHR non-GET requests (remote forms and links, fetch
 # requests) are answered with the location in the X-Xhr-Redirect header and
 # the X-Xhr-Redirect-Action header (replace or advance): lib/ujs follows them
 # with a Turbo visit.

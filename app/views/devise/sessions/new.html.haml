@@ -40,4 +40,4 @@
   - if demo_mode && !flash[:alert]
     #autologin
       :javascript
-        document.addEventListener('DOMContentLoaded', function(){ window.setTimeout(function(){ $('#autologin').closest('form').submit(); }, 300); });
+        document.addEventListener('DOMContentLoaded', function(){ window.setTimeout(function(){ document.getElementById('autologin').closest('form').submit(); }, 300); });

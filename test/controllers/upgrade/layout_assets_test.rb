@@ -24,10 +24,9 @@ module Upgrade
       # Legacy scripts are modules imported after the globals they rely on
       assert_includes body, 'import "legacy"'
       assert body.index('import "legacy_globals"') < body.index('import "legacy"')
-      refute css_select('script[src][defer]').any? { |script| script['src'].include?('jquery') },
-             'jQuery is not a classic script anymore'
+      refute css_select('script[src]').any? { |script| script['src'].include?('jquery') }, 'jQuery is not loaded'
       importmap = JSON.parse(css_select('script[type=importmap]').first.text)['imports']
-      assert importmap.key?('legacy/jquery-rails/jquery')
+      refute importmap.keys.any? { |name| name.include?('jquery') }, 'jQuery is not pinned'
       assert importmap.key?('lib/legacy_setup')
       # Bootstrap 5 (with Popper) replaces the Bootstrap 3 jQuery plugins
       assert importmap.key?('bootstrap')
@@ -45,7 +44,16 @@ module Upgrade
       imports = Rails.root.join('app/javascript/legacy.js').read.scan(/^import '([^']+)';/).flatten
       pinned = JSON.parse(Rails.application.importmap.to_json(resolver: ActionController::Base.helpers))['imports'].keys
       imports.each { |name| assert_includes pinned, name, "Module #{name} is not pinned" }
-      assert imports.index('legacy/jquery-rails/jquery') < imports.index('lib/legacy_setup'), 'jQuery comes before the scripts using it'
+      assert_equal 'lib/legacy_setup', imports.first, 'Rails behaviours and nested fields are set up first'
+    end
+
+    test 'no script uses jQuery' do
+      scripts = Dir.glob('app/javascript/**/*.js', base: Rails.root)
+      scripts += Dir.glob('app/views/**/*.haml', base: Rails.root)
+      users = scripts.select do |path|
+        Rails.root.join(path).read.lines.any? { |line| line !~ %r{^\s*(//|-#)} && line =~ /\bjQuery\b|\$\(|\$\.(fn|ajax|get|post)\b/ }
+      end
+      assert_empty users, 'jQuery is not available anymore'
     end
 
     test 'every Stimulus controller is registered under its identifier' do

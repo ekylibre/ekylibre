@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # JavaScript of the layouts: import map modules only (no build step). The
-# legacy_globals module exposes globals to the legacy jQuery scripts, imported
+# legacy_globals module exposes globals to the legacy scripts, imported
 # in order by the legacy module. Plugin scripts are deferred classic scripts:
 # they run after the modules, in document order.
 module JavascriptsHelper
