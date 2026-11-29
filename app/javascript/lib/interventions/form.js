@@ -7,7 +7,6 @@
 // `onReady` runs once on the next turbo:load (the former ready event).
 import { stopEvent } from 'lib/forms';
 import { interventionForm, interventions } from 'lib/interventions/shared';
-import { ajax } from 'services/ajax';
 import { ProductService } from 'services/productService';
 import { hasSelector, selectorDetail, selectorFor } from 'lib/selector';
 import { mapEditorFor } from 'lib/map_editor';
@@ -28,7 +27,7 @@ const selectorValueOf = (element) => valueOf(one(element ? element.closest('.sel
 const getUrl = (url, params) => `${url}${url.includes('?') ? '&' : '?'}${toParams(params)}`;
 const html = (target) => http.get(target, { headers: { Accept: 'text/html, */*; q=0.01' } });
 
-export function install({ on, onReady, behaveOnce }) {
+export function install({ on, onReady }) {
     const PLANNED_REALISED_ACCEPTED_GAP = { intervention_doer: 1.2, intervention_tool: 1.2, intervention_input: 1.2 };
     const noSubmit = (event) => event.preventDefault();
     const { moment } = window;
@@ -433,14 +432,6 @@ export function install({ on, onReady, behaveOnce }) {
 
     on('selector:change change', 'input.reception-supplier', (_event, input) => interventions.isPurchaseOrderSelectorEnabled(input));
 
-    behaveOnce('.reception-supplier', function markRequired() {
-        const receptions = this.closest('.nested-receptions');
-        const label = one(receptions, '.form-label');
-        if (!label) return;
-        label.classList.add('required');
-        label.insertAdjacentHTML('afterbegin', "<abbr title='Obligatoire'>*</abbr>");
-    });
-
     const removeHarvestInProgressErrors = (root) => all(root, '.harvest-in-progress-error').forEach((error) => error.remove());
 
     on('change', '.nested-parameters .nested-cultivation .land-parcel-plant-selector', (event) => {
@@ -832,9 +823,9 @@ export function install({ on, onReady, behaveOnce }) {
         const params = { date, date_end: dateEnd, targets: parcels };
         const interventionId = valueOf(document.getElementById('intervention_id'));
         if (interventionId !== '') params.ignore_intervention = interventionId;
-        let promise = ajax.json({ url: `/backend/interventions/validate_reentry_delay?${toParams(params)}` }).then(filterFor('reentry'));
+        let promise = http.get(`/backend/interventions/validate_reentry_delay?${toParams(params)}`).then(({ data: result }) => result).then(filterFor('reentry'));
         if (data(document.getElementById('updater'), 'procedureComputing') === 'harvesting') {
-            const harvest = ajax.json({ url: `/backend/interventions/validate_harvest_delay?${toParams(params)}` }).then(filterFor('harvest'));
+            const harvest = http.get(`/backend/interventions/validate_harvest_delay?${toParams(params)}`).then(({ data: result }) => result).then(filterFor('harvest'));
             promise = Promise.all([promise, harvest]).then(([reentry, harvestDelays]) => harvestDelays.map((target) => (target.possible ? reentry.filter((element) => element.id === target.id)[0] : target)));
         }
         return promise;

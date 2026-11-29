@@ -2,11 +2,10 @@
 // with receptions (former backend/purchase_process/reconciliation.js): the
 // modal lists the items to reconcile, checked items become lines of the form
 import { StateBadgeSet, StateSet } from 'components/state_badge_set';
-import { delegateListener } from 'lib/domEventUtils';
-import { ajax } from 'services/ajax';
 import { Modal } from 'lib/ekylibre_modal';
 import { selectorFor } from 'lib/selector';
-import { dispatch, elements, isVisible } from 'lib/dom';
+import { dispatch, elements, isVisible, on } from 'lib/dom';
+import http from 'lib/http';
 import { icebergFor } from 'lib/iceberg';
 
 const one = (root, selector) => (root ? root.querySelector(selector) : null);
@@ -58,12 +57,15 @@ function modalOptions(url, supplierField, formSelector, param) {
     return { url, data };
 }
 
+// HTML content of the modal (the request options of modalOptions)
+const html = ({ url, data }) => http.get(url, { params: data, headers: { Accept: 'text/html, */*; q=0.01' } }).then((response) => response.data);
+
 function modalContent(form) {
     if (isPurchaseInvoiceForm(form)) {
-        return ajax.html(modalOptions('/backend/purchase_process/reconciliation/receptions_to_reconciliate', 'purchase_invoice[supplier_id]', '.edit_purchase_invoice', 'purchase_invoice'));
+        return html(modalOptions('/backend/purchase_process/reconciliation/receptions_to_reconciliate', 'purchase_invoice[supplier_id]', '.edit_purchase_invoice', 'purchase_invoice'));
     }
     if (isReceptionForm(form)) {
-        return ajax.html(modalOptions('/backend/purchase_process/reconciliation/purchase_orders_to_reconciliate', 'reception[sender_id]', '.edit_reception', 'reception'));
+        return html(modalOptions('/backend/purchase_process/reconciliation/purchase_orders_to_reconciliate', 'reception[sender_id]', '.edit_reception', 'reception'));
     }
     return Promise.reject('Modal type cannot be guessed!');
 }
@@ -221,8 +223,8 @@ export function openReconciliationModal(target) {
     return Modal.open('#purchase_process_reconciliation', modalContent(form)).then((modal) => {
         const content = modal.getContent();
         const root = content.querySelector('.purchase-orders');
-        delegateListener(root, 'click', '.item-checkbox', (event) => syncState(event.target.closest('.model'), form));
-        delegateListener(root, 'click', '.model-checkbox', (event) => {
+        on(root, 'click', '.item-checkbox', (event) => syncState(event.target.closest('.model'), form));
+        on(root, 'click', '.model-checkbox', (event) => {
             const container = event.target.closest('.model');
             container.querySelectorAll('.item-checkbox').forEach((checkbox) => { checkbox.checked = event.target.checked; });
             syncState(container, form);
