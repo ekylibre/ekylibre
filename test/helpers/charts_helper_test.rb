@@ -10,59 +10,59 @@ class ChartsHelperTest < ActionView::TestCase
     JSON.parse(CGI.unescapeHTML(match[1]))
   end
 
-  test 'column_highcharts emits bar series with categories' do
-    html = column_highcharts([{ name: 'A', data: [1, 2, 3] }], x_axis: { categories: %w[a b c] })
+  test 'column_chart emits bar series with categories' do
+    html = column_chart([{ name: 'A', data: [1, 2, 3] }], x_axis: { categories: %w[a b c] })
     opts = extract_options(html)
     assert_equal 'bar', opts['series'].first['type']
     assert_equal 'category', opts['xAxis']['type']
     assert_equal %w[a b c], opts['xAxis']['data']
   end
 
-  test 'spline_highcharts emits line series with smooth' do
-    html = spline_highcharts([{ name: 'A', data: [1, 2] }])
+  test 'spline_chart emits line series with smooth' do
+    html = spline_chart([{ name: 'A', data: [1, 2] }])
     opts = extract_options(html)
     assert_equal 'line', opts['series'].first['type']
     assert_equal true, opts['series'].first['smooth']
   end
 
-  test 'area_highcharts emits line with areaStyle' do
-    html = area_highcharts([{ name: 'A', data: [1, 2] }])
+  test 'area_chart emits line with areaStyle' do
+    html = area_chart([{ name: 'A', data: [1, 2] }])
     opts = extract_options(html)
     assert_equal 'line', opts['series'].first['type']
     assert_equal({}, opts['series'].first['areaStyle'])
   end
 
-  test 'pie_highcharts emits pie series with default radius' do
-    html = pie_highcharts([{ name: 'A', data: [{ name: 'x', value: 1 }] }])
+  test 'pie_chart emits pie series with default radius' do
+    html = pie_chart([{ name: 'A', data: [{ name: 'x', value: 1 }] }])
     opts = extract_options(html)
     assert_equal 'pie', opts['series'].first['type']
     assert_equal '70%', opts['series'].first['radius']
     assert_nil opts['xAxis']
   end
 
-  test 'bar_highcharts inverts axes' do
-    html = bar_highcharts([{ name: 'A', data: [1, 2] }], x_axis: { categories: %w[a b] })
+  test 'bar_chart inverts axes' do
+    html = bar_chart([{ name: 'A', data: [1, 2] }], x_axis: { categories: %w[a b] })
     opts = extract_options(html)
     assert_equal 'bar', opts['series'].first['type']
     assert_equal 'category', opts['xAxis']['type']
   end
 
-  test 'line_highcharts emits plain line' do
-    html = line_highcharts([{ name: 'A', data: [1, 2] }])
+  test 'line_chart emits plain line' do
+    html = line_chart([{ name: 'A', data: [1, 2] }])
     opts = extract_options(html)
     assert_equal 'line', opts['series'].first['type']
     assert_nil opts['series'].first['smooth']
   end
 
-  test 'bubble_highcharts emits scatter with symbolSize formula' do
-    html = bubble_highcharts([{ name: 'A', data: [[1, 2, 3]] }])
+  test 'bubble_chart emits scatter with symbolSize formula' do
+    html = bubble_chart([{ name: 'A', data: [[1, 2, 3]] }])
     opts = extract_options(html)
     assert_equal 'scatter', opts['series'].first['type']
     assert_match(/Math\.sqrt/, opts['series'].first['symbolSize'])
   end
 
-  test 'waterfall_highcharts emits stacked bars + connector line' do
-    html = waterfall_highcharts([{ data: [10, -3, 5, { name: 'sum', isSum: true }] }])
+  test 'waterfall_chart emits stacked bars + connector line' do
+    html = waterfall_chart([{ data: [10, -3, 5, { name: 'sum', isSum: true }] }])
     opts = extract_options(html)
     # 4 stacked bar series (placeholder, gain, loss, total) + 1 connector line
     assert_equal 5, opts['series'].size
@@ -77,7 +77,7 @@ class ChartsHelperTest < ActionView::TestCase
   end
 
   test 'plot_options column stacking propagates to series.stack' do
-    html = column_highcharts([{ name: 'A', data: [1] }, { name: 'B', data: [2] }],
+    html = column_chart([{ name: 'A', data: [1] }, { name: 'B', data: [2] }],
                              plot_options: { column: { stacking: 'normal' } })
     opts = extract_options(html)
     assert_equal 'group', opts['series'].first['stack']
@@ -85,20 +85,20 @@ class ChartsHelperTest < ActionView::TestCase
   end
 
   test 'legend true is converted to {show: true}' do
-    html = column_highcharts([{ name: 'A', data: [1] }], legend: true)
+    html = column_chart([{ name: 'A', data: [1] }], legend: true)
     opts = extract_options(html)
     assert_equal true, opts['legend']['show']
   end
 
   test 'tooltip point_format converts highcharts placeholders' do
-    html = column_highcharts([{ name: 'A', data: [1] }],
+    html = column_chart([{ name: 'A', data: [1] }],
                              tooltip: { point_format: '{point.y: 1f} kg for {point.name}' })
     opts = extract_options(html)
     assert_equal '{c} kg for {b}', opts['tooltip']['formatter']
   end
 
   test 'drilldown option is forwarded under __drilldown' do
-    html = column_highcharts([{ name: 'A', data: [{ y: 1, drilldown: 'x' }] }],
+    html = column_chart([{ name: 'A', data: [{ y: 1, drilldown: 'x' }] }],
                              drilldown: { series: { 'x' => [{ name: 'x', data: [1] }] } })
     opts = extract_options(html)
     assert opts['__drilldown'], 'expected __drilldown to be present'
@@ -110,7 +110,7 @@ class ChartsHelperTest < ActionView::TestCase
       name: 'Activities',
       data: [{ name: 'wheat', y: 12.5, color: '#abc123' }, { name: 'corn', y: 3.0, color: '#def456' }]
     }]
-    html = pie_highcharts(series)
+    html = pie_chart(series)
     opts = extract_options(html)
     pts = opts['series'].first['data']
     assert_equal 12.5, pts[0]['value']
@@ -121,7 +121,7 @@ class ChartsHelperTest < ActionView::TestCase
 
   test 'pie size + inner_size become radius donut array' do
     series = [{ name: 'Inner', data: [{ name: 'a', y: 1 }], size: '60%', inner_size: '30%' }]
-    html = pie_highcharts(series)
+    html = pie_chart(series)
     opts = extract_options(html)
     assert_equal %w[30% 60%], opts['series'].first['radius']
   end
@@ -131,7 +131,7 @@ class ChartsHelperTest < ActionView::TestCase
       { name: 'Activities',   data: [{ name: 'a', y: 1, color: '#111111' }], size: '60%', data_labels: { enabled: false } },
       { name: 'Productions',  data: [{ name: 'p', y: 2, color: '#222222' }], size: '80%', inner_size: '60%', data_labels: { enabled: true } }
     ]
-    html = pie_highcharts(series, tooltip: { point_format: '{point.y: 1.2f} ha' })
+    html = pie_chart(series, tooltip: { point_format: '{point.y: 1.2f} ha' })
     opts = extract_options(html)
     assert_equal 2, opts['series'].size
     # First ring: single radius
@@ -151,23 +151,24 @@ class ChartsHelperTest < ActionView::TestCase
       { name: 'Q2', y: -3 },
       { name: 'Q3', y: 7 }
     ] }]
-    html = waterfall_highcharts(series, x_axis: { type: 'category' })
+    html = waterfall_chart(series, x_axis: { type: 'category' })
     opts = extract_options(html)
     assert_equal %w[Q1 Q2 Q3], opts['xAxis']['data']
   end
 
   test 'category x_axis with explicit categories keeps them' do
-    html = column_highcharts([{ name: 'A', data: [1, 2] }], x_axis: { type: 'category', categories: %w[a b] })
+    html = column_chart([{ name: 'A', data: [1, 2] }], x_axis: { type: 'category', categories: %w[a b] })
     opts = extract_options(html)
     assert_equal %w[a b], opts['xAxis']['data']
   end
 
-  test 'unsupported types raise NotImplementedError' do
-    assert_raises(NotImplementedError) do
-      packedbubble_highcharts([{ name: 'A', data: [1] }])
-    end
-    assert_raises(NotImplementedError) do
-      area_range_highcharts([{ name: 'A', data: [1] }])
-    end
+  test 'types without ECharts rendering have no helper' do
+    refute respond_to?(:packedbubble_chart)
+    refute respond_to?(:area_range_chart)
+  end
+
+  test 'highcharts helpers are deprecated aliases of the chart helpers' do
+    html = Ekylibre.deprecator.silence { column_highcharts([{ name: 'A', data: [1, 2] }]) }
+    assert_equal column_chart([{ name: 'A', data: [1, 2] }]), html
   end
 end

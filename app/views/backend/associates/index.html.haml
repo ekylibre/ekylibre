@@ -23,12 +23,12 @@
     = main_list
   - j.face :chart do
     - if associate_serie.any?
-      = pie_highcharts(series, tooltip: {point_format: "{point.y: 1.2f}%"}, title: :associate_repartition, plot_options: { pie: { allow_point_select: true, cursor: 'pointer'}})
+      = pie_chart(series, tooltip: {point_format: "{point.y: 1.2f}%"}, title: :associate_repartition, plot_options: { pie: { allow_point_select: true, cursor: 'pointer'}})
     - else
       = no_data
   - j.face :associate_account_chart do
     - if account_series.any?
-      = column_highcharts(account_series, y_axis: {min: 0, title: {text: :amount.tl}, stack_labels: {enabled: true}}, x_axis: { categories: account_categories}, legend: {reverse: false}, plot_options: { series: {stacking: 'normal'}})
+      = column_chart(account_series, y_axis: {min: 0, title: {text: :amount.tl}, stack_labels: {enabled: true}}, x_axis: { categories: account_categories}, legend: {reverse: false}, plot_options: { series: {stacking: 'normal'}})
     - else
       = no_data
     

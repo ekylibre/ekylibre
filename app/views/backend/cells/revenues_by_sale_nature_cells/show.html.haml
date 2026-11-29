@@ -40,7 +40,7 @@
     end
 
   - if series.any?
-    = column_highcharts(series, y_axis: {title: {text: :pretax_amount.tl}}, x_axis: { categories: categories.values}, legend: true, plot_options: { column: {stacking: 'normal'}})
+    = column_chart(series, y_axis: {title: {text: :pretax_amount.tl}}, x_axis: { categories: categories.values}, legend: true, plot_options: { column: {stacking: 'normal'}})
   - else
     = no_data
 - else

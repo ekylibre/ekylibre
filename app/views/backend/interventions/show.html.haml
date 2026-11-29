@@ -51,7 +51,7 @@
       end
     - if series.any?
       - c.cobble(:chart) do
-        = spline_highcharts(series, y_axis: {title: {text: :indicator_value.tl} , opposite: true}, tooltip: { shared: true }, x_axis: {type: 'datetime', crosshair: true}, legend: true)
+        = spline_chart(series, y_axis: {title: {text: :indicator_value.tl} , opposite: true}, tooltip: { shared: true }, x_axis: {type: 'datetime', crosshair: true}, legend: true)
 
   - c.cobble(:costs) do
     = infos(class: 'costs') do

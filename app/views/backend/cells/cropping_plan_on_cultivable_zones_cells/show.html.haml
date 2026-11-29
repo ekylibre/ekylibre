@@ -20,6 +20,6 @@
     series << {name: Activity.model_name.human, data: activities_serie, size: "50%", data_labels: {color: 'white', distance: -30} }
     series << {name: ActivityProduction.model_name.human, data: productions_serie, size: "75%", inner_size: "50%", data_labels: {enabled: false}}
 
-  = pie_highcharts(series, tooltip: {point_format: '{point.y: 1.1f} Ha'}, title: @campaigns.name)
+  = pie_chart(series, tooltip: {point_format: '{point.y: 1.1f} Ha'}, title: @campaigns.name)
 - else
   = no_data
