@@ -1,1499 +1,926 @@
-// Intervention forms and lists: computation of the form through the server (data-intervention-updater), costs, working periods, harvest delay warnings, taskboard and duplication of interventions (former backend/interventions_base.js).
+// Intervention forms and lists: computation of the form through the server
+// (data-intervention-updater), costs, working periods, harvest delay
+// warnings, taskboard and duplication of interventions (former
+// backend/interventions_base.js).
 // Installed by the interventions controller: `on` binds document handlers
-// removed on disconnect, `onReady` runs once on the next turbo:load (the
-// former ready event).
-/* eslint-disable */
+// (called with the event and the matched element) removed on disconnect,
+// `onReady` runs once on the next turbo:load (the former ready event).
 import { stopEvent } from 'lib/forms';
 import { interventionForm, interventions } from 'lib/interventions/shared';
 import { ajax } from 'services/ajax';
 import { ProductService } from 'services/productService';
-import { hasWidget } from 'lib/widget';
+import { hasSelector, selectorDetail, selectorFor } from 'lib/selector';
+import { mapEditorFor } from 'lib/map_editor';
 import { PlantLandParcelSelector } from 'lib/plant_land_parcel_selector';
-
-export function install({ $, on, onReady, behaveOnce }) {
-
-  const PLANNED_REALISED_ACCEPTED_GAP = { intervention_doer: 1.2, intervention_tool: 1.2 , intervention_input: 1.2};
-
-  const no_submit = () => false;
-
-  // Interventions permit to enhances data input through context computation
-  // The concept is: When an update is done, we ask server which are the impact on
-  // other fields and on updater itself if necessary
-  Object.assign(interventions, {
-    updateProcedureLevelAttributes(form, attributes) {
-      return (() => {
-        const result = [];
-        for (var name in attributes) {
-          var properties = attributes[name];
-          var parameterContainer = $(`[data-intervention-parameter='${name}']`).parent('.nested-association');
-          if (properties.display) {
-            var statusDisplay = parameterContainer.find(".display-info");
-            statusDisplay.find(" .status")
-                         .attr('data-display-status', properties.display);
-            result.push(statusDisplay.show());
-          } else {
-            result.push(undefined);
-          }
-        }
-        return result;
-      })();
-    },
-
-    handleComponents(form, attributes, prefix) {
-      if (prefix == null) { prefix = ''; }
-      return (() => {
-        const result = [];
-        for (var name in attributes) {
-          var value = attributes[name];
-          var subprefix = prefix + name;
-          if (/\w+_attributes$/.test(name)) {
-            result.push((() => {
-              const result1 = [];
-              for (var id in value) {
-                var attrs = value[id];
-                result1.push(interventions.handleComponents(form, attrs, subprefix + '_' + id + '_'));
-              }
-              return result1;
-            })());
-          } else {
-            var input = form.find(`#${prefix}component_id`);
-            var unrollPath = input.attr('data-selector');
-            if (unrollPath) {
-              var assemblyId = attributes["assembly_id"];
-              if ((typeof(assemblyId) === 'undefined') || (assemblyId === null)) {
-                assemblyId = "nil";
-              }
-              var componentReg = /(unroll\?.*scope.*components_of_product[^=]*)=([^&]*)(&?.*)/;
-              var oldAssemblyId = unrollPath.match(componentReg)[2];
-              unrollPath = unrollPath.replace(componentReg, `$1=${assemblyId}$3`);
-              input.attr('data-selector', unrollPath);
-              if (assemblyId.toString() !== oldAssemblyId.toString()) {
-                console.log("CLEAR");
-                result.push($(input).val(''));
-              } else {
-                result.push(undefined);
-              }
-            } else {
-              result.push(undefined);
-            }
-          }
-        }
-        return result;
-      })();
-    },
-
-
-    handleDynascope(form, attributes, prefix) {
-      if (prefix == null) { prefix = ''; }
-      return (() => {
-        const result = [];
-        for (var name in attributes) {
-          var value = attributes[name];
-          var subprefix = prefix + name;
-          if (/\w+_attributes$/.test(name)) {
-            result.push((() => {
-              const result1 = [];
-              for (var id in value) {
-                var attrs = value[id];
-                result1.push(interventions.handleDynascope(form, attrs, subprefix + '_' + id + '_'));
-              }
-              return result1;
-            })());
-          } else {
-            if ((name === 'attributes') && (value != null)) {
-              // for each attribute
-              result.push((() => {
-                const result2 = [];
-                for (var k in value) {
-                  var v = value[k];
-                  var input = form.find(`#${prefix}${k}`);
-                  var unrollPath = input.attr('data-selector');
-                  if (unrollPath) {
-                    // for each scope
-                    for (var scopeKey in v.dynascope) {
-
-                      var scopeValue = v.dynascope[scopeKey];
-                      var scopeReg = new RegExp(`\
-(.*\
-unroll\\\\?.*scope.*${scopeKey}[^=]*)\
-=([^&]*)\
-(&?.*)\
-`);
-                      unrollPath = unrollPath.replace(scopeReg, `$1=${encodeURIComponent(scopeValue)}$3`);
-                    }
-                    result2.push(input.attr('data-selector', unrollPath));
-                  } else {
-                    result2.push(undefined);
-                  }
-                }
-                return result2;
-              })());
-            } else {
-              result.push(undefined);
-            }
-          }
-        }
-        return result;
-      })();
-    },
-
-    toggleHandlers(form, attributes, prefix) {
-      if (prefix == null) { prefix = ''; }
-      return (() => {
-        const result = [];
-        for (var name in attributes) {
-          var value = attributes[name];
-          var subprefix = prefix + name;
-          if (/\w+_attributes$/.test(name)) {
-            result.push((() => {
-              const result1 = [];
-              for (var id in value) {
-                var attrs = value[id];
-                result1.push(interventions.toggleHandlers(form, attrs, subprefix + '_' + id + '_'));
-              }
-              return result1;
-            })());
-          } else {
-            var select = form.find(`#${prefix}quantity_handler`);
-            if (!(select.length > 0)) { console.warn(`Cannot find #${prefix}quantity_handler <select>`); }
-            var option = select.find(`option[value='${name}']`);
-            if (!(option.length > 0)) { console.warn(`Cannot find option ${name} of #${prefix}quantity_handler <select>`); }
-            if (value) {
-              result.push(option.show());
-            } else {
-              result.push(option.hide());
-            }
-          }
-        }
-        return result;
-      })();
-    },
-
-    unserializeRecord(form, attributes, prefix, updater_id = null) {
-      if (prefix == null) { prefix = ''; }
-      return (() => {
-        const result = [];
-        for (var name in attributes) {
-          var value = attributes[name];
-          var subprefix = prefix + name;
-          if (subprefix === updater_id) {
-            // Nothing to update
-            // console.warn "Nothing to do with #{subprefix}"
-          } else if (/\w+_attributes$/.test(name)) {
-            result.push(interventions.unserializeList(form, value, subprefix + '_', updater_id));
-          } else {
-  //          console.log subprefix
-            result.push(form.find(`#${subprefix}`).each(function(index) {
-              let needle;
-              if ((needle = 'errors', Array.from(Object.keys(attributes)).includes(needle))) {
-                $(this).parent('.nested-fields').find(".errors *").hide();
-                for (var error in attributes.errors) {
-                  var message = attributes.errors[error];
-                  var errorMessage = $(this).parent('.nested-fields').find(`.errors .${error}`);
-                  if (typeof(message) !== 'undefined') {
-                    errorMessage.show();
-                  }
-                }
-              }
-              const element = $(this);
-              if (hasWidget(element, 'selector')) {
-                if (value !== element.selector('value')) {
-                  if (value === null) {
-                    console.log(`Clear #${subprefix}`);
-                    return element.selector('clear');
-                  } else {
-                    console.log(`Updates #${subprefix} with: `, value);
-                    return element.selector('value', value);
-                  }
-                }
-              } else if (hasWidget(element, "mapeditor")) {
-                value = $.parseJSON(value);
-                if (((value.geometries != null) && (value.geometries.length > 0)) || ((value.coordinates != null) && (value.coordinates.length > 0))) {
-                  element.mapeditor("edit", value);
-                  try {
-                    return element.mapeditor("view", "edit");
-                  } catch (error1) {}
-                }
-              } else if (element.is('select')) {
-                const v = value === null ? '' : value;
-                return element.find(`option[value='${v}']`)[0].selected = true;
-              } else {
-                const valueType = typeof value;
-                let update = true;
-                if ((value === null) && (element.val() === "")) { update = false; }
-                if (valueType === "number") {
-                  // When element doesn't have any value, element.numericalValue() == 0
-                  if ((value === element.numericalValue()) && (element.numericalValue() !== 0)) { update = false; }
-                } else {
-                  if (value === element.val()) { update = false; }
-                }
-                // Don't clobber user input from a stale compute response:
-                // - element is currently focused (user is typing)
-                // - response wants to blank a field the user has already filled
-                if (element.is(':focus')) { update = false; }
-                if (((value === null) || (value === "")) && (element.val() != null) && (element.val() !== "")) { update = false; }
-                if (update) {
-                  console.log(`Updates #${subprefix} with: `, value);
-                  element.val(value);
-                  if (element.hasClass('flatpickr-input')) { element.next('input.flatpickr-input').val(moment(value).format('DD-MM-YYYY HH:mm')); }
-                  return element.trigger('intervention-field:value-updated');
-                }
-              }
-            }));
-          }
-        }
-        return result;
-      })();
-    },
-
-    unserializeList(form, list, prefix, updater_id) {
-      if (prefix == null) { prefix = ''; }
-      return (() => {
-        const result = [];
-        for (var id in list) {
-          var attributes = list[id];
-          result.push(interventions.unserializeRecord(form, attributes, prefix + id + '_', updater_id));
-        }
-        return result;
-      })();
-    },
-
-    updateAvailabilityInstant(newTime) {
-      if (newTime === '') { return; }
-      return $("input.scoped-parameter").each(function(index, item) {
-        let re;
-        let scopeUri = decodeURI($(item).data("selector"));
-        const itemIsTarget = /targets/.test($(item).data('intervention-updater'));
-        if (itemIsTarget) {
-          re =  /(scope\[availables\]\[\]\[at\]=)(.*?)(&)(scope\[land_parcel_alive\]\[\]\[at\]=)(.*?)(&)/;
-          scopeUri = scopeUri.replace(re, "$1" + moment(newTime).format('YYYY-MM-DD HH:mm') + "$3" + "$4" + moment(newTime).format('YYYY-MM-DD HH:mm') + "$6");
-        } else {
-          re =  /(scope\[availables\]\[\]\[at\]=)(.*?)(&)/;
-          scopeUri = scopeUri.replace(re, "$1" + moment(newTime).format('YYYY-MM-DD HH:mm') + "$3");
-        }
-        return $(item).attr("data-selector", encodeURI(scopeUri));
-      });
-    },
-
-    _setWaiting(form, computing) {
-      computing.prop('state', 'waiting');
-      form.on('submit', no_submit);
-      return form.find('.form-actions input[type="submit"]').prop('disabled', true);
-    },
-
-    _setReady(form, computing) {
-      computing.prop('state', 'ready');
-      form.off('submit', no_submit);
-      return form.find('.form-actions input[type="submit"]').prop('disabled', false);
-    },
-
-    // Ask for a refresh of values depending on given update
-    refresh(updater, options) {
-      if (options == null) { options = {}; }
-      if (updater == null) {
-        console.error('Missing updater');
-        return false;
-      }
-      const updaterId = updater.data('intervention-updater');
-      if (updaterId == null) {
-        console.warn('No updater id, so no refresh');
-        return false;
-      }
-      const form = updater.closest('form');
-      form.find("input[name='updater']").val(updaterId);
-      const computing = form.find('*[data-procedure]').first();
-      if (!(computing.length > 0)) {
-        console.error('Cannot procedure element where compute URL is defined');
-        return false;
-      }
-      if (computing.prop('state') !== 'waiting') {
-        return $.ajax({
-          url: computing.data('procedure'),
-          type: "PATCH",
-          data: form.serialize(),
-          beforeSend() {
-            return interventions._setWaiting(form, computing);
-          },
-          error(request, status, error) {
-            interventions._setReady(form, computing);
-            return false;
-          },
-          success(data, status, request) {
-            console.group('Unserialize intervention updated by ' + updaterId);
-            // Updates elements with new values
-            interventions.toggleHandlers(form, data.handlers, 'intervention_');
-            interventions.handleComponents(form, data.intervention, 'intervention_', data.updater_id);
-            interventions.handleDynascope(form, data.intervention, 'intervention_', data.updater_id);
-            interventions.unserializeRecord(form, data.intervention, 'intervention_', data.updater_id);
-            interventions.updateProcedureLevelAttributes(form, data.procedure_states);
-            interventions._setReady(form, computing);
-            if (options.success != null) { options.success.call(this, data, status, request); }
-            console.groupEnd();
-
-            if (options['display_cost']) {
-              const targettedElement = options['targetted_element'];
-              const parentBlock = $(targettedElement).closest('.nested-product-parameter');
-              const quantity = $(parentBlock).find('input[data-intervention-field="quantity-value"]').val();
-              const unitName = $(parentBlock).find('select[data-intervention-field="quantity-handler"]').val();
-              interventionForm.displayCost(targettedElement, quantity, unitName);
-            }
-
-            const isUsingMap = $("[data-intervention-updater$='working_zone_area_value']").length === 0;
-            const isTargetProductUpdate = data.updater_id.includes('targets_attributes') && data.updater_id.includes('product_id');
-
-            if (isUsingMap && isTargetProductUpdate) {
-              return refreshQuantityWithDelay();
-            }
-          }
-        });
-      }
-    },
-
-    hideKujakuFilters(hideFilters) {
-      if (hideFilters) {
-        return $('.feathers input[name*="nature"], .feathers input[name*="state"]').closest('.feather').hide();
-      } else {
-        return $('.feathers input[name*="nature"], .feathers input[name*="state"]').closest('.feather').show();
-      }
-    },
-
-    showInterventionParticipationsModal() {
-      return on('click', '.has-intervention-participations', function(event) {
-
-        let interventionParticipations;
-        const targetted_element = $(event.target);
-        const intervention_id = $('input[name="intervention_id"]').val();
-        const product_id = $(event.target).closest('.nested-product-parameter').find(".selector .selector-value").val();
-        const existingParticipation = $('.intervention-participation[data-product-id="' + product_id + '"]').val();
-        let participations = $('intervention_participation');
-        const interventionStartedAt = $('#intervention_working_periods_attributes_0_started_at').val();
-
-        participations = [];
-
-        const doersParameters = targetted_element.closest(".nested-parameters").siblings(".nested-doers");
-        const tractorsParameters = targetted_element.closest('.nested-tractor').closest('.nested-tools');
-        const doersToolsParameters = $('.nested-parameters.nested-doers, .nested-parameters.nested-tools');
-
-        if (doersParameters.length > 0) {
-          interventionParticipations = doersParameters.find('.intervention-participation');
-        } else if (tractorsParameters.length > 0) {
-          interventionParticipations = doersToolsParameters.find('.nested-product-parameter.nested-driver, .nested-product-parameter.nested-tractor').find('.intervention-participation');
-        } else {
-          interventionParticipations = doersToolsParameters.find('.nested-product-parameter').not('.nested-tractor').find('.intervention-participation');
-        }
-
-        interventionParticipations.each(function() {
-          return participations.push($(this).val());
-        });
-
-        const autoCalculMode = $('#intervention_auto_calculate_working_periods').val();
-
-        const datas = {};
-        datas['intervention_id'] = intervention_id;
-        datas['product_id'] = product_id;
-        datas['existing_participation'] = existingParticipation;
-        datas['participations'] = participations;
-        datas['intervention_started_at'] = interventionStartedAt;
-        datas['auto_calcul_mode'] = autoCalculMode;
-        datas['intervention_form'] = $("#new_intervention").serialize();
-
-        return $.post({
-          url: "/backend/intervention_participations/participations_modal",
-          data: datas,
-          success(data, status, request) {
-            this.workingTimesModal = new ekylibre.modal('#working_times');
-            this.workingTimesModal.removeModalContent();
-            this.workingTimesModal.getModalContent().append(data);
-            return this.workingTimesModal.show();
-          }
-        });
-      });
-    },
-
-
-    addLazyLoading(taskboard, params) {
-      let loadContent = false;
-      let currentPage = 1;
-      const taskHeight = 60;
-      const halfTaskList = 12;
-
-      return $('#core').scroll(function() {
-        if (!loadContent && ($('#core').scrollTop() > ((currentPage * halfTaskList) * taskHeight))) {
-          let comparePlannedRealised;
-          currentPage++;
-          params['page'] = currentPage;
-
-          loadContent = true;
-          if ($('#compare-planned-and-realised').attr('checked')) {
-            comparePlannedRealised = true;
-          }
-
-          return $.ajax({
-            url: "/backend/interventions/change_page",
-            dataType: 'script',
-            data: { interventions_taskboard: params, compare_planned_realised: comparePlannedRealised },
-            success(data, status, request) {
-              loadContent = false;
-              return taskboard.addTaskClickEvent();
-            }
-          });
-        }
-      });
-    },
-
-    generateItemsArrayFromId(input){
-      let intervention_id;
-      if (input.parents().find('#intervention_id').val().length > 0) { intervention_id = input.parents().find('#intervention_id').val(); }
-      const purchase_id = input.parent().find('.selector-value').val();
-      $('.purchase-items-array').empty();
-      if (!input.selector('value')) { return; }
-
-      const itemHeader = [];
-      itemHeader.push("<span class='header-name'>Article</span>");
-      itemHeader.push("<span class='header-quantity'>Quantité</span>");
-      itemHeader.push("<span class='header-conditioning-unit'></span>");
-      itemHeader.push("<span class='header-unit-pretax-amount'>PU HT</span>");
-      itemHeader.push("<span class='header-amount'>Prix total</span>");
-      $('.purchase-items-array').append("<li class='header-line'>" + itemHeader.join('') + "</li>");
-      return $.get({
-        url: "/backend/interventions/purchase_order_items",
-        data: { purchase_order_id: purchase_id, intervention_id},
-        success(data, status, request) {
-          return (() => {
-            const result = [];
-            for (let index = 0; index < data.items.length; index++) {
-              var item = data.items[index];
-              var itemLine = [];
-              if ((intervention_id != null) && item.is_reception) {
-                itemLine.push(`<span class='item-id'><input name='intervention[receptions_attributes][0][items_attributes][${-index}][id]' value='${item.id}' type='hidden'></input></span>`);
-              }
-              itemLine.push(`<span class='item-name'><input name='intervention[receptions_attributes][0][items_attributes][${-index}][variant_id]' value='${item.variant_id}' type='hidden'></input>` + item.name + "</span>");
-              itemLine.push(`<span class='item-quantity'><input type='number' class='input-quantity' name='intervention[receptions_attributes][0][items_attributes][${-index}][conditioning_quantity]' value ='${item.quantity}'></input></span>`);
-              itemLine.push(`<span class='item-conditioning-unit'><input name='intervention[receptions_attributes][0][items_attributes][${-index}][conditioning_unit_id]' value='${item.conditioning_unit_id}' type='hidden'></input>${item.conditioning_unit_name}</span>`);
-              itemLine.push("<span class='item-unit-pretax-amount'>" + item.unit_pretax_amount + "</span>");
-              itemLine.push("<span class='item-amount'>" + (item.unit_pretax_amount * item.quantity) +  "</span>");
-              itemLine.push(`<span class='item-role'><input name='intervention[receptions_attributes][0][items_attributes][${-index}][role]' value='${item.role}' type='hidden'></input></span>`);
-              itemLine.push(`<span class='item-purchase-order-item-id'><input name='intervention[receptions_attributes][0][items_attributes][${-index}][purchase_order_item_id]' value='${item.purchase_order_item}' type='hidden'></input></span>`);
-              $('.purchase-items-array').append("<li class='item-line'>" + itemLine.join('') + "</li>");
-              if ($('.cant-be-update').length > 0) {
-                result.push($('.purchase-items-array').find('.item-line input').attr('disabled',true));
-              } else {
-                result.push(undefined);
-              }
-            }
-            return result;
-          })();
-        }
-      });
-    },
-
-    updateTotalAmount(input) {
-      const quantity = parseFloat(input.val());
-      const totalAmount = quantity * parseFloat(input.parents('li.item-line').find('.item-unit-pretax-amount').text());
-      return input.parents('li.item-line').find('.item-amount').html(totalAmount.toFixed(2));
-    },
-
-    isPurchaseOrderSelectorEnabled(input) {
-      const purchaseInput = input.parents('.fieldset-fields').find('.reception-purchase');
-      if (input.val().length === 0) {
-        purchaseInput.attr("disabled",true);
-      } else {
-        purchaseInput.attr("disabled",false);
-      }
-      if ($('.cant-be-update').length > 0) {
-        return input.parents('.fieldset-fields').find('input').attr('disabled', true);
-      }
-    }
-  });
-
-  //#############################################################################
-  // Triggers
-  //
-  on('cocoon:after-insert', function(e, i) {
-    $('input[data-map-editor]').each(function() {
-      return $(this).mapeditor();
-    });
-    return $('#working-periods *[data-intervention-updater]').each(function() {
-      return interventions.refresh($(this), {
-        success(stat, status, request) {
-          return interventions.updateAvailabilityInstant($(".nested-fields.working-period:first-child input.intervention-started-at").first().val());
-        }
-      }
-      );
-    });
-  });
-
-  on('cocoon:after-remove', (e, i) => $('#working-periods *[data-intervention-updater]').each(function() {
-    return interventions.refresh($(this));
-  }));
-
-  on('mapchange', '*[data-intervention-updater]', function() {
-    return $(this).each(function() {
-      return interventions.refresh($(this));
-    });
-  });
-
-  onReady(function() {
-    const updaters = $('*[data-intervention-updater]');
-    // Previous system was calling refresh method with each updater, we now use first updater because the returned values were all the same (except for a very specific case which we avoid by selecting first updater)
-    const updater = updaters[0];
-    interventions.refresh($(updater));
-    // Stopped_at is not automaticaly updated to started_at + 1 hour if stopped_at is manually updated
-    return interventionForm.setupStoppedAtInputBehaviour();
-  });
-
-  on('selector:change', '*[data-intervention-updater]', function(event, _element, wasInitializing) {
-      if (wasInitializing) { return; }
-
-      return $(this).each(function() {
-        const options = {};
-        options['display_cost'] = true;
-        options['targetted_element'] = $(event.target);
-
-        return interventions.refresh($(this), options);
-      });
-  });
-
-  on('keyup', 'input[data-selector]', function(e) {
-    return $(this).each(function() {
-      return interventions.refresh($(this));
-    });
-  });
-
-  on('keyup change', 'input[data-intervention-updater]:not([data-selector], .flatpickr-input)', function(event) {
-    return $(this).each(function() {
-      const options = {};
-      options['display_cost'] = true;
-      options['targetted_element'] = $(event.target);
-
-      return interventions.refresh($(this), options);
-    });
-  });
-
-  on('keyup change', 'select[data-intervention-updater]', function(event) {
-    return $(this).each(function() {
-      const options = {};
-      options['display_cost'] = true;
-      options['targetted_element'] = $(event.target);
-
-      return interventions.refresh($(this), options);
-    });
-  });
-
-  on('selector:change', '.intervention_group_parameters_targets_product .selector-search', function(event) {
-    const toolId = $(event.target).closest('.selector').find('.selector-value').val();
-
-    return $.ajax({
-      url: `/backend/products/indicators/${ toolId }/variable_indicators`,
-      success(data, status, request) {
-        if (data['is_hour_counter'] === false) { return; }
-
-        const hourCounterBlock = $(event.target).closest('.nested-product-parameter').find('.tool-nested-readings');
-
-        if (hourCounterBlock.hasClass('visible')) { return; }
-
-        hourCounterBlock.removeClass('hidden');
-        hourCounterBlock.addClass('visible');
-
-        const hourCounterLinks = hourCounterBlock.find('.links');
-        if (hourCounterLinks.is(':visible')) { return hourCounterBlock.find('.add-reading').trigger('click'); }
-      }
-    });
-  });
-
-  on('selector:change', '.intervention_tools_product .selector-search', function(event) {
-    const toolId = $(event.target).closest('.selector').find('.selector-value').val();
-
-    return $.ajax({
-      url: `/backend/products/indicators/${ toolId }/variable_indicators`,
-      success(data, status, request) {
-        if (data['is_hour_counter'] === false) { return; }
-
-        const hourCounterBlock = $(event.target).closest('.nested-product-parameter').find('.tool-nested-readings');
-
-        if (hourCounterBlock.hasClass('visible')) { return; }
-
-        hourCounterBlock.removeClass('hidden');
-        hourCounterBlock.addClass('visible');
-
-        const hourCounterLinks = hourCounterBlock.find('.links');
-        if (hourCounterLinks.is(':visible')) { return hourCounterBlock.find('.add-reading').trigger('click'); }
-      }
-    });
-  });
-
-  on("selector:change", 'input[data-selector-id="intervention_doer_product_id"], input[data-selector-id="intervention_tool_product_id"]', function(event) {
-    const element = $(event.target);
-    const blockElement = element.closest('.nested-fields');
-    const participation = blockElement.find('.intervention-participation');
-    const hasInterventionParticipationBlock = blockElement.find('.has-intervention-participations');
-
-    if (participation.length > 0) {
-      const newProductId = element.closest('.selector').find('.selector-value').val();
-      const jsonParticipation = JSON.parse(participation.val());
-      jsonParticipation.product_id = newProductId;
-      participation.val(JSON.stringify((jsonParticipation)));
-      participation.attr('data-product-id', newProductId);
-    }
-
-    if (hasInterventionParticipationBlock.length === 0) {
-      let pictoTimer;
-      if (participation.length > 0) {
-        pictoTimer = $('<div class="has-intervention-participations picto picto-timer"></div>');
-      } else {
-        pictoTimer = $('<div class="has-intervention-participations picto picto-timer-off"></div>');
-      }
-
-      return $(blockElement).append(pictoTimer);
-    }
-  });
-
-
-  on("selector:change", 'input[data-generate-items]', function() {
-    return $(this).each(function() {
-      return interventions.generateItemsArrayFromId($(this));
-    });
-  });
-
-  on("keyup change", 'input.input-quantity', function() {
-    return $(this).each(function() {
-      return interventions.updateTotalAmount($(this));
-    });
-  });
-
-  on("selector:change change", 'input.reception-supplier', function() {
-    return $(this).each(function() {
-      return interventions.isPurchaseOrderSelectorEnabled($(this));
-    });
-  });
-
-  behaveOnce("load", ".reception-supplier", function() {
-    const supplierLabel = $($(this).parents('.nested-receptions').find('.form-label')[0]);
-    supplierLabel.addClass('required');
-    return supplierLabel.prepend("<abbr title='Obligatoire'>*</abbr>");
-  });
-
-  on('change', '.nested-parameters .nested-cultivation .land-parcel-plant-selector', function(event) {
-    const nestedCultivationBlock = $(event.target).closest('.nested-cultivation');
-    const unrollElement = $(nestedCultivationBlock).find('.intervention_targets_product .selector-search');
-    const unrollValueElement = $(nestedCultivationBlock).find('.intervention_targets_product .selector-value');
-
-    if (unrollValueElement.val() !== "") {
-      unrollValueElement.val('');
-    }
-
-    const harvestInProgressError = $(nestedCultivationBlock).find('.harvest-in-progress-error');
-    if ($(harvestInProgressError).length > 0) { $(harvestInProgressError).remove(); }
-
-    const plantLandParcelSelector = new PlantLandParcelSelector();
-    return plantLandParcelSelector.changeUnrollUrl(event, unrollElement);
-  });
-
-
-  on('selector:change', '.nested-parameters .nested-cultivation .intervention_targets_product .selector-search', function(event) {
-    const landParcelPlantSelectorElement = $(event.target).closest('.nested-cultivation').find('.land-parcel-plant-selector');
-    const productId = $(event.target).closest('.selector').find('.selector-value').val();
-
-    const nestedCultivationBlock = $(event.target).closest('.nested-cultivation');
-    const harvestInProgressError = $(nestedCultivationBlock).find('.harvest-in-progress-error');
-    if ($(harvestInProgressError).length > 0) { $(harvestInProgressError).remove(); }
-
-    interventionForm.checkPlantLandParcelSelector(productId, landParcelPlantSelectorElement);
-    return interventionForm.checkHarvestInProgress(event, productId, landParcelPlantSelectorElement);
-  });
-
-
-  on('keyup change dp.change', '.nested-fields.working-period input[data-intervention-updater]', function(event) {
-    let nestedProductParameterBlock = $('.nested-product-parameter.nested-cultivation');
-    if ($(nestedProductParameterBlock).length === 0) { nestedProductParameterBlock = $('.nested-product-parameter.nested-plant'); }
-    if ($(nestedProductParameterBlock).length === 0) { nestedProductParameterBlock = $('.nested-product-parameter.nested-land_parcel'); }
-
-    const productId = $(nestedProductParameterBlock).find('.selector .selector-value').val();
-
-    if (productId === "") { return; }
-
-    const landParcelPlantSelectorElement = $(nestedProductParameterBlock).find('.nested-product_parameter .land-parcel-plant-selector');
-
-    const unrollBlock = $(nestedProductParameterBlock).find('.intervention_targets_product .field-controls');
-    const harvestInProgressError = $(unrollBlock).find('.harvest-in-progress-error');
-
-    if ($(harvestInProgressError).length > 0) { $(harvestInProgressError).remove(); }
-
-    return interventionForm.checkHarvestInProgress(event, productId, landParcelPlantSelectorElement, nestedProductParameterBlock);
-  });
-
-
-  on('selector:change', '.nested-parameters .nested-plant .intervention_targets_product .selector-search', function(event, _selectedElement, wasInitializing) {
-    const landParcelPlantSelectorElement = $(event.target).closest('.nested-product_parameter').find('.land-parcel-plant-selector');
-    const productId = $(event.target).closest('.selector').find('.selector-value').val();
-
-    const nestedCultivationBlock = $(event.target).closest('.nested-product_parameter');
-    const harvestInProgressError = $(nestedCultivationBlock).find('.harvest-in-progress-error');
-    if ($(harvestInProgressError).length > 0) { $(harvestInProgressError).remove(); }
-
-    interventionForm.checkPlantLandParcelSelector(productId, landParcelPlantSelectorElement);
-    return interventionForm.checkHarvestInProgress(event, productId, landParcelPlantSelectorElement);
-  });
-
-  on('selector:change', "[data-selector-id=intervention_target_product_id]", function(event, _selectedElement, wasInitializing) {
-    if (wasInitializing) {
-      return;
-    }
-
-    const productId = $(this).next().val();
-    const $workingZoneAreaInput = $(this).closest('.nested-targets').find("[class$='targets_working_zone_area'] input");
-    if ($workingZoneAreaInput.length === 0) {
-      return;
-    }
-
-    return interventionForm.setWorkingZoneArea(productId, $workingZoneAreaInput);
-  });
-
-  on('change', '#compare-planned-and-realised', event => $.ajax({
-    url: '/backend/preferences/compare_planned_and_realised',
-    type: 'PATCH',
-    data: { value: event.target.checked },
-    success: data => {
-      return window.location.reload(true);
-    }
-  }));
-
-  on('click', '.calendar-img', function(event) {
-    if ($(event.target).parents('.task-data').attr('class').includes('no-request')) { return; }
-    const intervention_id = $(event.target).parents('.task').data('intervention').id;
-    return $.ajax({
-      url: '/backend/interventions/compare_realised_with_planned',
-      data: { intervention_id },
-      dataType: 'script',
-      success: data => {}
-    });
-  });
-
-  on('shown.bs.modal', '#compare-planned-with-realised', event => $('.details').each(function() {
-    const product_id = $(this).data('productId');
-    const type = $(this).data('type');
-    const same_elements = $('.details[data-product-id=' + product_id + '][data-type=' + type + ']');
-    if (same_elements.length === 1) {
-      $(this).find('h4').addClass("warning");
-      return true;
-    }
-
-    const planned_elements = $('.planned .details[data-product-id=' + product_id + '][data-type=' + type + ']');
-    const realised_elements = $('.realised .details[data-product-id=' + product_id + '][data-type=' + type + ']');
-    let planned_duration_sum = 0;
-    let realised_duration_sum = 0;
-    const data_selector = type === 'InterventionInput' ? 'quantity-population' : 'duration';
-    planned_elements.each(function() {
-      let planned_quantity = $(this).data(data_selector);
-      planned_quantity = parseFloat(planned_quantity);
-      return planned_duration_sum += planned_quantity;
-    });
-    realised_elements.each(function() {
-      let realised_quantity = $(this).data(data_selector);
-      realised_quantity = parseFloat(realised_quantity);
-      return realised_duration_sum += realised_quantity;
-    });
-
-    const min_interval_error = planned_duration_sum / PLANNED_REALISED_ACCEPTED_GAP[_.snakeCase(type)];
-    const max_interval_error = planned_duration_sum * PLANNED_REALISED_ACCEPTED_GAP[_.snakeCase(type)];
-    if ((min_interval_error >= realised_duration_sum) || (max_interval_error <= realised_duration_sum)) {
-      return $('.details[data-product-id=' + product_id + '][data-type=' + type + ']').find('.quantity').addClass("warning");
-    }
-  }));
-
-  Object.assign(interventionForm, {
-    displayCost(target, quantity, unitName) {
-
-      quantity = $(target).closest('.nested-fields').find('input[data-intervention-handler="quantity"]').val();
-      const productId = $(target).closest('.nested-product-parameter').find(".selector .selector-value").val();
-
-      const intervention = {};
-      intervention['quantity'] = quantity;
-      intervention['intervention_id'] = $('input[name="intervention_id"]').val();
-      intervention['product_id'] = productId;
-      intervention['existing_participation'] = $('.intervention-participation[data-product-id="' + productId + '"]').val();
-      intervention['intervention_started_at'] = $('#intervention_working_periods_attributes_0_started_at').val();
-      intervention['intervention_stopped_at'] = $('#intervention_working_periods_attributes_0_stopped_at').val();
-
-      if (unitName) {
-        intervention['unit_name'] = unitName;
-      }
-
-      if (Object.values(intervention).every( val => val === undefined)) { return; }
-
-      return $.ajax({
-        url: "/backend/interventions/costs/parameter_cost",
-        data: { intervention },
-        success(data, status, request) {
-          if (!data.human_amount.nature || (data.human_amount.nature !== "failed")) {
-            const nestedProductParameter = $(target).closest('.nested-product-parameter');
-
-            if ($(nestedProductParameter).find('.product-parameter-cost').length > 0) {
-              return $(nestedProductParameter).find('.product-parameter-cost-value').text(data.human_amount);
-            } else {
-              const parameterCostBlock = $('<div class="product-parameter-cost form-text"></div>');
-              parameterCostBlock.append('<span class="product-parameter-cost-label">Coût : </span>');
-              parameterCostBlock.append('<span class="product-parameter-cost-value">' + data.human_amount + '</span>');
-
-              return $(nestedProductParameter).find('.intervention_inputs_quantity').append(parameterCostBlock);
-            }
-          }
-        }
-      });
-    },
-
-    checkPlantLandParcelSelector(productId, landParcelPlantSelectorElement) {
-      return $.ajax({
-        url: `/backend/products/search_products/${ productId }/datas`,
-        success(data, status, request) {
-          if (data.type === 'LandParcel') {
-            return landParcelPlantSelectorElement.find('.land-parcel-radio-button').prop('checked', true);
-          } else {
-            return landParcelPlantSelectorElement.find('.plant-radio-button').prop('checked', true);
-          }
-        }
-      });
-    },
-
-    checkHarvestInProgress(event, productId, landParcelPlantSelectorElement, nestedCultivationBlock = null) {
-      const interventionNature = $('.intervention_nature input[type="hidden"]').val();
-
-      if (($('#is_harvesting').val() === "true") ||
-                  landParcelPlantSelectorElement.find('.land-parcel-radio-button').is(':checked') ||
-                  (interventionNature === "request")) { return; }
-
-      const interventionStartedAt = $('.intervention-started-at').val();
-
-      return $.ajax({
-        url: `/backend/products/interventions/${ productId }/has_harvesting`,
-        data: { intervention_started_at: interventionStartedAt },
-        success(data, status, request) {
-          if (!nestedCultivationBlock) { nestedCultivationBlock = $(event.target).closest('.nested-product-parameter'); }
-
-          const unrollBlock = $(nestedCultivationBlock).find('.intervention_targets_product .field-controls');
-          const harvestInProgressError = $(unrollBlock).find('.harvest-in-progress-error');
-
-          if ($(harvestInProgressError).length > 0) {
-            $(harvestInProgressError).remove();
-          }
-
-          if (data.has_harvesting) {
-           const unrollElement = $(nestedCultivationBlock).find('.intervention_targets_product .selector-search');
-
-           const error = $(`<span class='invalid-feedback harvest-in-progress-error'>${ unrollElement.attr('data-harvest-in-progress-error-message') }</span>`);
-           return $(unrollBlock).append(error);
-         }
-        }
-      });
-    },
-
-    setupStoppedAtInputBehaviour() {
-      const startedAtInput = document.querySelector("#intervention_working_periods_attributes_0_started_at");
-      if (!startedAtInput) { return; }
-
-      const fp = startedAtInput._flatpickr;
-      const hiddenInput = $('#intervention_working_periods_attributes_0_stopped_at');
-      let autoUpdateStoppedAt = '';
-      fp.set('onOpen', function(selectedDates) {
-        const oldDate = moment(selectedDates[0]);
-        const stopDate = moment(hiddenInput.val());
-        return autoUpdateStoppedAt = stopDate.diff(oldDate, 'seconds') === 3600;
-      });
-      return fp.set('onValueUpdate', function(selectedDates) {
-        if (autoUpdateStoppedAt) {
-          const newDate = moment(selectedDates[0]);
-          const displayedInput = hiddenInput.next('.flatpickr-input');
-          hiddenInput.val(moment(newDate).add(1, 'hours').format('Y-MM-DD H:mm'));
-          displayedInput.val(moment(newDate).add(1, 'hours').format('DD-MM-Y H:mm'));
-        }
-        const started_at = $('#intervention_working_periods_attributes_0_started_at').val();
-        return $(this).each(() => interventions.updateAvailabilityInstant(started_at));
-      });
-    },
-
-    setWorkingZoneArea(productId, $workingZoneAreaInput) {
-      return $.ajax({
-        url: `/backend/products/${productId}.json`,
-        success(data, status, request) {
-          const workingZoneAreaValue = data.netSurfaceAreaInHectare;
-          if (!workingZoneAreaValue) { return; }
-
-          return $workingZoneAreaInput.val(workingZoneAreaValue).trigger('input');
-        }
-      });
-    }
-  });
-
-
-
-  onReady(function() {
-
-    // interventions.hideKujakuFilters($('.view-toolbar a[data-janus-href="cobbles"]').hasClass('active'))
-
-    if ($('.new_intervention, .edit_intervention').length > 0) {
-      interventions.showInterventionParticipationsModal();
-    }
-
-
-    if ($('.edit_intervention').length > 0) {
-      $('.nested-association.nested-inputs .nested-product-parameter').each(function(index, parameter) {
-        const productParameterCostBlock = $(parameter).find('.product-parameter-cost');
-
-        if (productParameterCostBlock.length > 0) {
-          const target = $(parameter).find('.intervention_inputs_quantity');
-          return $(productParameterCostBlock).appendTo(target);
-        }
-      });
-    }
-
-    if (($('.taskboard').length > 0) && ($('.kujaku').length > 0)) {
-
-      const taskboard = new InterventionsTaskboard;
-      taskboard.initTaskboard();
-
-      const encodedUrlParams = $('.kujaku').find('form').serialize();
-      const urlParams = decodeURIComponent(encodedUrlParams).split("&");
-      const params = urlParams.reduce(function(map, obj) {
-        const param = obj.split("=");
-        map[param[0]] = param[1];
-        return map;
-      }
-      , {});
-
-      return interventions.addLazyLoading(taskboard, params);
-    }
-  });
-
-
-  class InterventionsTaskboard {
-
-    constructor() {
-      this.taskboard = new ekylibre.taskboard('#interventions', true);
-      this.taskboardModal = new ekylibre.modal('#taskboard-modal');
-    }
-
-    initTaskboard() {
-      this.addHeaderActionsEvent();
-      this.addEditIconClickEvent();
-      this.addDeleteIconClickEvent();
-      return this.addTaskClickEvent();
-    }
-
-    getTaskboard() {
-      return this.taskboard;
-    }
-
-    getTaskboardModal() {
-      return this.taskboardModal;
-    }
-
-    addHeaderActionsEvent() {
-
-      const instance = this;
-
-      return this.taskboard.addSelectTaskEvent(function(event) {
-
-          const selectedField = $(event.target);
-          const columnIndex = instance.getTaskboard().getColumnIndex(selectedField);
-          const header = instance.getTaskboard().getHeaderByIndex(columnIndex);
-          const checkedFieldsCount = instance.getTaskboard().getCheckedSelectFieldsCount(selectedField);
-
-          if (checkedFieldsCount === 0) {
-
-            return instance.getTaskboard().hiddenHeaderIcons(header);
-          } else {
-            return instance.getTaskboard().displayHeaderIcons(header);
-          }
-      });
-    }
-
-    addEditIconClickEvent() {
-
-      const instance = this;
-
-      return this.taskboard.getHeaderActions().find('.edit-tasks').on('click', function(event) {
-
-        const interventionsIds = instance._getSelectedInterventionsIds(event.target);
-        return $.ajax({
-          url: "/backend/interventions/modal",
-          data: {interventions_ids: interventionsIds},
-          success(data, status, request) {
-
-            return instance._displayModalWithContent(data);
-          }});
-      });
-    }
-
-
-    addDeleteIconClickEvent() {
-
-      const instance = this;
-
-      return $('.delete-tasks').on('click', function(event) {
-
-        stopEvent(event);
-
-        const confirmMessage = $(event.target).attr('data-confirm');
-        const answer = confirm(confirmMessage);
-
-        if (!answer) {
-          return;
-        }
-
-        let displayDeleteModal = true;
-        const columnSelector = event.target;
-        const interventionsIds = instance._getSelectedInterventionsIds(columnSelector);
-
-        const tasksWithAttribute = instance.getTaskboard().getColumnTasksFilledDataAttribute(columnSelector, 'data-request-intervention-id');
-
-        if (!tasksWithAttribute || (tasksWithAttribute.length === 0)) {
-          displayDeleteModal = false;
-        } else {
-          tasksWithAttribute.each(function(index, taskWithAttribute) {
-
-            const attributeValue = $(taskWithAttribute).attr('data-request-intervention-id');
-            const tasksWithThisAttributeValue = instance.getTaskboard().getColumnTasksByDataAttributeValue(columnSelector, 'data-request-intervention-id', attributeValue);
-
-            if (tasksWithThisAttributeValue && (tasksWithThisAttributeValue.length > 1)) {
-              return displayDeleteModal = false;
-            }
-          });
-        }
-
-        if (displayDeleteModal) {
-          return $.ajax({
-            url: "/backend/interventions/modal",
-            data: {modal_type: "delete", interventions_ids: interventionsIds},
-            success(data, status, request) {
-
-              return instance._displayModalWithContent(data);
-            }
-          });
-        } else {
-          return instance._removeInterventions(columnSelector, interventionsIds);
-        }
-
-      });
-    }
-
-    _removeInterventions(columnSelector, interventionsIds) {
-
-      const instance = this;
-
-      return $.ajax({
-        method: 'POST',
-        url: "/backend/interventions/change_state",
-        data: {
-          'intervention': {
-            interventions_ids: JSON.stringify(interventionsIds),
-            state: 'rejected'
-          }
-        },
-        success(data, status, request) {
-
-          interventionsIds.forEach(intervention_id => $('#interventions-list tr[id*="'+intervention_id+'"]').remove());
-
-          const selectedTasks = instance.getTaskboard().getSelectedTasksByColumnSelector(columnSelector);
-          selectedTasks.remove();
-
-          const titleElement = $(columnSelector).closest('.taskboard-header').find('.title');
-          const columnTitle = titleElement.text();
-          const beginInterventionCount = columnTitle.indexOf("(") + 1;
-          const columnInterventionCount = columnTitle.slice(beginInterventionCount, -1);
-          const newInterventionCount = parseInt(columnInterventionCount) - interventionsIds.length;
-          const newColumnTitle = columnTitle.slice(0, beginInterventionCount) + newInterventionCount+")";
-          titleElement.text(newColumnTitle);
-
-          if (newInterventionCount === 0) {
-            return $(columnSelector).closest('.taskboard-column').find('.tasks').remove();
-          }
-        }
-      });
-    }
-
-
-    _getSelectedInterventionsIds(columnSelector) {
-
-      const selectedTasks = this.taskboard.getSelectedTasksByColumnSelector(columnSelector);
-
-      const interventionsIds = [];
-      selectedTasks.each( function() {
-
-        const interventionDatas = JSON.parse($(this).attr('data-intervention'));
-        return interventionsIds.push(interventionDatas.id);
-      });
-
-      return interventionsIds;
-    }
-
-
-    addTaskClickEvent() {
-
-      const instance = this;
-
-      return this.taskboard.addTaskClickEvent(function(event) {
-
-        const element = $(event.target);
-
-        if (element.is(':input[type="checkbox"]') || ($(event.target).attr('class') === 'calendar-img')) {
-          return;
-        }
-
-        const task = element.closest('.task');
-
-        const intervention = JSON.parse(task.attr('data-intervention'));
-        return $.ajax({
-          url: "/backend/interventions/modal",
-          data: {intervention_id: intervention.id},
-          success(data, status, request) {
-
-            instance._displayModalWithContent(data);
-            return instance.getTaskboardModal().getModal().find('.dropup a').on('click', function(event) {
-
-              const dropdown = $(this).closest('.dropup');
-              dropdown.removeClass('open');
-
-              const dropdownButton = dropdown.find('.dropdown-toggle');
-              dropdownButton.text(dropdownButton.attr('data-disable-with'));
-              return dropdownButton.attr('disabled', 'disabled');
+import { nestedItem } from 'lib/nested_fields';
+import { numericalValue } from 'lib/calcul';
+import { Modal } from 'lib/ekylibre_modal';
+import { Taskboard } from 'lib/taskboard';
+import { data, dispatch, hide, isVisible, serializeForm, show, toParams } from 'lib/dom';
+import http, { turboStream } from 'lib/http';
+
+const one = (root, selector) => (root ? root.querySelector(selector) : null);
+const all = (root, selector) => (root ? [...root.querySelectorAll(selector)] : []);
+const allIn = (roots, selector) => roots.flatMap((root) => all(root, selector));
+const valueOf = (element) => (element ? element.value : undefined);
+// Value of the selector value field of the closest .selector
+const selectorValueOf = (element) => valueOf(one(element ? element.closest('.selector') : null, '.selector-value'));
+const getUrl = (url, params) => `${url}${url.includes('?') ? '&' : '?'}${toParams(params)}`;
+const html = (target) => http.get(target, { headers: { Accept: 'text/html, */*; q=0.01' } });
+
+export function install({ on, onReady, behaveOnce }) {
+    const PLANNED_REALISED_ACCEPTED_GAP = { intervention_doer: 1.2, intervention_tool: 1.2, intervention_input: 1.2 };
+    const noSubmit = (event) => event.preventDefault();
+    const { moment } = window;
+
+    // Interventions enhance data input through context computation: when an
+    // update is done, the server tells the impact on the other fields and on
+    // the updater itself if necessary
+    Object.assign(interventions, {
+        updateProcedureLevelAttributes(_form, attributes) {
+            Object.entries(attributes || {}).forEach(([name, properties]) => {
+                if (!properties.display) return;
+                document.querySelectorAll(`[data-intervention-parameter='${name}']`).forEach((parameter) => {
+                    const container = parameter.parentElement && parameter.parentElement.matches('.nested-association') ? parameter.parentElement : null;
+                    all(container, '.display-info').forEach((statusDisplay) => {
+                        all(statusDisplay, ' .status').forEach((status) => status.setAttribute('data-display-status', properties.display));
+                        show(statusDisplay);
+                    });
+                });
             });
-          }});
-      });
-    }
+        },
 
+        handleComponents(form, attributes, prefix = '') {
+            Object.entries(attributes || {}).forEach(([name, value]) => {
+                const subprefix = prefix + name;
+                if (/\w+_attributes$/.test(name)) {
+                    Object.entries(value || {}).forEach(([id, attrs]) => interventions.handleComponents(form, attrs, `${subprefix}_${id}_`));
+                    return;
+                }
+                const input = one(form, `#${prefix}component_id`);
+                let unrollPath = input ? input.getAttribute('data-selector') : null;
+                if (!unrollPath) return;
+                let assemblyId = attributes.assembly_id;
+                if (typeof assemblyId === 'undefined' || assemblyId === null) assemblyId = 'nil';
+                const componentReg = /(unroll\?.*scope.*components_of_product[^=]*)=([^&]*)(&?.*)/;
+                const oldAssemblyId = unrollPath.match(componentReg)[2];
+                unrollPath = unrollPath.replace(componentReg, `$1=${assemblyId}$3`);
+                input.setAttribute('data-selector', unrollPath);
+                if (assemblyId.toString() !== oldAssemblyId.toString()) {
+                    console.log('CLEAR');
+                    input.value = '';
+                }
+            });
+        },
 
-    _displayModalWithContent(data) {
+        handleDynascope(form, attributes, prefix = '') {
+            Object.entries(attributes || {}).forEach(([name, value]) => {
+                const subprefix = prefix + name;
+                if (/\w+_attributes$/.test(name)) {
+                    Object.entries(value || {}).forEach(([id, attrs]) => interventions.handleDynascope(form, attrs, `${subprefix}_${id}_`));
+                    return;
+                }
+                if (name !== 'attributes' || value == null) return;
+                Object.entries(value).forEach(([k, v]) => {
+                    const input = one(form, `#${prefix}${k}`);
+                    let unrollPath = input ? input.getAttribute('data-selector') : null;
+                    if (!unrollPath) return;
+                    Object.entries(v.dynascope || {}).forEach(([scopeKey, scopeValue]) => {
+                        const scopeReg = new RegExp(`(.*unroll\\\\?.*scope.*${scopeKey}[^=]*)=([^&]*)(&?.*)`);
+                        unrollPath = unrollPath.replace(scopeReg, `$1=${encodeURIComponent(scopeValue)}$3`);
+                    });
+                    input.setAttribute('data-selector', unrollPath);
+                });
+            });
+        },
 
-      this.taskboardModal.removeModalContent();
-      this.taskboardModal.getModalContent().append(data);
-      return this.taskboardModal.show();
-    }
-  }
+        toggleHandlers(form, attributes, prefix = '') {
+            Object.entries(attributes || {}).forEach(([name, value]) => {
+                const subprefix = prefix + name;
+                if (/\w+_attributes$/.test(name)) {
+                    Object.entries(value || {}).forEach(([id, attrs]) => interventions.toggleHandlers(form, attrs, `${subprefix}_${id}_`));
+                    return;
+                }
+                const select = one(form, `#${prefix}quantity_handler`);
+                if (!select) console.warn(`Cannot find #${prefix}quantity_handler <select>`);
+                const options = all(select, `option[value='${name}']`);
+                if (!options.length) console.warn(`Cannot find option ${name} of #${prefix}quantity_handler <select>`);
+                if (value) show(options); else hide(options);
+            });
+        },
 
-  true;
+        unserializeRecord(form, attributes, prefix = '', updaterId = null) {
+            Object.entries(attributes || {}).forEach(([name, initialValue]) => {
+                let value = initialValue;
+                const subprefix = prefix + name;
+                if (subprefix === updaterId) return; // Nothing to update
+                if (/\w+_attributes$/.test(name)) {
+                    interventions.unserializeList(form, value, `${subprefix}_`, updaterId);
+                    return;
+                }
+                all(form, `#${subprefix}`).forEach((element) => {
+                    if (Object.keys(attributes).includes('errors')) {
+                        const nested = element.parentElement && element.parentElement.matches('.nested-fields') ? element.parentElement : null;
+                        hide(all(nested, '.errors *'));
+                        Object.entries(attributes.errors || {}).forEach(([error, message]) => {
+                            if (typeof message !== 'undefined') show(all(nested, `.errors .${error}`));
+                        });
+                    }
+                    const editor = mapEditorFor(element);
+                    if (hasSelector(element)) {
+                        const selector = selectorFor(element);
+                        if (value !== selector.value()) {
+                            if (value === null) {
+                                console.log(`Clear #${subprefix}`);
+                                selector.clear();
+                            } else {
+                                console.log(`Updates #${subprefix} with: `, value);
+                                selector.value(value);
+                            }
+                        }
+                    } else if (editor) {
+                        value = JSON.parse(value);
+                        if ((value.geometries != null && value.geometries.length > 0) || (value.coordinates != null && value.coordinates.length > 0)) {
+                            editor.edit(value);
+                            try { editor.view('edit'); } catch (_error) { /* no edit view */ }
+                        }
+                    } else if (element.matches('select')) {
+                        const option = one(element, `option[value='${value === null ? '' : value}']`);
+                        option.selected = true;
+                    } else {
+                        let update = true;
+                        if (value === null && element.value === '') update = false;
+                        if (typeof value === 'number') {
+                            // When element doesn't have any value, numericalValue is 0
+                            if (value === numericalValue(element) && numericalValue(element) !== 0) update = false;
+                        } else if (value === element.value) {
+                            update = false;
+                        }
+                        // Don't clobber user input from a stale compute response:
+                        // - element is currently focused (user is typing)
+                        // - response wants to blank a field the user has already filled
+                        if (document.activeElement === element) update = false;
+                        if ((value === null || value === '') && element.value != null && element.value !== '') update = false;
+                        if (update) {
+                            console.log(`Updates #${subprefix} with: `, value);
+                            element.value = value;
+                            if (element.classList.contains('flatpickr-input')) {
+                                const displayed = element.nextElementSibling;
+                                if (displayed && displayed.matches('input.flatpickr-input')) displayed.value = moment(value).format('DD-MM-YYYY HH:mm');
+                            }
+                            dispatch(element, 'intervention-field:value-updated');
+                        }
+                    }
+                });
+            });
+        },
 
-  onReady(function() {
-    //TODO: Refacto this to not be coupled so tight to URL
-    let intervention;
-    if (window.location.pathname.includes('/backend/interventions/')) {
-      const path = window.location.pathname;
-      intervention = path.substring(path.lastIndexOf('/') + 1);
-      $.ajax({
-        url: '/backend/interventions/generate_buttons',
-        data: { interventions: [intervention] },
-        success: data => {
-          if (data !== null) {
-            return $('.main-toolbar').append(data);
-          }
-        }
-      });
-    }
+        unserializeList(form, list, prefix = '', updaterId) {
+            Object.entries(list || {}).forEach(([id, attributes]) => interventions.unserializeRecord(form, attributes, `${prefix}${id}_`, updaterId));
+        },
 
-    on('change', '#interventions-list .list-selector', e => {
-      e.stopImmediatePropagation();
-      const interventions = $.map( $(".list-data input:checked"), (n, i) => n.value);
-      $('.duplicate-intervention').remove();
+        updateAvailabilityInstant(newTime) {
+            if (newTime === '') return;
+            document.querySelectorAll('input.scoped-parameter').forEach((item) => {
+                let scopeUri = decodeURI(item.getAttribute('data-selector'));
+                const at = moment(newTime).format('YYYY-MM-DD HH:mm');
+                if (/targets/.test(item.dataset.interventionUpdater)) {
+                    const re = /(scope\[availables\]\[\]\[at\]=)(.*?)(&)(scope\[land_parcel_alive\]\[\]\[at\]=)(.*?)(&)/;
+                    scopeUri = scopeUri.replace(re, `$1${at}$3$4${at}$6`);
+                } else {
+                    const re = /(scope\[availables\]\[\]\[at\]=)(.*?)(&)/;
+                    scopeUri = scopeUri.replace(re, `$1${at}$3`);
+                }
+                item.setAttribute('data-selector', encodeURI(scopeUri));
+            });
+        },
 
-      return $.ajax({
-        url: '/backend/interventions/generate_buttons',
-        data: { interventions },
-        success: data => {
-          return $('.main-toolbar').append(data);
-        }
-      });
-    });
+        setWaiting(form, computing) {
+            computing.state = 'waiting';
+            form.addEventListener('submit', noSubmit);
+            all(form, '.form-actions input[type="submit"]').forEach((button) => { button.disabled = true; });
+        },
 
-    on('change', '.requests #check_nature', e => {
-      e.stopImmediatePropagation();
-      $(e.currentTarget).parent('.task');
-      $(e.currentTarget).closest('.taskboard-column').find(".taskboard-header");
-      const interventions = $.map($('.requests .tasks input:checked'), (n, i) => $(n).closest('.task').data().intervention.id);
-      $('.requests .duplicate-intervention').remove();
-      return $.ajax({
-        url: '/backend/interventions/generate_buttons',
-        data: { interventions, icon_btn: true },
-        success: data => {
-          if (data !== null) {
-            $('.requests .edit-tasks').after(`<i class='picto picto-plus duplicate-intervention' title='${data.translation}'></i>`);
-            return $('.duplicate-intervention').data('interventions', interventions);
-          }
-        }
-      });
-    });
+        setReady(form, computing) {
+            computing.state = 'ready';
+            form.removeEventListener('submit', noSubmit);
+            all(form, '.form-actions input[type="submit"]').forEach((button) => { button.disabled = false; });
+        },
 
-
-    $('#taskboard-modal').on('show.bs.modal', e => {
-      e.stopImmediatePropagation();
-      intervention = $(e.currentTarget).find(".modal-body").data().interventionId;
-      return $.ajax({
-        url: '/backend/interventions/generate_buttons',
-        data: { interventions: [intervention] },
-        success: data => {
-          if (data !== null) {
-            $(e.currentTarget).find('.duplicate-intervention').remove();
-            return $(e.currentTarget).find('.modal-footer').append(data);
-          }
-        }
-      });
-    });
-
-
-    on('click', '.duplicate-intervention', e => {
-      e.stopImmediatePropagation();
-      const {
-        interventions
-      } = $(e.currentTarget).data();
-      return $.ajax({
-        url: '/backend/interventions/duplicate_interventions',
-        data: { interventions },
-        success: data => {
-          let interventionModal;
-          if ($('#taskboard-modal').length > 0) {
-            interventionModal = new ekylibre.modal('#taskboard-modal');
-            interventionModal.hide();
-          } else {
-            interventionModal = new ekylibre.modal('#create-intervention-modal');
-            interventionModal.hide();
-          }
-          $('#wrap').after(data);
-          const duplicateModal = new ekylibre.modal('#duplicate-modal');
-          return duplicateModal.show();
-        }
-      });
-    });
-
-    on('click', '#duplicate-modal #validate-duplication', e => {
-      e.stopImmediatePropagation();
-      ({
-        intervention
-      } = $(e.currentTarget).data());
-      const {
-        interventions
-      } = $(e.currentTarget).data();
-      let duplicateModal = new ekylibre.modal('#duplicate-modal');
-      const date = $('#duplicate-modal #duplicate_date').val();
-      const form = $('.edit_intervention:visible');
-      return $.ajax({
-        type: 'post',
-        url: '/backend/interventions/create_duplicate_intervention',
-        data: { intervention, interventions, date, form: form.serialize() },
-        success: data => {
-          if (data === null) {
-            duplicateModal.hide();
-            return location.reload();
-          } else if (data.errors !== undefined) {
-            return $('#duplicate-modal .modal-header').append(`<div class='errors'>${data.errors}</div>`);
-          } else {
-            duplicateModal.hide();
-            $('#duplicate-modal').remove();
-            $('#wrap').after(data);
-            duplicateModal = new ekylibre.modal('#duplicate-modal');
-            return duplicateModal.show();
-          }
-        }
-      });
-    });
-
-    on('change intervention-field:value-updated', '.nested-fields.working-period input', () => updateHarvestDelayWarnings());
-
-    on('selector:change', ".nested-targets .intervention_targets_product", function(event, _selectedElement, wasInitializing) {
-      if (wasInitializing) { return; }
-      return updateHarvestDelayWarnings();
-    });
-
-    return on('cocoon:after-remove', '.nested-working_periods', () => updateHarvestDelayWarnings());
-  });
-
-  const queryDelayWarningsForPeriod = ($periodElement, $parcelSelectors) => {
-    console.log('retrieve succeeded');
-    const $dateInput = $periodElement.find("input[id*='started_at']")[0];
-    const $dateEndInput = $periodElement.find("input[id*='stopped_at']")[0];
-    const date = moment($dateInput.value).toISOString();
-    const dateEnd = moment($dateEndInput.value).toISOString();
-    const parcels = $parcelSelectors.get().map(e => $(e).find('.selector input:first-child').get(0) ).map(e => $(e).selector('value')).filter(e => e !== null);
-
-    if (parcels.length === 0) { return Promise.resolve([]); }
-
-    const params = {
-      date,
-      date_end: dateEnd,
-      targets: parcels
-    };
-
-    const intervention_id = $('#intervention_id').val();
-    if (intervention_id !== "") {
-      params['ignore_intervention'] = intervention_id;
-    }
-
-    let p = ajax.json({url: `/backend/interventions/validate_reentry_delay?${$.param(params)}`})
-      .then(filter_for('reentry'));
-
-    if ($('#updater').data('procedure-computing') === "harvesting") {
-      const p2 = ajax.json({url: `/backend/interventions/validate_harvest_delay?${$.param(params)}`})
-        .then(filter_for('harvest'));
-
-      p = Promise.all([p, p2]).then(array => {
-        const reentry = array[0];
-        const harvest = array[1];
-        return harvest.map(t => {
-          if (t.possible) {
-            return reentry.filter(el => el.id === t.id)[0];
-          } else {
-            return t;
-          }
-        });
-      });
-    }
-    return p;
-  };
-
-  var updateHarvestDelayWarnings = _.debounce(function() {
-    const $parcelSelectors = $('.nested-targets .intervention_targets_product');
-    const promises = $('.nested-fields.working-period').toArray().map(e => {
-      return queryDelayWarningsForPeriod($(e), $parcelSelectors);
-    });
-
-    return Promise.all(promises).then(values => {
-      removeHarvestWarnings($parcelSelectors);
-      return values.forEach(problems => {
-        const harvestImpossible = problems.filter(t => t.possible === false);
-        return displayWarningMessages(harvestImpossible);
-      });
-    });
-  }
-  , 400);
-
-
-  var filter_for = action => {
-    return data => {
-      return data.targets.map(t => {
-        t['action'] = action;
-        return t;
-      });
-    };
-  };
-
-  var removeHarvestWarnings = $parcelSelectors => {
-    return $parcelSelectors.find('.field-controls .harvest-warning').remove();
-  };
-
-  var displayWarningMessages = warnings => {
-    return (() => {
-      const result = [];
-      for (var data of Array.from(warnings)) {
-        var date = moment(data.date).format('DD-MM-YYYY HH:mm');
-        var harvestWarning = $(`.selector-value[value='${data.id}']`).closest('.field-controls');
-        var message = I18n.translate(`front-end.intervention.nature.${data.action}`);
-        harvestWarning.append(`<div class='harvest-warning'><i class='picto picto-clear'></i> <span>${message} ${date}</span></div>`);
-        if (($(".harvest-warning").length === 1) && (data.action === "reentry") && (moment.duration(data.period_duration).asHours() === 8)) {
-          var addTwoHours = I18n.translate("front-end.intervention.nature.add_two_hours");
-          result.push($(".harvest-warning").append(`<span>${addTwoHours}</span>`));
-        } else {
-          result.push(undefined);
-        }
-      }
-      return result;
-    })();
-  };
-
-  const settingForm = {
-    updateInsertedSettingName($settingField, insertedItem) {
-      const builtCount = $settingField.find(".parameter-setting").length;
-      const $nameInput = insertedItem.find('[name$="[name]"]');
-      const name = $nameInput.val();
-      const nameIndexRegex = /[0-9]*$/; //match 15 in 'Réglage nº15'
-      const newName = name.replace(nameIndexRegex, builtCount );
-      return $nameInput.val(newName);
-    }
-  };
-
-  on('cocoon:after-insert', '#parameter-settings', function(e, insertedItem ) {
-    return settingForm.updateInsertedSettingName($(this), insertedItem);
-  });
-
-  const productService = new ProductService();
-
-  var sprayerForm = {
-    selectors: {
-      toolInput: '.intervention_tools_product [data-selector]',
-      editSprayerLink: '#edit-product',
-      configureProductDiv: '#configure-product',
-      reloadSprayerLink: '#configure-product i'
-    },
-
-    handleConfigureProductDiv($nestedField) {
-     const $configureProductDiv = $nestedField.find(sprayerForm.selectors.configureProductDiv);
-     return $configureProductDiv.css('display', 'inline-block');
-   },
-
-    handleLinkToProductEdit($nestedField, id) {
-      const $editSprayerLink = $nestedField.find(sprayerForm.selectors.editSprayerLink);
-      return $editSprayerLink.attr("href", $editSprayerLink.attr("href").replace(/[0-9]*(?=\/edit)/, id));
-    },
-
-    setReadings($nestedField, readings) {
-      const regex = /\[([^\]\[]+)\]$/;
-      return (() => {
-        const result = [];
-        for (var _i in readings) {
-          var reading = readings[_i];
-          var $readingDiv = $nestedField.find(`.${reading.indicator_name}`);
-          result.push($readingDiv.find('input').each( function(_index) {
-            const match = regex.exec(this.name);
-            const name = match[1];
-            if (this.disabled === true) {
-              return this.setAttribute('value', reading['measure_value_unit_symbol']);
-            } else {
-              return this.setAttribute('value', reading[name]);
+        // Asks for a refresh of the values depending on the given updater
+        refresh(updater, options = {}) {
+            if (updater == null) {
+                console.error('Missing updater');
+                return false;
             }
-              // this.classList.add('disabled')
-          }));
+            const updaterId = updater.dataset.interventionUpdater;
+            if (updaterId == null) {
+                console.warn('No updater id, so no refresh');
+                return false;
+            }
+            const form = updater.closest('form');
+            all(form, "input[name='updater']").forEach((input) => { input.value = updaterId; });
+            const computing = one(form, '*[data-procedure]');
+            if (!computing) {
+                console.error('Cannot procedure element where compute URL is defined');
+                return false;
+            }
+            if (computing.state === 'waiting') return undefined;
+            interventions.setWaiting(form, computing);
+            return http.request({ method: 'patch', url: computing.dataset.procedure, data: serializeForm(form) }).then(({ data: result }) => {
+                console.group(`Unserialize intervention updated by ${updaterId}`);
+                // Updates elements with new values
+                interventions.toggleHandlers(form, result.handlers, 'intervention_');
+                interventions.handleComponents(form, result.intervention, 'intervention_', result.updater_id);
+                interventions.handleDynascope(form, result.intervention, 'intervention_', result.updater_id);
+                interventions.unserializeRecord(form, result.intervention, 'intervention_', result.updater_id);
+                interventions.updateProcedureLevelAttributes(form, result.procedure_states);
+                interventions.setReady(form, computing);
+                if (options.success != null) options.success.call(this, result);
+                console.groupEnd();
+
+                if (options.display_cost) {
+                    const target = options.targetted_element;
+                    const parentBlock = target.closest('.nested-product-parameter');
+                    const quantity = valueOf(one(parentBlock, 'input[data-intervention-field="quantity-value"]'));
+                    const unitName = valueOf(one(parentBlock, 'select[data-intervention-field="quantity-handler"]'));
+                    interventionForm.displayCost(target, quantity, unitName);
+                }
+
+                const isUsingMap = !document.querySelector("[data-intervention-updater$='working_zone_area_value']");
+                const isTargetProductUpdate = result.updater_id.includes('targets_attributes') && result.updater_id.includes('product_id');
+                if (isUsingMap && isTargetProductUpdate) refreshQuantityWithDelay();
+            }).catch(() => interventions.setReady(form, computing));
+        },
+
+        hideKujakuFilters(hideFilters) {
+            const feathers = [...document.querySelectorAll('.feathers input[name*="nature"], .feathers input[name*="state"]')].map((input) => input.closest('.feather')).filter(Boolean);
+            if (hideFilters) hide(feathers); else show(feathers);
+        },
+
+        showInterventionParticipationsModal() {
+            return on('click', '.has-intervention-participations', (event) => {
+                const target = event.target;
+                const interventionId = valueOf(document.querySelector('input[name="intervention_id"]'));
+                const productId = valueOf(one(target.closest('.nested-product-parameter'), '.selector .selector-value'));
+                const existingParticipation = valueOf(document.querySelector(`.intervention-participation[data-product-id="${productId}"]`));
+                const interventionStartedAt = valueOf(document.getElementById('intervention_working_periods_attributes_0_started_at'));
+
+                const nestedParameters = target.closest('.nested-parameters');
+                const doersParameters = nestedParameters ? [...nestedParameters.parentElement.children].filter((child) => child !== nestedParameters && child.matches('.nested-doers')) : [];
+                const tractor = target.closest('.nested-tractor');
+                const tractorsParameters = tractor && tractor.closest('.nested-tools') ? [tractor.closest('.nested-tools')] : [];
+                const doersToolsParameters = [...document.querySelectorAll('.nested-parameters.nested-doers, .nested-parameters.nested-tools')];
+                let interventionParticipations;
+                if (doersParameters.length > 0) {
+                    interventionParticipations = allIn(doersParameters, '.intervention-participation');
+                } else if (tractorsParameters.length > 0) {
+                    interventionParticipations = allIn(allIn(doersToolsParameters, '.nested-product-parameter.nested-driver, .nested-product-parameter.nested-tractor'), '.intervention-participation');
+                } else {
+                    interventionParticipations = allIn(allIn(doersToolsParameters, '.nested-product-parameter').filter((parameter) => !parameter.matches('.nested-tractor')), '.intervention-participation');
+                }
+                const newIntervention = document.getElementById('new_intervention');
+                const params = toParams({
+                    intervention_id: interventionId,
+                    product_id: productId,
+                    existing_participation: existingParticipation,
+                    participations: interventionParticipations.map((participation) => participation.value),
+                    intervention_started_at: interventionStartedAt,
+                    auto_calcul_mode: valueOf(document.getElementById('intervention_auto_calculate_working_periods')),
+                    intervention_form: newIntervention ? serializeForm(newIntervention).toString() : '',
+                });
+                http.post('/backend/intervention_participations/participations_modal', params, { headers: { Accept: 'text/html, */*; q=0.01' } }).then(({ data: content }) => {
+                    const modal = new Modal('#working_times');
+                    modal.removeModalContent();
+                    modal.appendContent(content);
+                    modal.show();
+                });
+            });
+        },
+
+        addLazyLoading(taskboard, params) {
+            let loadContent = false;
+            let currentPage = 1;
+            const taskHeight = 60;
+            const halfTaskList = 12;
+            const core = document.getElementById('core');
+            if (!core) return;
+            core.addEventListener('scroll', () => {
+                if (loadContent || core.scrollTop <= currentPage * halfTaskList * taskHeight) return;
+                currentPage += 1;
+                params.page = currentPage;
+                loadContent = true;
+                const compare = document.getElementById('compare-planned-and-realised');
+                const comparePlannedRealised = compare && compare.hasAttribute('checked') ? true : undefined;
+                turboStream(getUrl('/backend/interventions/change_page', { interventions_taskboard: params, compare_planned_realised: comparePlannedRealised })).then(() => {
+                    loadContent = false;
+                    taskboard.addTaskClickEvent();
+                });
+            });
+        },
+
+        generateItemsArrayFromId(input) {
+            const interventionField = document.getElementById('intervention_id');
+            const interventionId = interventionField && interventionField.value.length > 0 ? interventionField.value : undefined;
+            const purchaseId = valueOf(one(input.parentElement, '.selector-value'));
+            const arrays = [...document.querySelectorAll('.purchase-items-array')];
+            arrays.forEach((array) => array.replaceChildren());
+            if (!selectorFor(input).value()) return;
+            const header = "<li class='header-line'><span class='header-name'>Article</span><span class='header-quantity'>Quantité</span><span class='header-conditioning-unit'></span><span class='header-unit-pretax-amount'>PU HT</span><span class='header-amount'>Prix total</span></li>";
+            arrays.forEach((array) => array.insertAdjacentHTML('beforeend', header));
+            http.get('/backend/interventions/purchase_order_items', { params: { purchase_order_id: purchaseId, intervention_id: interventionId } }).then(({ data: result }) => {
+                result.items.forEach((item, index) => {
+                    const name = (attribute) => `intervention[receptions_attributes][0][items_attributes][${-index}][${attribute}]`;
+                    const line = [];
+                    if (interventionId != null && item.is_reception) line.push(`<span class='item-id'><input name='${name('id')}' value='${item.id}' type='hidden'></input></span>`);
+                    line.push(`<span class='item-name'><input name='${name('variant_id')}' value='${item.variant_id}' type='hidden'></input>${item.name}</span>`);
+                    line.push(`<span class='item-quantity'><input type='number' class='input-quantity' name='${name('conditioning_quantity')}' value ='${item.quantity}'></input></span>`);
+                    line.push(`<span class='item-conditioning-unit'><input name='${name('conditioning_unit_id')}' value='${item.conditioning_unit_id}' type='hidden'></input>${item.conditioning_unit_name}</span>`);
+                    line.push(`<span class='item-unit-pretax-amount'>${item.unit_pretax_amount}</span>`);
+                    line.push(`<span class='item-amount'>${item.unit_pretax_amount * item.quantity}</span>`);
+                    line.push(`<span class='item-role'><input name='${name('role')}' value='${item.role}' type='hidden'></input></span>`);
+                    line.push(`<span class='item-purchase-order-item-id'><input name='${name('purchase_order_item_id')}' value='${item.purchase_order_item}' type='hidden'></input></span>`);
+                    arrays.forEach((array) => array.insertAdjacentHTML('beforeend', `<li class='item-line'>${line.join('')}</li>`));
+                    if (document.querySelector('.cant-be-update')) allIn(arrays, '.item-line input').forEach((field) => { field.disabled = true; });
+                });
+            });
+        },
+
+        updateTotalAmount(input) {
+            const line = input.closest('li.item-line');
+            const totalAmount = parseFloat(input.value) * parseFloat((one(line, '.item-unit-pretax-amount') || {}).textContent);
+            all(line, '.item-amount').forEach((amount) => { amount.innerHTML = totalAmount.toFixed(2); });
+        },
+
+        isPurchaseOrderSelectorEnabled(input) {
+            const fields = input.closest('.fieldset-fields');
+            all(fields, '.reception-purchase').forEach((purchase) => { purchase.disabled = input.value.length === 0; });
+            if (document.querySelector('.cant-be-update')) all(fields, 'input').forEach((field) => { field.disabled = true; });
+        },
+    });
+
+    // Triggers
+
+    const refreshUpdaters = (success) => document.querySelectorAll('#working-periods *[data-intervention-updater]').forEach((updater) => interventions.refresh(updater, success ? { success } : {}));
+
+    on('cocoon:after-insert', () => {
+        document.querySelectorAll('input[data-map-editor]').forEach((input) => mapEditorFor(input));
+        refreshUpdaters(() => {
+            const startedAt = document.querySelector('.nested-fields.working-period:first-child input.intervention-started-at');
+            interventions.updateAvailabilityInstant(valueOf(startedAt));
+        });
+    });
+
+    on('cocoon:after-remove', () => refreshUpdaters());
+
+    on('mapchange', '*[data-intervention-updater]', (_event, updater) => interventions.refresh(updater));
+
+    onReady(() => {
+        // The first updater is enough: the returned values were all the same
+        // (except for a very specific case avoided this way)
+        const updater = document.querySelector('*[data-intervention-updater]');
+        if (updater) interventions.refresh(updater);
+        // Stopped_at is not automaticaly updated to started_at + 1 hour if stopped_at is manually updated
+        interventionForm.setupStoppedAtInputBehaviour();
+    });
+
+    const refreshWithCost = (event, updater) => interventions.refresh(updater, { display_cost: true, targetted_element: event.target });
+
+    on('selector:change', '*[data-intervention-updater]', (event, updater) => {
+        if (selectorDetail(event).wasInitializing) return;
+        refreshWithCost(event, updater);
+    });
+
+    on('keyup', 'input[data-selector]', (_event, input) => interventions.refresh(input));
+
+    on('keyup change', 'input[data-intervention-updater]:not([data-selector], .flatpickr-input)', refreshWithCost);
+
+    on('keyup change', 'select[data-intervention-updater]', refreshWithCost);
+
+    // Tools with an hour counter get their readings
+    const showHourCounter = (event) => {
+        const toolId = selectorValueOf(event.target);
+        http.get(`/backend/products/indicators/${toolId}/variable_indicators`).then(({ data: indicators }) => {
+            if (indicators.is_hour_counter === false) return;
+            const block = one(event.target.closest('.nested-product-parameter'), '.tool-nested-readings');
+            if (!block || block.classList.contains('visible')) return;
+            block.classList.remove('hidden');
+            block.classList.add('visible');
+            if (all(block, '.links').some(isVisible)) all(block, '.add-reading').forEach((link) => link.click());
+        });
+    };
+    on('selector:change', '.intervention_group_parameters_targets_product .selector-search', showHourCounter);
+    on('selector:change', '.intervention_tools_product .selector-search', showHourCounter);
+
+    on('selector:change', 'input[data-selector-id="intervention_doer_product_id"], input[data-selector-id="intervention_tool_product_id"]', (event) => {
+        const blockElement = event.target.closest('.nested-fields');
+        const participation = one(blockElement, '.intervention-participation');
+        if (participation) {
+            const newProductId = selectorValueOf(event.target);
+            const jsonParticipation = JSON.parse(participation.value);
+            jsonParticipation.product_id = newProductId;
+            participation.value = JSON.stringify(jsonParticipation);
+            participation.setAttribute('data-product-id', newProductId);
         }
-        return result;
-      })();
-    },
+        if (!one(blockElement, '.has-intervention-participations')) {
+            blockElement.insertAdjacentHTML('beforeend', `<div class="has-intervention-participations picto ${participation ? 'picto-timer' : 'picto-timer-off'}"></div>`);
+        }
+    });
 
-    updateReadingInputs($selector, id) {
-      return productService.get(id).then( product => sprayerForm.setReadings($selector, product.readings));
-    },
+    on('selector:change', 'input[data-generate-items]', (_event, input) => interventions.generateItemsArrayFromId(input));
 
-    onSelectorChange($selector, id) {
-      const $nestedField = $selector.parents(".nested-fields");
-      this.handleLinkToProductEdit($nestedField, id);
-      this.handleConfigureProductDiv($nestedField);
-      return this.updateReadingInputs($nestedField,id);
+    on('keyup change', 'input.input-quantity', (_event, input) => interventions.updateTotalAmount(input));
+
+    on('selector:change change', 'input.reception-supplier', (_event, input) => interventions.isPurchaseOrderSelectorEnabled(input));
+
+    behaveOnce('.reception-supplier', function markRequired() {
+        const receptions = this.closest('.nested-receptions');
+        const label = one(receptions, '.form-label');
+        if (!label) return;
+        label.classList.add('required');
+        label.insertAdjacentHTML('afterbegin', "<abbr title='Obligatoire'>*</abbr>");
+    });
+
+    const removeHarvestInProgressErrors = (root) => all(root, '.harvest-in-progress-error').forEach((error) => error.remove());
+
+    on('change', '.nested-parameters .nested-cultivation .land-parcel-plant-selector', (event) => {
+        const block = event.target.closest('.nested-cultivation');
+        const unrollElement = one(block, '.intervention_targets_product .selector-search');
+        const unrollValue = one(block, '.intervention_targets_product .selector-value');
+        if (unrollValue && unrollValue.value !== '') unrollValue.value = '';
+        removeHarvestInProgressErrors(block);
+        new PlantLandParcelSelector().changeUnrollUrl(event, unrollElement);
+    });
+
+    on('selector:change', '.nested-parameters .nested-cultivation .intervention_targets_product .selector-search', (event) => {
+        const block = event.target.closest('.nested-cultivation');
+        const landParcelPlantSelector = one(block, '.land-parcel-plant-selector');
+        const productId = selectorValueOf(event.target);
+        removeHarvestInProgressErrors(block);
+        interventionForm.checkPlantLandParcelSelector(productId, landParcelPlantSelector);
+        interventionForm.checkHarvestInProgress(event, productId, landParcelPlantSelector);
+    });
+
+    on('keyup change dp.change', '.nested-fields.working-period input[data-intervention-updater]', (event) => {
+        const block = document.querySelector('.nested-product-parameter.nested-cultivation')
+            || document.querySelector('.nested-product-parameter.nested-plant')
+            || document.querySelector('.nested-product-parameter.nested-land_parcel');
+        const productId = valueOf(one(block, '.selector .selector-value'));
+        if (!block || productId === '') return;
+        const landParcelPlantSelector = one(block, '.nested-product_parameter .land-parcel-plant-selector');
+        removeHarvestInProgressErrors(one(block, '.intervention_targets_product .field-controls'));
+        interventionForm.checkHarvestInProgress(event, productId, landParcelPlantSelector, block);
+    });
+
+    on('selector:change', '.nested-parameters .nested-plant .intervention_targets_product .selector-search', (event) => {
+        const block = event.target.closest('.nested-product_parameter');
+        const landParcelPlantSelector = one(block, '.land-parcel-plant-selector');
+        const productId = selectorValueOf(event.target);
+        removeHarvestInProgressErrors(block);
+        interventionForm.checkPlantLandParcelSelector(productId, landParcelPlantSelector);
+        interventionForm.checkHarvestInProgress(event, productId, landParcelPlantSelector);
+    });
+
+    on('selector:change', '[data-selector-id=intervention_target_product_id]', (event, input) => {
+        if (selectorDetail(event).wasInitializing) return;
+        const productId = valueOf(input.nextElementSibling);
+        const workingZoneAreaInput = one(input.closest('.nested-targets'), "[class$='targets_working_zone_area'] input");
+        if (!workingZoneAreaInput) return;
+        interventionForm.setWorkingZoneArea(productId, workingZoneAreaInput);
+    });
+
+    on('change', '#compare-planned-and-realised', (event) => {
+        http.request({ method: 'patch', url: '/backend/preferences/compare_planned_and_realised', data: new URLSearchParams({ value: event.target.checked }) })
+            .then(() => window.location.reload());
+    });
+
+    on('click', '.calendar-img', (event) => {
+        const taskData = event.target.closest('.task-data');
+        if (taskData && taskData.className.includes('no-request')) return;
+        const intervention = data(event.target.closest('.task'), 'intervention');
+        turboStream('/backend/interventions/compare_realised_with_planned', { params: { intervention_id: intervention.id } });
+    });
+
+    on('shown.bs.modal', '#compare-planned-with-realised', () => document.querySelectorAll('.details').forEach((details) => {
+        const productId = details.dataset.productId;
+        const type = details.dataset.type;
+        const matching = (scope) => [...document.querySelectorAll(`${scope}.details[data-product-id='${productId}'][data-type='${type}']`)];
+        if (matching('').length === 1) {
+            all(details, 'h4').forEach((title) => title.classList.add('warning'));
+            return;
+        }
+        const quantityName = type === 'InterventionInput' ? 'quantityPopulation' : 'duration';
+        const total = (elements) => elements.reduce((sum, element) => sum + parseFloat(element.dataset[quantityName]), 0);
+        const planned = total(matching('.planned '));
+        const realised = total(matching('.realised '));
+        const gap = PLANNED_REALISED_ACCEPTED_GAP[window._.snakeCase(type)];
+        if (planned / gap >= realised || planned * gap <= realised) {
+            allIn(matching(''), '.quantity').forEach((quantity) => quantity.classList.add('warning'));
+        }
+    }));
+
+    Object.assign(interventionForm, {
+        displayCost(target, _quantity, unitName) {
+            const quantity = valueOf(one(target.closest('.nested-fields'), 'input[data-intervention-handler="quantity"]'));
+            const parameter = target.closest('.nested-product-parameter');
+            const productId = valueOf(one(parameter, '.selector .selector-value'));
+            const intervention = {
+                quantity,
+                intervention_id: valueOf(document.querySelector('input[name="intervention_id"]')),
+                product_id: productId,
+                existing_participation: valueOf(document.querySelector(`.intervention-participation[data-product-id="${productId}"]`)),
+                intervention_started_at: valueOf(document.getElementById('intervention_working_periods_attributes_0_started_at')),
+                intervention_stopped_at: valueOf(document.getElementById('intervention_working_periods_attributes_0_stopped_at')),
+            };
+            if (unitName) intervention.unit_name = unitName;
+            if (Object.values(intervention).every((value) => value === undefined)) return undefined;
+            return http.get(getUrl('/backend/interventions/costs/parameter_cost', { intervention })).then(({ data: cost }) => {
+                if (cost.human_amount.nature && cost.human_amount.nature === 'failed') return;
+                if (one(parameter, '.product-parameter-cost')) {
+                    all(parameter, '.product-parameter-cost-value').forEach((value) => { value.textContent = cost.human_amount; });
+                } else {
+                    all(parameter, '.intervention_inputs_quantity').forEach((quantityField) => quantityField.insertAdjacentHTML('beforeend', `<div class="product-parameter-cost form-text"><span class="product-parameter-cost-label">Coût : </span><span class="product-parameter-cost-value">${cost.human_amount}</span></div>`));
+                }
+            });
+        },
+
+        checkPlantLandParcelSelector(productId, landParcelPlantSelector) {
+            return http.get(`/backend/products/search_products/${productId}/datas`).then(({ data: product }) => {
+                const radio = one(landParcelPlantSelector, product.type === 'LandParcel' ? '.land-parcel-radio-button' : '.plant-radio-button');
+                if (radio) radio.checked = true;
+            });
+        },
+
+        checkHarvestInProgress(event, productId, landParcelPlantSelector, nestedCultivationBlock = null) {
+            const interventionNature = valueOf(document.querySelector('.intervention_nature input[type="hidden"]'));
+            const landParcelRadio = one(landParcelPlantSelector, '.land-parcel-radio-button');
+            if (valueOf(document.getElementById('is_harvesting')) === 'true' || (landParcelRadio && landParcelRadio.checked) || interventionNature === 'request') return undefined;
+            const interventionStartedAt = valueOf(document.querySelector('.intervention-started-at'));
+            return http.get(`/backend/products/interventions/${productId}/has_harvesting`, { params: { intervention_started_at: interventionStartedAt } }).then(({ data: result }) => {
+                const block = nestedCultivationBlock || event.target.closest('.nested-product-parameter');
+                const unrollBlock = one(block, '.intervention_targets_product .field-controls');
+                removeHarvestInProgressErrors(unrollBlock);
+                if (!result.has_harvesting || !unrollBlock) return;
+                const unrollElement = one(block, '.intervention_targets_product .selector-search');
+                unrollBlock.insertAdjacentHTML('beforeend', `<span class='invalid-feedback harvest-in-progress-error'>${unrollElement ? unrollElement.getAttribute('data-harvest-in-progress-error-message') : ''}</span>`);
+            });
+        },
+
+        setupStoppedAtInputBehaviour() {
+            const startedAtInput = document.querySelector('#intervention_working_periods_attributes_0_started_at');
+            if (!startedAtInput) return;
+            const fp = startedAtInput._flatpickr;
+            const hiddenInput = document.getElementById('intervention_working_periods_attributes_0_stopped_at');
+            let autoUpdateStoppedAt = '';
+            fp.set('onOpen', (selectedDates) => {
+                autoUpdateStoppedAt = moment(hiddenInput.value).diff(moment(selectedDates[0]), 'seconds') === 3600;
+            });
+            fp.set('onValueUpdate', (selectedDates) => {
+                if (autoUpdateStoppedAt) {
+                    const newDate = moment(selectedDates[0]);
+                    hiddenInput.value = moment(newDate).add(1, 'hours').format('Y-MM-DD H:mm');
+                    const displayedInput = hiddenInput.nextElementSibling;
+                    if (displayedInput && displayedInput.matches('.flatpickr-input')) displayedInput.value = moment(newDate).add(1, 'hours').format('DD-MM-Y H:mm');
+                }
+                interventions.updateAvailabilityInstant(startedAtInput.value);
+            });
+        },
+
+        setWorkingZoneArea(productId, workingZoneAreaInput) {
+            return http.get(`/backend/products/${productId}.json`).then(({ data: product }) => {
+                const workingZoneAreaValue = product.netSurfaceAreaInHectare;
+                if (!workingZoneAreaValue) return;
+                workingZoneAreaInput.value = workingZoneAreaValue;
+                dispatch(workingZoneAreaInput, 'input');
+            });
+        },
+    });
+
+    // Taskboard of the interventions list: header actions on the selected
+    // tasks, task details in a modal
+    class InterventionsTaskboard {
+        constructor() {
+            this.taskboard = new Taskboard('#interventions', true);
+            this.taskboardModal = new Modal('#taskboard-modal');
+        }
+
+        initTaskboard() {
+            this.addHeaderActionsEvent();
+            this.addEditIconClickEvent();
+            this.addDeleteIconClickEvent();
+            this.addTaskClickEvent();
+        }
+
+        getTaskboard() {
+            return this.taskboard;
+        }
+
+        addHeaderActionsEvent() {
+            this.taskboard.addSelectTaskEvent((event) => {
+                const field = event.target;
+                const header = this.taskboard.getHeaderByIndex(this.taskboard.getColumnIndex(field));
+                if (this.taskboard.getCheckedSelectFieldsCount(field) === 0) {
+                    this.taskboard.hiddenHeaderIcons(header);
+                } else {
+                    this.taskboard.displayHeaderIcons(header);
+                }
+            });
+        }
+
+        addEditIconClickEvent() {
+            allIn(this.taskboard.getHeaderActions(), '.edit-tasks').forEach((icon) => icon.addEventListener('click', (event) => {
+                const ids = this.selectedInterventionsIds(event.target);
+                html(getUrl('/backend/interventions/modal', { interventions_ids: ids })).then(({ data: content }) => this.displayModalWithContent(content));
+            }));
+        }
+
+        addDeleteIconClickEvent() {
+            document.querySelectorAll('.delete-tasks').forEach((icon) => icon.addEventListener('click', (event) => {
+                stopEvent(event);
+                // eslint-disable-next-line no-alert
+                if (!window.confirm(event.target.getAttribute('data-confirm'))) return;
+                const columnSelector = event.target;
+                const ids = this.selectedInterventionsIds(columnSelector);
+                const tasksWithAttribute = this.taskboard.getColumnTasksFilledDataAttribute(columnSelector, 'data-request-intervention-id');
+                let displayDeleteModal = tasksWithAttribute.length > 0;
+                tasksWithAttribute.forEach((task) => {
+                    const value = task.getAttribute('data-request-intervention-id');
+                    if (this.taskboard.getColumnTasksByDataAttributeValue(columnSelector, 'data-request-intervention-id', value).length > 1) displayDeleteModal = false;
+                });
+                if (displayDeleteModal) {
+                    html(getUrl('/backend/interventions/modal', { modal_type: 'delete', interventions_ids: ids })).then(({ data: content }) => this.displayModalWithContent(content));
+                } else {
+                    this.removeInterventions(columnSelector, ids);
+                }
+            }));
+        }
+
+        removeInterventions(columnSelector, ids) {
+            const params = toParams({ intervention: { interventions_ids: JSON.stringify(ids), state: 'rejected' } });
+            return http.post('/backend/interventions/change_state', params).then(() => {
+                ids.forEach((id) => document.querySelectorAll(`#interventions-list tr[id*="${id}"]`).forEach((row) => row.remove()));
+                this.taskboard.getSelectedTasksByColumnSelector(columnSelector).forEach((task) => task.remove());
+                const header = columnSelector.closest('.taskboard-header');
+                const titleElement = one(header, '.title');
+                if (!titleElement) return;
+                const columnTitle = titleElement.textContent;
+                const begin = columnTitle.indexOf('(') + 1;
+                const count = parseInt(columnTitle.slice(begin, -1), 10) - ids.length;
+                titleElement.textContent = `${columnTitle.slice(0, begin)}${count})`;
+                if (count === 0) all(columnSelector.closest('.taskboard-column'), '.tasks').forEach((tasks) => tasks.remove());
+            });
+        }
+
+        selectedInterventionsIds(columnSelector) {
+            return this.taskboard.getSelectedTasksByColumnSelector(columnSelector).map((task) => JSON.parse(task.getAttribute('data-intervention')).id);
+        }
+
+        addTaskClickEvent() {
+            this.taskboard.addTaskClickEvent((event) => {
+                const element = event.target;
+                if (element.matches('input[type="checkbox"]') || element.getAttribute('class') === 'calendar-img') return;
+                const intervention = JSON.parse(element.closest('.task').getAttribute('data-intervention'));
+                html(getUrl('/backend/interventions/modal', { intervention_id: intervention.id })).then(({ data: content }) => {
+                    this.displayModalWithContent(content);
+                    all(this.taskboardModal.getElement(), '.dropup a').forEach((link) => link.addEventListener('click', () => {
+                        const dropdown = link.closest('.dropup');
+                        dropdown.classList.remove('open');
+                        all(dropdown, '.dropdown-toggle').forEach((button) => {
+                            button.textContent = button.getAttribute('data-disable-with');
+                            button.setAttribute('disabled', 'disabled');
+                        });
+                    }));
+                });
+            });
+        }
+
+        displayModalWithContent(content) {
+            this.taskboardModal.removeModalContent();
+            this.taskboardModal.appendContent(content);
+            this.taskboardModal.show();
+        }
     }
-  };
 
-  on('selector:change', sprayerForm.selectors.toolInput, function(_event, _selectedElement, was_initializing) {
-    if (was_initializing) {
-      return;
-    }
-    const id = $(this).next().val();
-    return sprayerForm.onSelectorChange($(this), id);
-  });
+    onReady(() => {
+        if (document.querySelector('.new_intervention, .edit_intervention')) interventions.showInterventionParticipationsModal();
 
-  on('click', sprayerForm.selectors.reloadSprayerLink, function(event) {
-    const $nestedField = $(this).parents(".nested-fields");
-    const productId = $nestedField.find(sprayerForm.selectors.toolInput).next().val();
-    return sprayerForm.updateReadingInputs($nestedField,productId);
-  });
-  
-  var refreshQuantityWithDelay =  () => $("*[data-intervention-updater$='quantity_value']").each(function(i) {
-    const that = this;
-    const debounceTime = 1000 * (1 + (i * 2)); // Refresh won't be performed if executed at the same time, each quantity refresh will be performed every seconds
-    return _.debounce( () => interventions.refresh($(that))
-    , debounceTime)();
-  });
+        if (document.querySelector('.edit_intervention')) {
+            document.querySelectorAll('.nested-association.nested-inputs .nested-product-parameter').forEach((parameter) => {
+                const cost = one(parameter, '.product-parameter-cost');
+                const target = one(parameter, '.intervention_inputs_quantity');
+                if (cost && target) target.append(cost);
+            });
+        }
 
-  const refreshQuantityWhenTargetChange = function() {
-    on('mapchange', "[data-intervention-updater$='working_zone']",
-      refreshQuantityWithDelay);
+        const kujakuForm = one(document.querySelector('.kujaku'), 'form');
+        if (document.querySelector('.taskboard') && document.querySelector('.kujaku')) {
+            const taskboard = new InterventionsTaskboard();
+            taskboard.initTaskboard();
+            const params = {};
+            decodeURIComponent(kujakuForm ? serializeForm(kujakuForm).toString() : '').split('&').forEach((pair) => {
+                const [name, value] = pair.split('=');
+                params[name] = value;
+            });
+            interventions.addLazyLoading(taskboard, params);
+        }
+    });
 
-    return on('input', "[data-intervention-updater$='working_zone_area_value']",
-      refreshQuantityWithDelay);
-  };
+    // Duplication of interventions
+    const appendButtons = (container, params) => http.get(getUrl('/backend/interventions/generate_buttons', params), { headers: { Accept: 'text/html, */*; q=0.01' } });
 
-  // Hack: we need to recompute quantity population when target change
-  return refreshQuantityWhenTargetChange();
+    onReady(() => {
+        // TODO: Refacto this to not be coupled so tight to URL
+        if (window.location.pathname.includes('/backend/interventions/')) {
+            const path = window.location.pathname;
+            const intervention = path.substring(path.lastIndexOf('/') + 1);
+            appendButtons(null, { interventions: [intervention] }).then(({ data: buttons }) => {
+                if (buttons !== null && buttons !== '') document.querySelectorAll('.main-toolbar').forEach((toolbar) => toolbar.insertAdjacentHTML('beforeend', buttons));
+            });
+        }
+
+        on('change', '#interventions-list .list-selector', (event) => {
+            event.stopImmediatePropagation();
+            const ids = [...document.querySelectorAll('.list-data input:checked')].map((input) => input.value);
+            document.querySelectorAll('.duplicate-intervention').forEach((button) => button.remove());
+            appendButtons(null, { interventions: ids }).then(({ data: buttons }) => {
+                document.querySelectorAll('.main-toolbar').forEach((toolbar) => toolbar.insertAdjacentHTML('beforeend', buttons ?? ''));
+            });
+        });
+
+        on('change', '.requests #check_nature', (event) => {
+            event.stopImmediatePropagation();
+            const ids = [...document.querySelectorAll('.requests .tasks input:checked')].map((input) => data(input.closest('.task'), 'intervention').id);
+            document.querySelectorAll('.requests .duplicate-intervention').forEach((button) => button.remove());
+            http.get(getUrl('/backend/interventions/generate_buttons', { interventions: ids, icon_btn: true }), { headers: { Accept: 'text/html, */*; q=0.01' } }).then(({ data: result }) => {
+                if (result === null || result === '') return;
+                document.querySelectorAll('.requests .edit-tasks').forEach((edit) => edit.insertAdjacentHTML('afterend', `<i class='picto picto-plus duplicate-intervention' title='${result.translation}'></i>`));
+                document.querySelectorAll('.duplicate-intervention').forEach((button) => { button.dataset.interventions = JSON.stringify(ids); });
+            });
+        });
+
+        const taskboardModal = document.getElementById('taskboard-modal');
+        if (taskboardModal) {
+            taskboardModal.addEventListener('show.bs.modal', (event) => {
+                event.stopImmediatePropagation();
+                const body = one(taskboardModal, '.modal-body');
+                const intervention = body ? data(body, 'interventionId') : undefined;
+                appendButtons(null, { interventions: [intervention] }).then(({ data: buttons }) => {
+                    if (buttons === null || buttons === '') return;
+                    all(taskboardModal, '.duplicate-intervention').forEach((button) => button.remove());
+                    all(taskboardModal, '.modal-footer').forEach((footer) => footer.insertAdjacentHTML('beforeend', buttons));
+                });
+            });
+        }
+
+        on('click', '.duplicate-intervention', (event, button) => {
+            event.stopImmediatePropagation();
+            http.get(getUrl('/backend/interventions/duplicate_interventions', { interventions: data(button, 'interventions') }), { headers: { Accept: 'text/html, */*; q=0.01' } }).then(({ data: content }) => {
+                new Modal(document.getElementById('taskboard-modal') ? '#taskboard-modal' : '#create-intervention-modal').hide();
+                document.getElementById('wrap').insertAdjacentHTML('afterend', content);
+                new Modal('#duplicate-modal').show();
+            });
+        });
+
+        on('click', '#duplicate-modal #validate-duplication', (event, button) => {
+            event.stopImmediatePropagation();
+            let duplicateModal = new Modal('#duplicate-modal');
+            const form = [...document.querySelectorAll('.edit_intervention')].find(isVisible);
+            const params = toParams({
+                intervention: data(button, 'intervention'),
+                interventions: data(button, 'interventions'),
+                date: valueOf(document.querySelector('#duplicate-modal #duplicate_date')),
+                form: form ? serializeForm(form).toString() : '',
+            });
+            http.post('/backend/interventions/create_duplicate_intervention', params, { headers: { Accept: 'text/html, */*; q=0.01' } }).then(({ data: result }) => {
+                if (result === null || result === '') {
+                    duplicateModal.hide();
+                    window.location.reload();
+                } else if (typeof result === 'object' && result.errors !== undefined) {
+                    document.querySelectorAll('#duplicate-modal .modal-header').forEach((header) => header.insertAdjacentHTML('beforeend', `<div class='errors'>${result.errors}</div>`));
+                } else {
+                    duplicateModal.hide();
+                    const modal = document.getElementById('duplicate-modal');
+                    if (modal) modal.remove();
+                    document.getElementById('wrap').insertAdjacentHTML('afterend', result);
+                    duplicateModal = new Modal('#duplicate-modal');
+                    duplicateModal.show();
+                }
+            });
+        });
+
+        on('change intervention-field:value-updated', '.nested-fields.working-period input', () => updateHarvestDelayWarnings());
+
+        on('selector:change', '.nested-targets .intervention_targets_product', (event) => {
+            if (selectorDetail(event).wasInitializing) return;
+            updateHarvestDelayWarnings();
+        });
+
+        on('cocoon:after-remove', '.nested-working_periods', () => updateHarvestDelayWarnings());
+    });
+
+    // Harvest and re-entry delay warnings
+    const filterFor = (action) => (result) => result.targets.map((target) => ({ ...target, action }));
+
+    const queryDelayWarningsForPeriod = (period, parcelSelectors) => {
+        const date = moment(one(period, "input[id*='started_at']").value).toISOString();
+        const dateEnd = moment(one(period, "input[id*='stopped_at']").value).toISOString();
+        const parcels = parcelSelectors
+            .map((selector) => one(selector, '.selector input:first-child'))
+            .map((input) => (input && selectorFor(input) ? selectorFor(input).value() : null))
+            .filter((id) => id !== null);
+        if (parcels.length === 0) return Promise.resolve([]);
+        const params = { date, date_end: dateEnd, targets: parcels };
+        const interventionId = valueOf(document.getElementById('intervention_id'));
+        if (interventionId !== '') params.ignore_intervention = interventionId;
+        let promise = ajax.json({ url: `/backend/interventions/validate_reentry_delay?${toParams(params)}` }).then(filterFor('reentry'));
+        if (data(document.getElementById('updater'), 'procedureComputing') === 'harvesting') {
+            const harvest = ajax.json({ url: `/backend/interventions/validate_harvest_delay?${toParams(params)}` }).then(filterFor('harvest'));
+            promise = Promise.all([promise, harvest]).then(([reentry, harvestDelays]) => harvestDelays.map((target) => (target.possible ? reentry.filter((element) => element.id === target.id)[0] : target)));
+        }
+        return promise;
+    };
+
+    const removeHarvestWarnings = (parcelSelectors) => allIn(parcelSelectors, '.field-controls .harvest-warning').forEach((warning) => warning.remove());
+
+    const displayWarningMessages = (warnings) => warnings.forEach((warning) => {
+        const date = moment(warning.date).format('DD-MM-YYYY HH:mm');
+        const message = window.I18n.translate(`front-end.intervention.nature.${warning.action}`);
+        document.querySelectorAll(`.selector-value[value='${warning.id}']`).forEach((value) => {
+            const controls = value.closest('.field-controls');
+            if (controls) controls.insertAdjacentHTML('beforeend', `<div class='harvest-warning'><i class='picto picto-clear'></i> <span>${message} ${date}</span></div>`);
+        });
+        const shown = document.querySelectorAll('.harvest-warning');
+        if (shown.length === 1 && warning.action === 'reentry' && moment.duration(warning.period_duration).asHours() === 8) {
+            shown[0].insertAdjacentHTML('beforeend', `<span>${window.I18n.translate('front-end.intervention.nature.add_two_hours')}</span>`);
+        }
+    });
+
+    const updateHarvestDelayWarnings = window._.debounce(() => {
+        const parcelSelectors = [...document.querySelectorAll('.nested-targets .intervention_targets_product')];
+        const promises = [...document.querySelectorAll('.nested-fields.working-period')].map((period) => queryDelayWarningsForPeriod(period, parcelSelectors));
+        return Promise.all(promises).then((values) => {
+            removeHarvestWarnings(parcelSelectors);
+            values.forEach((problems) => displayWarningMessages(problems.filter((target) => target.possible === false)));
+        });
+    }, 400);
+
+    // Settings of the parameters are named with their position
+    on('cocoon:after-insert', '#parameter-settings', (event, settings) => {
+        const inserted = nestedItem(event);
+        const nameInput = one(inserted, '[name$="[name]"]');
+        if (!nameInput) return;
+        const builtCount = all(settings, '.parameter-setting').length;
+        nameInput.value = nameInput.value.replace(/[0-9]*$/, builtCount);
+    });
+
+    // Sprayers: link to their edition and readings
+    const productService = new ProductService();
+    const sprayerForm = {
+        selectors: {
+            toolInput: '.intervention_tools_product [data-selector]',
+            editSprayerLink: '#edit-product',
+            configureProductDiv: '#configure-product',
+            reloadSprayerLink: '#configure-product i',
+        },
+
+        setReadings(nestedField, readings) {
+            const regex = /\[([^\][]+)\]$/;
+            Object.values(readings || {}).forEach((reading) => {
+                allIn(all(nestedField, `.${reading.indicator_name}`), 'input').forEach((input) => {
+                    const name = regex.exec(input.name)[1];
+                    input.setAttribute('value', input.disabled === true ? reading.measure_value_unit_symbol : reading[name]);
+                });
+            });
+        },
+
+        updateReadingInputs(nestedField, id) {
+            return productService.get(id).then((product) => sprayerForm.setReadings(nestedField, product.readings));
+        },
+
+        onSelectorChange(input, id) {
+            const nestedField = input.closest('.nested-fields');
+            all(nestedField, sprayerForm.selectors.editSprayerLink).forEach((link) => link.setAttribute('href', link.getAttribute('href').replace(/[0-9]*(?=\/edit)/, id)));
+            all(nestedField, sprayerForm.selectors.configureProductDiv).forEach((div) => { div.style.display = 'inline-block'; });
+            return this.updateReadingInputs(nestedField, id);
+        },
+    };
+
+    on('selector:change', sprayerForm.selectors.toolInput, (event, input) => {
+        if (selectorDetail(event).wasInitializing) return;
+        sprayerForm.onSelectorChange(input, valueOf(input.nextElementSibling));
+    });
+
+    on('click', sprayerForm.selectors.reloadSprayerLink, (_event, link) => {
+        const nestedField = link.closest('.nested-fields');
+        const tool = one(nestedField, sprayerForm.selectors.toolInput);
+        sprayerForm.updateReadingInputs(nestedField, valueOf(tool ? tool.nextElementSibling : null));
+    });
+
+    // Quantities are computed again when the target changes, each one a
+    // second after the previous one (simultaneous refreshes are dropped)
+    const refreshQuantityWithDelay = () => document.querySelectorAll("*[data-intervention-updater$='quantity_value']").forEach((updater, index) => {
+        window._.debounce(() => interventions.refresh(updater), 1000 * (1 + index * 2))();
+    });
+    on('mapchange', "[data-intervention-updater$='working_zone']", refreshQuantityWithDelay);
+    on('input', "[data-intervention-updater$='working_zone_area_value']", refreshQuantityWithDelay);
 }

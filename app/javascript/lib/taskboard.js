@@ -1,171 +1,122 @@
 // Taskboard of interventions: columns of selectable tasks with a header that
 // stays fixed while scrolling (former backend/taskboard.js, exposed as
-// ekylibre.taskboard to the legacy scripts)
-/* global $ */
+// ekylibre.taskboard). Getters return arrays of elements.
+import { elements } from 'lib/dom';
+
+const all = (roots, selector) => elements(roots).flatMap((root) => [...root.querySelectorAll(selector)]);
+const first = (target) => elements(target)[0];
+
 export class Taskboard {
-
-  constructor(selector, fixHeader) {
-    this.selector = selector;
-    this.taskboard = $(`${selector}`);
-    this.taskboardHeaders = $(this.taskboard).find('.taskboard-header');
-    this.tasks = $(this.taskboard).find('.tasks');
-    this.taskboardOffset = this.taskboard.offset();
-
-    if (fixHeader) {
-      this.addFixedHeaderEvent();
+    constructor(selector, fixHeader) {
+        this.selector = selector;
+        this.taskboard = document.querySelector(selector);
+        this.taskboardHeaders = all(this.taskboard, '.taskboard-header');
+        this.tasks = all(this.taskboard, '.tasks');
+        this.taskboardOffset = this.taskboard ? this.taskboard.getBoundingClientRect().top + window.scrollY : 0;
+        if (fixHeader) this.addFixedHeaderEvent();
     }
-  }
 
-  getTaskboard() {
-    return this.taskboard;
-  }
+    getTaskboard() {
+        return this.taskboard;
+    }
 
-  getTaskboardOffset() {
-    return this.taskboardOffset;
-  }
+    getColumns() {
+        return all(this.taskboard, '.taskboard-column');
+    }
 
-  getColumns() {
-    return this.getTaskboard().find('.taskboard-column');
-  }
+    getColumnIndex(target) {
+        const column = first(target) ? first(target).closest('.taskboard-column') : null;
+        return column ? column.getAttribute('data-column-index') : undefined;
+    }
 
-  getColumnIndex(selector) {
-    return $(selector).closest('.taskboard-column').attr('data-column-index');
-  }
+    getColumnByIndex(index) {
+        return [...document.querySelectorAll(`.taskboard-column[data-column-index="${index}"]`)];
+    }
 
-  getColumnByIndex(index) {
-    return $(`.taskboard-column[data-column-index=\"${index}\"]`);
-  }
+    getHeaders() {
+        return this.taskboardHeaders;
+    }
 
-  getHeaders() {
-    return this.taskboardHeaders;
-  }
+    getHeaderByIndex(index) {
+        return all(this.getColumnByIndex(index), '.taskboard-header');
+    }
 
-  getHeaderByIndex(index) {
-    return this.getColumnByIndex(index).find('.taskboard-header');
-  }
+    getHeaderActions() {
+        return all(this.taskboardHeaders, '.actions');
+    }
 
-  getHeaderTitle(selector) {
-    return $(selector).find('.title');
-  }
+    getHeaderIcons(header) {
+        return all(all(header, '.actions'), '.picto');
+    }
 
-  getHeaderActions() {
-    return this.taskboardHeaders.find('.actions');
-  }
+    hiddenHeaderIcons(header) {
+        this.getHeaderIcons(header).forEach((icon) => icon.classList.add('picto--invisible'));
+    }
 
-  getHeaderAction(headerAction) {
-    return $(headerAction).find('.actions');
-  }
+    displayHeaderIcons(header) {
+        this.getHeaderIcons(header).forEach((icon) => icon.classList.remove('picto--invisible'));
+    }
 
-  getHeaderIcons(headerSelector) {
-    return this.getHeaderAction(headerSelector).find('.picto');
-  }
+    getTasks() {
+        return all(this.tasks, '.task');
+    }
 
-  hiddenHeaderIcons(headerSelector) {
-    return this.getHeaderIcons(headerSelector).addClass('picto--invisible');
-  }
+    getSelectFieldsTasks() {
+        return all(this.getTasks(), '.task-select-field');
+    }
 
-  displayHeaderIcons(headerSelector) {
-    return this.getHeaderIcons(headerSelector).removeClass('picto--invisible');
-  }
+    getCheckedSelectedFields(target) {
+        const tasks = elements(target).map((element) => element.closest('.tasks')).filter(Boolean);
+        return all([...new Set(tasks)], '.task-select-field input[type="checkbox"]:checked');
+    }
 
-  getTasksBlocks() {
-    return this.tasks;
-  }
+    getCheckedSelectFieldsCount(target) {
+        return this.getCheckedSelectedFields(target).length;
+    }
 
-  getTasks() {
-    return this.getTasksBlocks().find('.task');
-  }
+    getCheckedTasks(target) {
+        return [...new Set(this.getCheckedSelectedFields(target).map((field) => field.closest('.task')).filter(Boolean))];
+    }
 
-  getSelectFieldsTasks() {
-    return this.getTasks().find('.task-select-field');
-  }
+    getTasksByIndex(index) {
+        return all(this.getColumnByIndex(index), '.tasks');
+    }
 
-  getTaskSelectField(taskSelector) {
-    return $(taskSelector).find('.task-select-field');
-  }
+    getSelectedTasksByColumnSelector(target) {
+        return this.getCheckedTasks(this.getTasksByIndex(this.getColumnIndex(target)));
+    }
 
+    getColumnTasksFilledDataAttribute(target, attribute) {
+        return all(this.getTasksByIndex(this.getColumnIndex(target)), '.task').filter((task) => task.getAttribute(attribute) !== '');
+    }
 
-  getCheckedSelectedFields(selector) {
-    return $(selector).closest('.tasks').find('.task-select-field input[type="checkbox"]:checked');
-  }
+    getColumnTasksByDataAttributeValue(target, attribute, value) {
+        return all(this.getTasksByIndex(this.getColumnIndex(target)), '.task').filter((task) => task.getAttribute(attribute) === value);
+    }
 
-  getCheckedSelectFieldsCount(selector) {
-    return this.getCheckedSelectedFields(selector).length;
-  }
+    addFixedHeaderEvent() {
+        const content = document.getElementById('content');
+        if (!content) return;
+        content.addEventListener('scroll', () => {
+            const fixed = content.scrollTop >= this.taskboardOffset;
+            const columns = this.getColumns();
+            this.getHeaders().forEach((header) => {
+                header.classList.toggle('taskboard-header--fixed', fixed);
+                header.style.top = fixed ? `${content.getBoundingClientRect().top + window.scrollY}px` : 'initial';
+                header.style.width = fixed && columns[0] ? `${columns[0].offsetWidth}px` : 'initial';
+            });
+        });
+    }
 
-  getCheckedTasks(selector) {
-    return this.getCheckedSelectedFields(selector).closest('.task');
-  }
+    addTaskClickEvent(callback) {
+        this.getTasks().forEach((task) => {
+            if (task.taskboardClick) return;
+            task.taskboardClick = true;
+            task.addEventListener('click', (event) => callback(event));
+        });
+    }
 
-  getTasksByIndex(index) {
-    return this.getColumnByIndex(index).find('.tasks');
-  }
-
-  getSelectedTasksByColumnSelector(selector) {
-    const columnIndex = this.getColumnIndex(selector);
-    const columnTasks = this.getTasksByIndex(columnIndex);
-
-    return this.getCheckedTasks(columnTasks);
-  }
-
-  getColumnTasksFilledDataAttribute(selector, dataAttribute) {
-    const columnIndex = this.getColumnIndex(selector);
-    const columnTasks = this.getTasksByIndex(columnIndex);
-
-    return columnTasks.find(".task").not('['+dataAttribute+'=""]');
-  }
-
-  getColumnTasksByDataAttributeValue(selector, dataAttribute, dataAttributeValue) {
-    const columnIndex = this.getColumnIndex(selector);
-    const columnTasks = this.getTasksByIndex(columnIndex);
-
-    return columnTasks.find(".task").filter('['+dataAttribute+'="'+dataAttributeValue+'"]');
-  }
-
-  getTaskColors(taskSelector) {
-    return $(taskSelector).find('.task-colors');
-  }
-
-  getTaskTexts(taskSelector) {
-    return $(taskSelector).find('.task-text');
-  }
-
-  getTaskDatas(taskSelector) {
-    return $(taskSelector).find('.task-datas');
-  }
-
-  getTaskActions(taskSelector) {
-    return $(taskSelector).find('.task-actions');
-  }
-
-
-
-  addFixedHeaderEvent() {
-    const taskboardTopOffset = this.getTaskboardOffset().top;
-
-    const instance = this;
-
-    return $('#content').scroll( function() {
-
-      const scroll = $('#content').scrollTop();
-
-      if (scroll >= taskboardTopOffset) {
-        instance.getHeaders().addClass('taskboard-header--fixed');
-        instance.getHeaders().css('top', $('#content').offset().top);
-        return instance.getHeaders().css('width', instance.getColumns().outerWidth());
-      } else {
-        instance.getHeaders().removeClass('taskboard-header--fixed');
-        instance.getHeaders().css('top', 'initial');
-        return instance.getHeaders().css('width', 'initial');
-      }
-    });
-  }
-
-  addTaskClickEvent(callback) {
-    return this.getTasks().on('click', event => callback(event));
-  }
-
-  addSelectTaskEvent(callback) {
-    return this.getSelectFieldsTasks().find('input[type="checkbox"]').on('change', event => callback(event));
-  }
+    addSelectTaskEvent(callback) {
+        all(this.getSelectFieldsTasks(), 'input[type="checkbox"]').forEach((input) => input.addEventListener('change', (event) => callback(event)));
+    }
 }

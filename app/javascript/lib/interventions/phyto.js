@@ -1,421 +1,326 @@
-// Phytosanitary products of intervention forms: allowed mentions, badges and messages, usages and doses (former backend/interventions_phyto.js).
+// Phytosanitary products of intervention forms: allowed mentions, badges and
+// messages, usages and doses (former backend/interventions_phyto.js).
 // Installed by the interventions controller: `on` binds document handlers
-// removed on disconnect, `onReady` runs once on the next turbo:load (the
-// former ready event).
-/* eslint-disable */
-export function install({ $, on }) {
-  const retrieveTargetsData = () => {
-    return $('[data-phytosanitary-target]').toArray()
-      .filter(el => !el.classList.contains('removed-nested-fields'))
-      .map(element => {
-        const shape_value = $(element).find('.intervention_targets_working_zone input').val() || $(element).find('.intervention_group_parameters_targets_working_zone input').val();
-        const working_zone_area_value = $(element).find('.intervention_targets_working_zone_area input').val() || $(element).find('.intervention_group_parameters_targets_working_zone_area input').val();
-        return {
-          id: $(element).find("[data-selector-id='intervention_target_product_id']").next('.selector-value').val(),
-          shape: shape_value,
-          working_zone_area_value
-        };
+// (called with the event and the matched element) removed on disconnect.
+import { nestedItem } from 'lib/nested_fields';
+import { dispatchSelector, selectorDetail, selectorFor } from 'lib/selector';
+import { mapEditorFor } from 'lib/map_editor';
+import { StateBadgeSet } from 'components/state_badge_set';
+import { data, dispatch, hide, show, toParams } from 'lib/dom';
+import http from 'lib/http';
+
+const one = (root, selector) => (root ? root.querySelector(selector) : null);
+const all = (root, selector) => (root ? [...root.querySelectorAll(selector)] : []);
+const valueOf = (element) => (element ? element.value : undefined);
+// Value field following a selector input
+const selectorValueField = (input) => {
+    const next = input ? input.nextElementSibling : null;
+    return next && next.matches('.selector-value') ? next : null;
+};
+const selectorValue = (input) => (input && selectorFor(input) ? selectorFor(input).value() : undefined);
+const postJSON = (url, values) => http.post(url, toParams(values), { headers: { Accept: 'application/json' } }).then(({ data: result }) => result);
+const productInputs = () => [...document.querySelectorAll("[data-selector-id='intervention_input_product_id']")];
+const activeMedicines = () => [...document.querySelectorAll('.nested-plant_medicine')].filter((element) => !element.classList.contains('removed-nested-fields'));
+
+export function install({ on }) {
+    const { moment, _ } = window;
+
+    const retrieveTargetsData = () => [...document.querySelectorAll('[data-phytosanitary-target]')]
+        .filter((element) => !element.classList.contains('removed-nested-fields'))
+        .map((element) => ({
+            id: valueOf(selectorValueField(one(element, "[data-selector-id='intervention_target_product_id']"))),
+            shape: valueOf(one(element, '.intervention_targets_working_zone input')) || valueOf(one(element, '.intervention_group_parameters_targets_working_zone input')),
+            working_zone_area_value: valueOf(one(element, '.intervention_targets_working_zone_area input')) || valueOf(one(element, '.intervention_group_parameters_targets_working_zone_area input')),
+        }));
+
+    const dates = (selector) => [...document.querySelectorAll(selector)].map((input) => (input.value ? new Date(input.value) : null)).filter(Boolean);
+    const retrieveMaxStoppedAt = () => moment(_.max(dates(".intervention-stopped-at[type='hidden']")));
+
+    let sprayingMap;
+
+    const productsInfos = {
+        display() {
+            if (this.debouncedDisplay == null) this.debouncedDisplay = _.debounce(this.displayNow.bind(this), 400);
+            return this.debouncedDisplay();
+        },
+
+        displayNow() {
+            if (this.inFlight) this.inFlight.abort();
+            document.querySelectorAll('.nested-plant_medicine').forEach((field) => this.clear(field));
+            const values = this.retrieveValues();
+            const controller = new AbortController();
+            this.inFlight = controller;
+            return http.post('/backend/registered_phytosanitary_products/get_products_infos', toParams(values), { headers: { Accept: 'application/json' }, signal: controller.signal })
+                .then(({ data: result }) => {
+                    Object.entries(result || {}).forEach(([id, infos]) => {
+                        document.querySelectorAll(`.selector-value[value='${id}']`).forEach((value) => {
+                            const productField = value.closest('.nested-plant_medicine');
+                            if (!productField) return;
+                            this.displayAllowedMentions(productField, infos.allowed_mentions);
+                            this.displayBadge(productField, infos.state, infos.check_conditions);
+                            this.displayMessages(productField, infos.messages);
+                        });
+                    });
+                })
+                .catch(() => {})
+                .finally(() => { if (this.inFlight === controller) this.inFlight = null; });
+        },
+
+        displayAllowedMentions(productField, allowedMentions) {
+            const selector = one(productField, '.intervention_inputs_product .selector');
+            all(productField, 'span.allowed-mentions').forEach((mentions) => { if (selector) selector.after(mentions); });
+            (allowedMentions || []).forEach((mention) => show(all(productField, `#${mention}`)));
+        },
+
+        displayBadge(productField, state, checkConditions) {
+            new StateBadgeSet(all(productField, '#intervention-products-badges')).setState(state);
+            if (checkConditions) show(all(productField, '.input-authorization__text'));
+        },
+
+        displayMessages(productField, messages) {
+            Object.entries(messages || {}).forEach(([key, value]) => {
+                if (key === 'usage') {
+                    all(productField, '.intervention_inputs_usage .field-controls .lights-message').forEach((message) => { message.innerHTML = '<span id="usage-authorization-message"></span>'; });
+                }
+                all(productField, `#${key}-authorization-message`).forEach((message) => { message.innerHTML = value.join('<br>'); });
+            });
+        },
+
+        clear(productField) {
+            hide(all(productField, '.allowed-mentions img'));
+            new StateBadgeSet(all(productField, '#intervention-products-badges')).setState(null);
+            hide(all(productField, '.input-authorization__text'));
+            all(productField, '#product-authorization-message').forEach((message) => { message.innerHTML = ''; });
+        },
+
+        retrieveValues() {
+            const productsData = activeMedicines().map((element) => ({
+                product_id: element.querySelector('.intervention_inputs_product input.selector-value').value,
+                usage_id: element.querySelector('.intervention_inputs_usage input.selector-value').value,
+                quantity: element.querySelector('.intervention_inputs_quantity input').value,
+                unit_name: element.querySelector('.intervention_inputs_quantity select').selectedOptions[0].dataset.handlerUnit,
+                input_id: element.querySelector('#intervention_parameter_id').value,
+                live_data: element.querySelector('.intervention_inputs_using_live_data input').value,
+            }));
+            return {
+                products_data: productsData.filter((product) => product.product_id !== ''),
+                targets_data: retrieveTargetsData().filter((target) => target.id !== ''),
+                intervention_id: valueOf(document.querySelector('input#intervention_id')),
+                intervention_started_at: moment(_.min(dates(".intervention-started-at[type='hidden']"))).format(),
+                intervention_stopped_at: retrieveMaxStoppedAt().format(),
+            };
+        },
+    };
+
+    const commonValues = (productField) => ({
+        product_id: selectorValue(one(productField, "[data-selector-id='intervention_input_product_id']")),
+        targets_data: retrieveTargetsData(),
+        intervention_id: valueOf(document.querySelector('input#intervention_id')),
+        input_id: valueOf(one(productField, '#intervention_parameter_id')),
+        live_data: valueOf(one(productField, '.intervention_inputs_using_live_data input')),
     });
-  };
 
-  const retrieveMaxStoppedAt = () => {
-    const stoppedAtDates = $(".intervention-stopped-at[type='hidden']").map(function() {
-      if ($(this).val()) { return new Date($(this).val()); } else { return null; }
+    const displayLights = (controls, application) => Object.entries(application || {}).forEach(([key, value]) => {
+        all(controls, '.lights').forEach((lights) => lights.classList.add(`lights-${key}`));
+        all(controls, '.lights-message').forEach((message) => {
+            if (key === 'stop') message.classList.add('warning');
+            message.textContent = `${value}`;
+        });
     });
 
-    return moment(_.max(_.compact(stoppedAtDates)));
-  };
+    const usageMainInfos = {
+        display(input, productField) {
+            this.clear(productField);
+            all(productField, "input[data-intervention-field='quantity-value']").forEach((element) => dispatch(element, 'input'));
+            const usageId = valueOf(selectorValueField(input));
+            if (!usageId) return undefined;
+            const values = { ...commonValues(productField), intervention_stopped_at: retrieveMaxStoppedAt().format() };
+            return postJSON(`/backend/registered_phytosanitary_usages/${usageId}/get_usage_infos`, values).then((result) => {
+                this.displayInfos(productField, result.usage_infos);
+                displayLights(input.closest('.field-controls'), result.usage_application);
+                this.displayAuthorizationDisclaimer(productField, result.modified);
+                sprayingMap.refresh();
+            });
+        },
 
-  const productsInfos = {
-    display() {
-      if (this._debouncedDisplay == null) { this._debouncedDisplay = _.debounce(this._displayNow.bind(this), 400); }
-      return this._debouncedDisplay();
-    },
+        displayAuthorizationDisclaimer(productField, modified) {
+            if (!modified) return;
+            hide([...document.querySelectorAll('.authorization-disclaimer--past')]);
+            show([...document.querySelectorAll('.authorization-disclaimer--present')]);
+            all(productField, '.intervention_inputs_using_live_data input').forEach((input) => { input.value = true; });
+        },
 
-    _displayNow() {
-      const that = this;
-      this._inFlight?.abort?.();
-      $('.nested-plant_medicine').each(function() { return that._clear($(this)); });
-      const values = this._retrieveValues();
+        displayInfos(productField, infos) {
+            Object.entries(infos || {}).forEach(([key, initialValue]) => {
+                let value = initialValue;
+                if (key === 'usage_conditions' && value !== null) value = value.replace(/\n/, '<br />');
+                all(productField, `[data-usage-attribute='${key}']`).forEach((element) => { element.innerHTML = value || '-'; });
+            });
+            show(all(productField, '.usage-infos-container'));
+        },
 
-      return this._inFlight = $.ajax({url: '/backend/registered_phytosanitary_products/get_products_infos',dataType: "json", data: values, method: 'POST'})
-       .done( data => {
-          return (() => {
-            const result = [];
-            for (var id in data) {
-              var infos = data[id];
-              var $productField = $(`.selector-value[value='${id}']`).closest('.nested-plant_medicine');
+        clear(productField) {
+            all(productField, '.lights').forEach((lights) => lights.classList.remove('lights-go', 'lights-caution', 'lights-stop'));
+            all(productField, '.lights-message').forEach((message) => {
+                message.classList.remove('warning');
+                message.textContent = '';
+            });
+            all(productField, '#product-authorization-message').forEach((message) => { message.textContent = ''; });
+            hide(all(productField, '.usage-infos-container'));
+        },
+    };
 
-              this._displayAllowedMentions($productField, infos.allowed_mentions);
-              this._displayBadge($productField, infos.state, infos.check_conditions);
-              result.push(this._displayMessages($productField, infos.messages));
-            }
-            return result;
-          })();
-        })
-       .always(() => { return this._inFlight = null; });
-    },
+    const usageDoseInfos = {
+        displayAll() {
+            document.querySelectorAll('.nested-plant_medicine').forEach((field) => this.display(one(field, "input[data-intervention-field='quantity-value']"), field));
+        },
 
-    _displayAllowedMentions($productField, allowedMentions) {
-      $productField.find('span.allowed-mentions').insertAfter($productField.find('.intervention_inputs_product .selector'));
-      return Array.from(allowedMentions).map((mention) =>
-        $productField.find(`#${mention}`).show());
-    },
+        display(quantityInput, productField) {
+            const medicine = quantityInput ? quantityInput.closest('.nested-plant_medicine') : productField;
+            all(medicine, '.intervention_inputs_quantity .lights').forEach((lights) => lights.classList.remove('lights-go', 'lights-caution', 'lights-stop'));
+            all(medicine, '.intervention_inputs_quantity .lights-message').forEach((message) => message.classList.remove('warning'));
+            const usageId = valueOf(selectorValueField(one(productField, "[data-selector-id='intervention_input_usage_id']")));
+            if (!usageId) return undefined;
+            const select = one(productField, '.intervention_inputs_quantity select');
+            const values = {
+                ...commonValues(productField),
+                quantity: valueOf(one(productField, '.intervention_inputs_quantity input')),
+                unit_name: select && select.selectedOptions[0] ? select.selectedOptions[0].dataset.handlerUnit : undefined,
+                spray_volume: valueOf(one(productField, "[data-intervention-field='spray-volume']")),
+            };
+            if (!values.product_id || !values.quantity || !values.unit_name || !values.targets_data) return undefined;
+            return postJSON(`/backend/registered_phytosanitary_usages/${usageId}/dose_validations`, values).then((result) => {
+                displayLights(one(medicine, '.intervention_inputs_quantity'), result.dose_validation);
+                usageMainInfos.displayAuthorizationDisclaimer(productField, result.modified);
+            });
+        },
+    };
 
-    _displayBadge($productField, state, checkConditions) {
-      new StateBadgeSet($productField.find('#intervention-products-badges')).setState(state);
-      if (checkConditions) { return $productField.find('.input-authorization__text').show(); }
-    },
+    sprayingMap = {
+        refresh() {
+            const value = this.retrieveValue();
+            // Usages chosen (jQuery map() dropped the empty values)
+            const usages = [...document.querySelectorAll("[data-selector-id='intervention_input_usage_id']")].map(selectorValue).filter((id) => id != null);
+            document.querySelectorAll('[data-map-editor]').forEach((element) => {
+                const editor = mapEditorFor(element);
+                if (!editor) return;
+                if (value && usages.length) {
+                    editor.displayOptionalOverlay(`aquatic_nta_${value}`);
+                } else if (!value && usages.length) {
+                    editor.hideOptionalOverlays();
+                } else {
+                    const defaultOverlay = (data(element, 'mapEditor') || {}).default_optional_data;
+                    if (defaultOverlay) editor.displayOptionalOverlay(defaultOverlay);
+                }
+            });
+        },
 
-    _displayMessages($productField, messages) {
-      return (() => {
-        const result = [];
-        for (var key in messages) {
-          var value = messages[key];
-          if (key === 'usage') {
-            var htmlString = '<span id="usage-authorization-message"></span>';
-            $productField.find('.intervention_inputs_usage .field-controls .lights-message').html(htmlString);
-          }
-          result.push($productField.find(`#${key}-authorization-message`).html(messages[key].join('<br>')));
-        }
-        return result;
-      })();
-    },
+        // Largest untreated aquatic buffer of the usages (formerly
+        // Math.max(array), NaN as soon as two usages had one)
+        retrieveValue() {
+            const values = [...document.querySelectorAll("[data-usage-attribute='untreated_buffer_aquatic']")].map((element) => parseFloat(element.textContent)).filter((value) => !Number.isNaN(value));
+            return values.length === 0 ? null : Math.max(...values);
+        },
+    };
 
-    _clear($productField) {
-      $productField.find('.allowed-mentions img').each(function() { return $(this).hide(); });
-      new StateBadgeSet($productField.find('#intervention-products-badges')).setState(null);
-      $productField.find('.input-authorization__text').hide();
-      return $productField.find('#product-authorization-message').html('');
-    },
+    const productListManager = {
+        retrieveProductsIds() {
+            return activeMedicines().map((element) => valueOf(element.querySelector('.intervention_inputs_product input.selector-value')));
+        },
 
-    _retrieveValues() {
-      const targetsData = retrieveTargetsData();
+        filterProducts() {
+            const ids = this.retrieveProductsIds();
+            productInputs().forEach((input) => this.filterProduct(input, ids));
+        },
 
-      const productsData = Array.from(document.querySelectorAll(".nested-plant_medicine"))
-        .filter(el => !el.classList.contains('removed-nested-fields'))
-        .map(element => {
-          return {
-            product_id: element.querySelector('.intervention_inputs_product input.selector-value').value,
-            usage_id: element.querySelector('.intervention_inputs_usage input.selector-value').value,
-            quantity: element.querySelector('.intervention_inputs_quantity input').value,
-            unit_name: element.querySelector('.intervention_inputs_quantity select').selectedOptions[0].dataset.handlerUnit,
-            input_id: element.querySelector('#intervention_parameter_id').value,
-            live_data: element.querySelector('.intervention_inputs_using_live_data input').value
-          };
-      });
+        filterProduct(input, ids) {
+            const url = new URL(window.location.origin.concat(input.getAttribute('data-selector')));
+            const selectedId = valueOf(selectorValueField(input));
+            url.searchParams.set('scope[excluding_ids]', ids.filter((id) => id !== selectedId));
+            input.setAttribute('data-selector', url.pathname.concat(url.search));
+        },
+    };
 
-      const interventionId = $('input#intervention_id').val();
+    // Spray volume of the master field copied to each product
+    const sprayVolume = {
+        primaryInput: ".master-spray-volume input[id$='measure_value_value']",
+        replicaInput: "[data-intervention-field='spray-volume']",
+        update(inputs, value, trigger = true) {
+            inputs.forEach((input) => {
+                input.value = value;
+                if (trigger) dispatch(input, 'change');
+            });
+        },
+    };
 
-      const startedAtDates = $(".intervention-started-at[type='hidden']").map(function() {
-        if ($(this).val()) { return new Date($(this).val()); } else { return null; }
-      });
+    on('input', sprayVolume.primaryInput, (_event, input) => sprayVolume.update([...document.querySelectorAll(sprayVolume.replicaInput)], input.value));
 
-      const minStartedAt = _.min(_.compact(startedAtDates));
+    on('cocoon:after-insert', '.nested-product-parameter', (event) => {
+        const value = [...document.querySelectorAll(sprayVolume.replicaInput)].map((input) => input.value).filter((v) => v !== '')[0];
+        sprayVolume.update(all(nestedItem(event), sprayVolume.replicaInput), value || '', false);
+    });
 
-      return {
-        products_data: _.reject(productsData, data => data.product_id === ''),
-        targets_data: _.reject(targetsData, data => data.id === ''),
-        intervention_id: interventionId,
-        intervention_started_at: moment(minStartedAt).format(),
-        intervention_stopped_at: retrieveMaxStoppedAt().format()
-      };
-    }
-  };
+    const changeProducts = () => productInputs().forEach((element) => dispatchSelector(element, 'selector:change'));
 
+    // Update products infos on target remove
+    on('cocoon:after-remove', '.nested-targets', changeProducts);
 
-  const usageMainInfos = {
-    display($input, $productField) {
-      this._clear($productField);
-      $productField.find("input[data-intervention-field='quantity-value']").trigger('input');
-      const usageId = $input.next('.selector-value').val();
-      if (!usageId) { return; }
-      const values = this._retrieveValues($productField);
+    on('cocoon:after-remove', '.nested-product-parameter', () => {
+        changeProducts();
+        productListManager.filterProducts();
+        sprayingMap.refresh();
+    });
 
-      return $.ajax({url: `/backend/registered_phytosanitary_usages/${usageId}/get_usage_infos`, dataType: "json", data: values, method: 'POST'})
-        .done( data => {
-          this._displayInfos($productField, data.usage_infos);
-          this._displayApplication($input, data.usage_application);
-          this.displayAuthorizationDisclaimer($productField, data.modified);
-          return sprayingMap.refresh();
-        });
-    },
+    on('selector:created', ".nested-plant_medicine [data-selector-id='intervention_input_product_id']", (_event, input) => productListManager.filterProduct(input, productListManager.retrieveProductsIds()));
 
-    displayAuthorizationDisclaimer($productField, modified) {
-      if (modified) {
-        $('.authorization-disclaimer--past').hide();
-        $('.authorization-disclaimer--present').show();
-        return $productField.find('.intervention_inputs_using_live_data input').val(true);
-      }
-    },
+    // Re-trigger all filters on target change
+    on('selector:change', "[data-selector-id='intervention_target_product_id']", (event) => {
+        if (selectorDetail(event).wasInitializing) return;
+        changeProducts();
+    });
 
-    _displayInfos($productField, infos) {
-      for (var key in infos) {
-        var value = infos[key];
-        if ((key === "usage_conditions") && (value !== null)) {
-          value = value.replace(/\n/, '<br />');
-        }
+    on('selector:change', "[data-selector-id='intervention_input_usage_id']", (event, input) => {
+        if (selectorDetail(event).wasInitializing) return;
+        productsInfos.display();
+        usageMainInfos.display(input, input.closest('.nested-plant_medicine'));
+    });
 
-        $productField.find(`[data-usage-attribute='${key}']`).html(value || '-');
-      }
+    // Refresh usages, allowed mentions and badges on product update
+    on('selector:change', "input[data-selector-id='intervention_input_product_id']", (event, input) => {
+        if (selectorDetail(event).wasInitializing) return;
+        productsInfos.display();
+        const usageInput = one(input.closest('.nested-plant_medicine'), "[data-selector-id='intervention_input_usage_id']");
+        if (input.value !== '' && usageInput) usageInput.disabled = false;
+        productListManager.filterProducts();
+    });
 
-      return $productField.find('.usage-infos-container').show();
-    },
+    // Update allowed doses on quantity change, and compute authorization badge again
+    on('input change', "input[data-intervention-field='quantity-value']", (_event, input) => {
+        productsInfos.display();
+        usageDoseInfos.display(input, input.closest('.nested-plant_medicine'));
+    });
 
-    _displayApplication($input, application) {
-      return (() => {
-        const result = [];
-        for (var key in application) {
-          var value = application[key];
-          var addedClass = key === 'stop' ? 'warning' : '';
-          $input.closest('.field-controls').find('.lights').addClass(`lights-${key}`);
-          result.push($input.closest('.field-controls').find('.lights-message').addClass(addedClass).text(`${value}`));
-        }
-        return result;
-      })();
-    },
+    on('input change', "input[data-intervention-field='spray-volume']", (_event, input) => {
+        productsInfos.display();
+        const medicine = input.closest('.nested-plant_medicine');
+        usageDoseInfos.display(one(medicine, "input[data-intervention-field='quantity-value']"), medicine);
+    });
 
-    _clear($productField) {
-      $productField.find('.lights').removeClass('lights-go lights-caution lights-stop');
-      $productField.find('.lights-message').removeClass('warning').text('');
-      $productField.find('#product-authorization-message').text('');
-      return $productField.find('.usage-infos-container').hide();
-    },
+    on('input change', "input[data-intervention-field='working-zone-area-value']", () => {
+        productsInfos.display();
+        usageDoseInfos.displayAll();
+    });
 
-    _retrieveValues($productField) {
-      const interventionId = $('input#intervention_id').val();
-      const inputId = $productField.find('#intervention_parameter_id').val();
-      const productId = $productField.find("[data-selector-id='intervention_input_product_id']").first().selector('value');
-      const liveData = $productField.find('.intervention_inputs_using_live_data input').val();
-      const $plantInputs = $('.nested-cultivation').filter(function() { return $(this).find("[data-selector-id='intervention_target_product_id']").first().selector('value'); });
-      const targetsData = retrieveTargetsData();
-      const stopped_at = retrieveMaxStoppedAt().format();
+    on('selector:clear', "[data-selector-id='intervention_input_usage_id']", () => {
+        document.querySelectorAll('.nested-plant_medicine').forEach((field) => usageMainInfos.displayAuthorizationDisclaimer(field, true));
+        sprayingMap.refresh();
+    });
 
-      return { product_id: productId, targets_data: targetsData, intervention_id: interventionId, input_id: inputId, live_data: liveData, intervention_stopped_at: stopped_at };
-    }
-  };
+    on('change intervention-field:value-updated', ".nested-fields.working-period input[type='hidden']", () => productsInfos.display());
 
+    on('cocoon:after-remove', '.nested-working_periods', () => productsInfos.display());
 
-  const usageDoseInfos = {
-    displayAll() {
-      const that = this;
-      return $('.nested-plant_medicine').each(function() { 
-        return that.display($(this).find("input[data-intervention-field='quantity-value']"), $(this));
-      });
-    },
+    on('mapeditor:optional_data_loaded', '[data-map-editor]', () => sprayingMap.refresh());
 
-    display($quantityInput, $productField) {
-      this._clearLights($quantityInput);
-      const usageId = $productField.find("[data-selector-id='intervention_input_usage_id']").next('.selector-value').val();
-      if (!usageId) { return; }
-      const values = this._retrieveValues($quantityInput, $productField);
-      if (!values.product_id || !values.quantity || !values.unit_name || !values.targets_data) { return; }
-
-      return $.ajax({url: `/backend/registered_phytosanitary_usages/${usageId}/dose_validations`, dataType: "json", data: values, method: 'POST'})
-        .done( data => {
-          this._displayDose($quantityInput, data);
-          return usageMainInfos.displayAuthorizationDisclaimer($productField, data.modified);
-        });
-    },
-
-    _displayDose($input, data) {
-      return (() => {
-        const result = [];
-        for (var key in data.dose_validation) {
-          var value = data.dose_validation[key];
-          var addedClass = key === 'stop' ? 'warning' : '';
-          $input.closest('.nested-plant_medicine').find('.intervention_inputs_quantity .lights').addClass(`lights-${key}`);
-          result.push($input.closest('.nested-plant_medicine').find('.intervention_inputs_quantity .lights-message').addClass(addedClass).text(`${value}`));
-        }
-        return result;
-      })();
-    },
-
-    _clearLights($input) {
-      $input.closest('.nested-plant_medicine').find('.intervention_inputs_quantity .lights').removeClass("lights-go lights-caution lights-stop");
-      return $input.closest('.nested-plant_medicine').find('.intervention_inputs_quantity .lights-message').removeClass("warning");
-    },
-
-    _retrieveValues($input, $productField) {
-      const interventionId = $('input#intervention_id').val();
-      const inputId = $productField.find('#intervention_parameter_id').val();
-      const productId = $productField.find("[data-selector-id='intervention_input_product_id']").first().selector('value');
-      const liveData = $productField.find('.intervention_inputs_using_live_data input').val();
-      const quantity = $productField.find('.intervention_inputs_quantity input').val();
-      const unitName = $productField.find('.intervention_inputs_quantity select').get(0).selectedOptions[0].dataset.handlerUnit;
-      const targetsData = retrieveTargetsData();
-      const sprayVolume = $productField.find("[data-intervention-field='spray-volume']").first().val();
-
-      return {
-        product_id: productId,
-        quantity,
-        unit_name: unitName,
-        targets_data: targetsData,
-        intervention_id: interventionId,
-        input_id: inputId,
-        live_data: liveData,
-        spray_volume: sprayVolume
-      };
-    }
-  };
-
-
-  var sprayingMap = {
-    refresh() {
-      const value = this._retrieveValue();
-      const usagesIds = $("[data-selector-id='intervention_input_usage_id']").map(function() { return $(this).selector('value'); });
-
-      return $('[data-map-editor]').each(function() {
-        if (value && !!usagesIds.length) {
-          return $(this).mapeditor('displayOptionalOverlay', `aquatic_nta_${value}`);
-        } else if (!value && !!usagesIds.length) {
-          return $(this).mapeditor('hideOptionalOverlays');
-        } else {
-          const defaultOverlay = $(this).data('map-editor').default_optional_data;
-          if (defaultOverlay) { return $(this).mapeditor('displayOptionalOverlay', defaultOverlay); }
-        }
-      });
-    },
-
-    _retrieveValue() {
-      let values = $("[data-usage-attribute='untreated_buffer_aquatic']").map(function() { return parseFloat($(this).text()); });
-      values = _.reject(values, val => isNaN(val));
-      if (_.isEmpty(values)) { return null; } else { return Math.max(values); }
-    }
-  };
-
-  var productListManager = {
-    retrieveProductsIds() {
-      return Array.from(document.querySelectorAll(".nested-plant_medicine"))
-          .filter(el => !el.classList.contains('removed-nested-fields'))
-          .map(element => {
-            const productInputelement = element.querySelector('.intervention_inputs_product input.selector-value');
-
-            if (productInputelement) {
-              return productInputelement.value;
-            }
-      });
-    },
-
-    filterProducts() {
-      const productsIds = productListManager.retrieveProductsIds();
-      const $productSelectors = $('[data-selector-id="intervention_input_product_id"]');
-      return $productSelectors.each(function() { return productListManager.filterProduct($(this), productsIds); });
-    },
-
-    filterProduct($productSelector, productsIds) {
-      const is_input = $productSelector.data('selectorId') === 'intervention_input_product_id';
-      const data_selector =  is_input ? $productSelector.attr('data-selector') : $productSelector.data('selector');
-      const url = new URL(window.location.origin.concat(data_selector));
-      const selectorId = $productSelector.next('.selector-value').val();
-      url.searchParams.set('scope[excluding_ids]', _.reject(productsIds, n => n === selectorId));
-      const dataSelectorUrl = url.pathname.concat(url.search);
-      $productSelector.data('selector', dataSelectorUrl);
-      return $productSelector.attr('data-selector', dataSelectorUrl);
-    }
-  };
-
-  var sprayVolume = {
-    selectors: {
-      primaryInput: ".master-spray-volume input[id$='measure_value_value']",
-      replicaInput: "[data-intervention-field='spray-volume']",
-    },
-
-    bindEvents() {
-      on('input', this.selectors.primaryInput, function() {
-        const $replicaInputs = $(sprayVolume.selectors.replicaInput);
-        return sprayVolume._updateReplicaInputs($replicaInputs, this.value);
-      });
-      
-      return on('cocoon:after-insert', '.nested-product-parameter', function(_e, $insertedItem) {
-        const $replicaInput = $insertedItem.find(sprayVolume.selectors.replicaInput);
-        const value = $(sprayVolume.selectors.replicaInput)
-          .toArray()
-          .filter( e => e.value !== '')
-          .map( e => e.value)[0];
-        return sprayVolume._updateReplicaInputs($replicaInput, value || '', false);
-      });
-    },
-
-    _updateReplicaInputs(replicaInputs, value, trigger ) {
-      if (trigger == null) { trigger = true; }
-      return replicaInputs.each(function() {
-        $(this).val(value);
-        if (trigger) { return $(this).trigger('change'); }
-      });
-    }
-  };
-
-  sprayVolume.bindEvents();
-
-  // Update products infos on target remove
-  on('cocoon:after-remove', '.nested-targets', () => $("[data-selector-id='intervention_input_product_id']").trigger('selector:change'));
-
-  on('cocoon:after-remove', '.nested-product-parameter', function() {
-    $("[data-selector-id='intervention_input_product_id']").trigger('selector:change');
-    productListManager.filterProducts();
-    return sprayingMap.refresh();
-  });
-
-  on('selector:created', ".nested-plant_medicine [data-selector-id='intervention_input_product_id']", function() {
-    return productListManager.filterProduct($(this), productListManager.retrieveProductsIds());
-  });
-
-  // Re-trigger all filters on target change
-  on('selector:change', "[data-selector-id='intervention_target_product_id']", function(event, _selectedElement, wasInitializing) {
-    if (wasInitializing) { return; }
-    return $("[data-selector-id='intervention_input_product_id']").trigger('selector:change');
-  });
-
-  on('selector:change', "[data-selector-id='intervention_input_usage_id']", function(event, _selectedElement, wasInitializing) {
-    if (wasInitializing) { return; }
-    productsInfos.display();
-    return usageMainInfos.display($(this), $(this).closest('.nested-plant_medicine'));
-  });
-
-  // Refresh usages, allowed mentions and badges on product update
-  on('selector:change', "input[data-selector-id='intervention_input_product_id']", function(event, _selectedElement, wasInitializing) {
-    if (wasInitializing) { return; }
-    productsInfos.display();
-    const $usageInput = $(this).closest('.nested-plant_medicine').find("[data-selector-id='intervention_input_usage_id']").first();
-    if ($(this).val() !== '') {
-      return $usageInput.attr('disabled', false);
-    }
-  });
-
-  on('selector:change', "input[data-selector-id='intervention_input_product_id']", function(event, _selectedElement, wasInitializing) {
-    if (wasInitializing) { return; }
-    return productListManager.filterProducts();
-  });
-
-  // Update allowed doses on quantity change
-  // And compute authorization badge again
-  on('input change', "input[data-intervention-field='quantity-value']", function() {
-    productsInfos.display();
-    return usageDoseInfos.display($(this), $(this).closest('.nested-plant_medicine'));
-  });
-
-  on('input change', "input[data-intervention-field='spray-volume']", function() {
-    productsInfos.display();
-    const $nestedPlantMedicine = $(this).closest('.nested-plant_medicine');
-    return usageDoseInfos.display($nestedPlantMedicine.find("input[data-intervention-field='quantity-value']"), $nestedPlantMedicine);
-  });
-  
-  on('input change', "input[data-intervention-field='working-zone-area-value']", function() {
-    productsInfos.display();
-    return usageDoseInfos.displayAll();
-  });
-
-  on('selector:clear', "[data-selector-id='intervention_input_usage_id']", function() {
-    $('.nested-plant_medicine').each(function() { return usageMainInfos.displayAuthorizationDisclaimer($(this), true); });
-    return sprayingMap.refresh();
-  });
-
-  on('change intervention-field:value-updated', ".nested-fields.working-period input[type='hidden']", () => productsInfos.display());
-
-  on('cocoon:after-remove', '.nested-working_periods', () => productsInfos.display());
-
-  on('mapeditor:optional_data_loaded', '[data-map-editor]', () => sprayingMap.refresh());
-
-  return on('mapchange', '[data-map-editor]', () => productsInfos.display());
+    on('mapchange', '[data-map-editor]', () => productsInfos.display());
 }
