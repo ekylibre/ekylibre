@@ -1,8 +1,15 @@
-// Converted from a classic script: top-level declarations stay global
 import { defineWidget, setUpWidget, widgetFor } from 'lib/widget';
 import { eventDetail } from 'lib/ujs';
 import { data, dispatch, extend, hide, isVisible, on, show, toggle } from 'lib/dom';
 import http from 'lib/http';
+import L from 'leaflet';
+import _ from 'lodash';
+import { I18n } from 'services/i18n';
+import { mapeditor } from 'lib/registries';
+import 'lib/leaflet';
+import 'lib/mapeditor/simple';
+import 'lib/mapeditor/categories';
+import 'lib/mapeditor/optional';
 
 // Map editor of the element (input), set up if needed for the fields
 // inserted and used in the same task
@@ -58,11 +65,6 @@ export function setUpMapEditor(element, options) {
       console.warn(`Invalid layer type: ${layer.type}`);
       return null;
     }
-  };
-
-  M.registerLayerType = function(name, klass) {
-    if (this.layerTypes == null) { this.layerTypes = {}; }
-    return this.layerTypes[name] = klass;
   };
 
   // allow to inject jquery objects and interpolate

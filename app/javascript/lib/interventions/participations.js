@@ -4,12 +4,13 @@
 // (called with the event and the matched element) removed on disconnect.
 import { interventionForm, participations } from 'lib/interventions/shared';
 import { hideModal } from 'lib/ekylibre_modal';
+import { I18n } from 'services/i18n';
+import moment from 'moment';
 
 const one = (root, selector) => (root ? root.querySelector(selector) : null);
 const valueOf = (selector) => (document.querySelector(selector) || {}).value;
 
 export function install({ on }) {
-    const { moment } = window;
 
     on('shown.bs.modal', '#working_times', (event) => {
         const first = one(event.target, '.participations .participation');
@@ -106,7 +107,7 @@ export function install({ on }) {
         },
 
         changeWorkingPeriod(element) {
-            const dateFormat = window.I18n.ext.datetimeFormat.fullJsFormat();
+            const dateFormat = I18n.ext.datetimeFormat.fullJsFormat();
             const participation = element.classList.contains('participation') ? element : element.closest('.participation');
             if (!participation) return;
             const hours = (one(participation, "input[data-is-hours-field='true']") || {}).value;

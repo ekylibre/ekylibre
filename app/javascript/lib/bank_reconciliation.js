@@ -5,6 +5,8 @@ import { eventDetail } from 'lib/ujs';
 import { dispatch, hide, show } from 'lib/dom';
 import { sum } from 'lib/calcul';
 import http from 'lib/http';
+import { I18n } from 'services/i18n';
+import moment from 'moment';
 
 const all = (root, selector) => (root ? [...root.querySelectorAll(selector)] : []);
 const one = (root, selector) => (root ? root.querySelector(selector) : null);
@@ -44,7 +46,7 @@ export class BankReconciliation {
     }
 
     addBankStatementItemInDateSection(date) {
-        const formatedDate = window.moment(date).format('YYYY-MM-DD');
+        const formatedDate = moment(date).format('YYYY-MM-DD');
         const paragraph = document.querySelector(`p[data-date='${formatedDate}']`);
         const dateSection = paragraph ? paragraph.closest('.date-section') : null;
         if (!dateSection) return false;
@@ -220,7 +222,7 @@ export class BankReconciliation {
     }
 
     clearButtonTemplate(bankStatementId, letter) {
-        const removeLabel = window.I18n.t('front-end.bank_reconciliation.remove');
+        const removeLabel = I18n.t('front-end.bank_reconciliation.remove');
         return `<div class='letter'>${letter}</div> <a href='/backend/bank-reconciliation/letters/${bankStatementId}?letter=${letter}' data-remote='true' rel='nofollow' data-method='delete' id='clear'> <i></i> <span>${removeLabel}</span> </a>`;
     }
 

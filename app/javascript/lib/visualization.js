@@ -1,7 +1,28 @@
-// Converted from a classic script: top-level declarations stay global
 import { defineWidget, setUpWidget, widgetFor } from 'lib/widget';
 import { data, extend, hide, isVisible, on, show } from 'lib/dom';
 import http from 'lib/http';
+import L from 'leaflet';
+import _ from 'lodash';
+import { I18n } from 'services/i18n';
+import { visualization } from 'lib/registries';
+import 'lib/core_ext';
+import 'lib/leaflet';
+import 'lib/visualization/color';
+import 'lib/visualization/band';
+import 'lib/visualization/gradient';
+import 'lib/visualization/bubbles';
+import 'lib/visualization/categories';
+import 'lib/visualization/choropleth';
+import 'lib/visualization/heatmap';
+import 'lib/visualization/path';
+import 'lib/visualization/paths';
+import 'lib/visualization/points';
+import 'lib/visualization/point_group';
+import 'lib/visualization/polyline';
+import 'lib/visualization/simple';
+import 'lib/visualization/optional';
+import 'lib/visualization/pause_group';
+import 'lib/visualization/sensor_group';
 
 // Visualization of the element (data-visualization), set up once
 export function visualizationFor(element) {
@@ -11,7 +32,6 @@ export function visualizationFor(element) {
 export function setUpVisualization(element, options) {
   return setUpWidget(element, 'visualization', options);
 }
-// Add sprockets directives below:
 //= require core_ext
 //= require visualization/color
 //= require_self
@@ -39,11 +59,6 @@ export function setUpVisualization(element, options) {
       console.warn(`Invalid layer type: ${layer.type}`);
       return null;
     }
-  };
-
-  V.registerLayerType = function(name, klass) {
-    if (this.layerTypes == null) { this.layerTypes = {}; }
-    return this.layerTypes[name] = klass;
   };
 
   // Generated colors in ruby

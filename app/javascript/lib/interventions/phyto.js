@@ -8,6 +8,8 @@ import { mapEditorFor } from 'lib/map_editor';
 import { StateBadgeSet } from 'components/state_badge_set';
 import { data, dispatch, hide, show, toParams } from 'lib/dom';
 import http from 'lib/http';
+import moment from 'moment';
+import _ from 'lodash';
 
 const one = (root, selector) => (root ? root.querySelector(selector) : null);
 const all = (root, selector) => (root ? [...root.querySelectorAll(selector)] : []);
@@ -23,7 +25,6 @@ const productInputs = () => [...document.querySelectorAll("[data-selector-id='in
 const activeMedicines = () => [...document.querySelectorAll('.nested-plant_medicine')].filter((element) => !element.classList.contains('removed-nested-fields'));
 
 export function install({ on }) {
-    const { moment, _ } = window;
 
     const retrieveTargetsData = () => [...document.querySelectorAll('[data-phytosanitary-target]')]
         .filter((element) => !element.classList.contains('removed-nested-fields'))

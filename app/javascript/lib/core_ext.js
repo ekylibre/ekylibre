@@ -1,4 +1,3 @@
-// Converted from a classic script: top-level declarations stay global
 // Core extension for vizualisation
 //
 String.prototype.camelize = function() {

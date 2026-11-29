@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { setUpVisualization, visualizationFor } from 'lib/visualization';
 import http from 'lib/http';
+import L from 'leaflet';
 
 // Map of the element (data-visualization, see VisualizationsHelper) with the
 // ui.visualization widget (lib/visualization). With the refresh-locations
@@ -31,7 +32,7 @@ export default class extends Controller {
             Object.keys(data).forEach((sensorId) => {
                 const marker = markers.find((layer) => layer.sensorId === parseInt(sensorId, 10));
                 const shadow = shadows.find((layer) => layer.markerSensorId === parseInt(sensorId, 10));
-                const position = new window.L.LatLng(data[sensorId].coordinates[1], data[sensorId].coordinates[0]);
+                const position = new L.LatLng(data[sensorId].coordinates[1], data[sensorId].coordinates[0]);
                 if (marker != null && shadow != null && !marker.getLatLng().equals(position)) {
                     marker.setLatLng(position);
                     shadow.setLatLng(position);

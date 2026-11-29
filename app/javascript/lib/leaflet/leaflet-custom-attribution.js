@@ -1,4 +1,4 @@
-// Converted from a classic script: top-level declarations stay global
+import L from 'leaflet';
 L.Control.Attribution.include({
   options: {
     position: "bottomright",

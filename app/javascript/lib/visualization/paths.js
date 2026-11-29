@@ -1,4 +1,3 @@
-// Converted from a classic script: top-level declarations stay global
 // visualization.Paths class
 // displays crumbs by intervention as a path
 //
@@ -31,6 +30,8 @@
 //                                               # This is what is used to draw the crumb on the map
 //  }
 import { extend } from 'lib/dom';
+import L from 'leaflet';
+import { visualization } from 'lib/registries';
 visualization.Paths = class Paths {
 
   constructor(layer, data, options) {

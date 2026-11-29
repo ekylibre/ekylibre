@@ -1,5 +1,6 @@
-// Converted from a classic script: top-level declarations stay global
 import { extend } from 'lib/dom';
+import L from 'leaflet';
+import { visualization } from 'lib/registries';
 visualization.Categories = class Categories {
 
   constructor(layer, data, options) {

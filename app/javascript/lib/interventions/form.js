@@ -17,6 +17,9 @@ import { Modal } from 'lib/ekylibre_modal';
 import { Taskboard } from 'lib/taskboard';
 import { data, dispatch, hide, isVisible, serializeForm, show, toParams } from 'lib/dom';
 import http, { turboStream } from 'lib/http';
+import { I18n } from 'services/i18n';
+import _ from 'lodash';
+import moment from 'moment';
 
 const one = (root, selector) => (root ? root.querySelector(selector) : null);
 const all = (root, selector) => (root ? [...root.querySelectorAll(selector)] : []);
@@ -30,7 +33,6 @@ const html = (target) => http.get(target, { headers: { Accept: 'text/html, */*; 
 export function install({ on, onReady }) {
     const PLANNED_REALISED_ACCEPTED_GAP = { intervention_doer: 1.2, intervention_tool: 1.2, intervention_input: 1.2 };
     const noSubmit = (event) => event.preventDefault();
-    const { moment } = window;
 
     // Interventions enhance data input through context computation: when an
     // update is done, the server tells the impact on the other fields and on
@@ -504,7 +506,7 @@ export function install({ on, onReady }) {
         const total = (elements) => elements.reduce((sum, element) => sum + parseFloat(element.dataset[quantityName]), 0);
         const planned = total(matching('.planned '));
         const realised = total(matching('.realised '));
-        const gap = PLANNED_REALISED_ACCEPTED_GAP[window._.snakeCase(type)];
+        const gap = PLANNED_REALISED_ACCEPTED_GAP[_.snakeCase(type)];
         if (planned / gap >= realised || planned * gap <= realised) {
             allIn(matching(''), '.quantity').forEach((quantity) => quantity.classList.add('warning'));
         }
@@ -835,18 +837,18 @@ export function install({ on, onReady }) {
 
     const displayWarningMessages = (warnings) => warnings.forEach((warning) => {
         const date = moment(warning.date).format('DD-MM-YYYY HH:mm');
-        const message = window.I18n.translate(`front-end.intervention.nature.${warning.action}`);
+        const message = I18n.translate(`front-end.intervention.nature.${warning.action}`);
         document.querySelectorAll(`.selector-value[value='${warning.id}']`).forEach((value) => {
             const controls = value.closest('.field-controls');
             if (controls) controls.insertAdjacentHTML('beforeend', `<div class='harvest-warning'><i class='picto picto-clear'></i> <span>${message} ${date}</span></div>`);
         });
         const shown = document.querySelectorAll('.harvest-warning');
         if (shown.length === 1 && warning.action === 'reentry' && moment.duration(warning.period_duration).asHours() === 8) {
-            shown[0].insertAdjacentHTML('beforeend', `<span>${window.I18n.translate('front-end.intervention.nature.add_two_hours')}</span>`);
+            shown[0].insertAdjacentHTML('beforeend', `<span>${I18n.translate('front-end.intervention.nature.add_two_hours')}</span>`);
         }
     });
 
-    const updateHarvestDelayWarnings = window._.debounce(() => {
+    const updateHarvestDelayWarnings = _.debounce(() => {
         const parcelSelectors = [...document.querySelectorAll('.nested-targets .intervention_targets_product')];
         const promises = [...document.querySelectorAll('.nested-fields.working-period')].map((period) => queryDelayWarningsForPeriod(period, parcelSelectors));
         return Promise.all(promises).then((values) => {
@@ -910,7 +912,7 @@ export function install({ on, onReady }) {
     // Quantities are computed again when the target changes, each one a
     // second after the previous one (simultaneous refreshes are dropped)
     const refreshQuantityWithDelay = () => document.querySelectorAll("*[data-intervention-updater$='quantity_value']").forEach((updater, index) => {
-        window._.debounce(() => interventions.refresh(updater), 1000 * (1 + index * 2))();
+        _.debounce(() => interventions.refresh(updater), 1000 * (1 + index * 2))();
     });
     on('mapchange', "[data-intervention-updater$='working_zone']", refreshQuantityWithDelay);
     on('input', "[data-intervention-updater$='working_zone_area_value']", refreshQuantityWithDelay);

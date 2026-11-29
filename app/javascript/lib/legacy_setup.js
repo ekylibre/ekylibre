@@ -9,8 +9,6 @@ installUjs();
 // Nested fields of forms (former cocoon.js)
 installNestedFields();
 
-window.L.Icon.Default.imagePath = '/assets';
-
 // Calculation library of the plugins (window.calcul)
 installCalcul(window.calcul);
 

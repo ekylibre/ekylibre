@@ -1,4 +1,4 @@
-// Converted from a classic script: top-level declarations stay global
+import L from 'leaflet';
 L.Draw.Polyline.include({
     __updatePosition: function (latlng, options) {
         var container, container_width, labelWidth, map_width, pos, styles;

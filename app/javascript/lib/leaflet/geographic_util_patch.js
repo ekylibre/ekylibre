@@ -1,4 +1,4 @@
-// Converted from a classic script: top-level declarations stay global
+import L from 'leaflet';
 L.GeographicUtil = class GeographicUtil {
   static Polygon(points, polyline) { // (Array of [lat,lng] pair)
     let point;

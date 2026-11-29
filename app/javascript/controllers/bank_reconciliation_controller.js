@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { on } from 'lib/dom';
 import { eventDetail } from 'lib/ujs';
 import { BankReconciliation } from 'lib/bank_reconciliation';
+import moment from 'moment';
 
 // Bank reconciliation list: lines are selected, lettered, completed or
 // removed, the list scrolls to the item given by scroll_to (former
@@ -56,8 +57,8 @@ export default class extends Controller {
         const matches = value.match(/\d+-\d+-\d+/g);
         if (!matches || matches.length !== 2) return;
         const url = new URL(window.location.href);
-        url.searchParams.set('period_start', window.moment(matches[0]).format('YYYY-MM-DD'));
-        url.searchParams.set('period_end', window.moment(matches[1]).format('YYYY-MM-DD'));
+        url.searchParams.set('period_start', moment(matches[0]).format('YYYY-MM-DD'));
+        url.searchParams.set('period_end', moment(matches[1]).format('YYYY-MM-DD'));
         if (window.location.href !== url.toString()) window.location.href = url.toString();
     }
 }

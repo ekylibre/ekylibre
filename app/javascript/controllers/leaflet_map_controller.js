@@ -1,10 +1,10 @@
 import { Controller } from '@hotwired/stimulus';
+import L from 'leaflet';
 
 // Map of geometries (data-map: box, background, geometries with their link,
 // view bounding box), see Backend::MapsHelper (former maps.js)
 export default class extends Controller {
     connect() {
-        const { L } = window;
         const element = this.element;
         if (element.mapLoaded === true) return;
         const options = JSON.parse(element.dataset.map);

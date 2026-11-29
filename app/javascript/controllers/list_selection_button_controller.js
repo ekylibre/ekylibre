@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { data, on } from 'lib/dom';
+import _ from 'lodash';
 
 // Button (a link, or a dropdown of links) acting on the rows checked in the
 // list of the page (former backend/shipments.js and
@@ -33,7 +34,7 @@ export default class extends Controller {
         const rows = selected.map((input) => input.closest('tr'));
         const ids = selected.map((input) => data(input, 'listSelector'));
         this.setUrls(ids);
-        const thirds = window._.uniq(window._.compact(rows.map((row) => data(row, `${this.thirdValue}Id`))));
+        const thirds = _.uniq(_.compact(rows.map((row) => data(row, `${this.thirdValue}Id`))));
         const excluded = Object.entries(this.excludedValue).some(([key, values]) => rows.some((row) => values.includes(data(row, key))));
         const required = this.requiredValue.every((key) => rows.every((row) => data(row, key) === true));
         this.buttons.forEach((button) => button.classList.toggle('disabled', !(ids.length > 0 && thirds.length === 1 && required && !excluded)));

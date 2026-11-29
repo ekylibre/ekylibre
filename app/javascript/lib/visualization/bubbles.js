@@ -1,5 +1,5 @@
-// Converted from a classic script: top-level declarations stay global
-// Add sprockets directives below:
+import L from 'leaflet';
+import { visualization } from 'lib/registries';
 //= require visualization/gradient
 //
 

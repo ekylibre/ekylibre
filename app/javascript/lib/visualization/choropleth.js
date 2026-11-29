@@ -1,7 +1,7 @@
-// Converted from a classic script: top-level declarations stay global
-// Add sprockets directives below:
 //= require visualization/gradient
 import { extend } from 'lib/dom';
+import L from 'leaflet';
+import { visualization } from 'lib/registries';
 
 visualization.Choropleth = class Choropleth extends visualization.Gradient {
 

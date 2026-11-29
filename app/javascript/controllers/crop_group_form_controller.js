@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import _ from 'lodash';
 
 // Crop group form: the crops are land parcels or plants according to the
 // target, which cannot change once crops are chosen, and chosen labels link to
@@ -53,7 +54,7 @@ export default class extends Controller {
 
     updateCrops() {
         const target = this.selectedTarget;
-        const type = window._.startCase(window._.camelCase(target)).replace(/ /g, '');
+        const type = _.startCase(_.camelCase(target)).replace(/ /g, '');
         this.element.querySelectorAll('input[id^="crop_group_items_attributes_"][id$="_crop_type"]').forEach((input) => { input.value = type; });
         this.element.querySelectorAll(CROP_UNROLLS).forEach((input) => { input.dataset.selector = `/backend/products/unroll?scope=${target}s`; });
     }

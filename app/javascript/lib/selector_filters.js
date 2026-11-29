@@ -4,6 +4,7 @@
 import { dispatchSelector, selectorFor } from 'lib/selector';
 import { elements, query } from 'lib/dom';
 import http from 'lib/http';
+import { I18n } from 'services/i18n';
 
 const nextValue = (input) => {
     const next = input.nextElementSibling;
@@ -47,7 +48,7 @@ export const filterableUnroll = {
             this.clear(filtered, data.clear);
             if (data.disable) this.disable(filtered, filtering, data.disable);
         }).catch((error) => {
-            this.disable(filtered, filtering, window.I18n.translate('front-end.unroll.server_error'));
+            this.disable(filtered, filtering, I18n.translate('front-end.unroll.server_error'));
             console.error('Error while trying to filter an unroll', error);
         });
     },

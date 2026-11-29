@@ -3,6 +3,7 @@ import { onPageLoad } from 'lib/page_load';
 import { selectorFor } from 'lib/selector';
 import http from 'lib/http';
 import { mapEditorFor } from 'lib/map_editor';
+import _ from 'lodash';
 
 // Activity production form: the support shape follows the cultivable zone,
 // the usage follows the production nature, the period follows the campaign,
@@ -33,7 +34,7 @@ export default class extends Controller {
             this.customName = this.element.querySelector('#activity_production_custom_name');
             this.namingParams = JSON.parse(this.preview.dataset.supportNamePreview).activity_production;
             const update = () => this.updatePreview();
-            const debounced = window._.debounce(update, 1000);
+            const debounced = _.debounce(update, 1000);
             on(this.customName, 'keyup', () => this.showLoader());
             on(this.customName, 'keyup', debounced);
             on(this.element.querySelector('input#activity_production_cultivable_zone_id'), 'unroll:selector:change', () => {
@@ -97,7 +98,7 @@ export default class extends Controller {
             this.preview.classList.remove('spinner', 'active');
             this.preview.textContent = data.name;
             this.setFreeFieldVisibility(data.has_free_field);
-        }).catch(() => window._.delay(() => this.preview.classList.add('loading-error'), 1000));
+        }).catch(() => _.delay(() => this.preview.classList.add('loading-error'), 1000));
     }
 
     setFreeFieldVisibility(visible) {

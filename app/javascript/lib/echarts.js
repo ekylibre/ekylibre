@@ -6,6 +6,8 @@
 // the chart of the first matching element.
 /* eslint-disable */
 import { data, elements, extend } from 'lib/dom';
+import 'legacy/npm/echarts/dist/echarts.min'; // window.echarts
+import { I18n } from 'services/i18n';
 
 
 const instances = new WeakMap();
@@ -93,8 +95,8 @@ const applyDefaultToolbox = function(opts) {
   if (opts.toolbox != null) { return; }
   let label = "Télécharger l'image";
   try {
-    if (window.I18n?.t != null) {
-      label = window.I18n.t("front-end.echarts.save_as_image") || label;
+    if (I18n?.t != null) {
+      label = I18n.t("front-end.echarts.save_as_image") || label;
     }
   } catch (error) {}
   opts.toolbox = {

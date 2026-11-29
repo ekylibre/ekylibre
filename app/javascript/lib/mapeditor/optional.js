@@ -1,4 +1,5 @@
-// Converted from a classic script: top-level declarations stay global
+import L from 'leaflet';
+import { mapeditor } from 'lib/registries';
 mapeditor.Optional = class Optional {
 
   constructor(layer, data, options) {

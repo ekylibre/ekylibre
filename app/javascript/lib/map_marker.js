@@ -1,6 +1,7 @@
-// Converted from a classic script: top-level declarations stay global
 import { defineWidget, setUpWidget } from 'lib/widget';
 import { data, extend } from 'lib/dom';
+import L from 'leaflet';
+import 'lib/leaflet';
 
 // Map marker of the element (input), set up once
 export function setUpMapMarker(element, options) {

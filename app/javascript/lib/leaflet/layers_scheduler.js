@@ -1,4 +1,4 @@
-// Converted from a classic script: top-level declarations stay global
+import L from 'leaflet';
 // The scheduler allows to render a layerGroup at a specified level (compared to others).
 // It "schedules" the layerGroup i.e. it replays layerGroup's rendering to the right time.
 L.LayersScheduler = L.Class.extend({

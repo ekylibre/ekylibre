@@ -18,8 +18,8 @@ import { ajaxErrorHandler, setStorageUnitName, stopEvent, toggleValidateButton }
 import { openDialog } from 'components/dialog';
 import _ from 'lodash';
 import L from 'leaflet';
-import 'leaflet-draw';
-import 'lib/leaflet/default-icon';
+import 'lib/leaflet';
+import { mapeditor, visualization } from 'lib/registries';
 import { MasterProductionService } from 'services/masterProductionService';
 import { VarietyService } from 'services/varietyService';
 import { CultivableZoneService } from 'services/cultivableZoneService';
@@ -30,7 +30,6 @@ import { Modal } from 'lib/ekylibre_modal';
 import { Taskboard } from 'lib/taskboard';
 import { echartFor } from 'lib/echarts';
 
-import 'components/map/pause-icon';
 
 export let Ekylibre = {
     ajax,
@@ -67,11 +66,11 @@ export let globals = {
         openFromElementDataAttributes,
         openRemote,
     },
-    mapeditor: {},
+    mapeditor,
     StateBadgeSet,
     StateSet,
     geocodingInput,
-    visualization: {},
+    visualization,
 };
 
 export let vendors = {
