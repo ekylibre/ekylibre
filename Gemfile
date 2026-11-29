@@ -82,8 +82,9 @@ gem 'solid_cache', '~> 1.0'
 gem 'solid_queue', '~> 1.1'
 
 # Reference data
-# Vendored (0.9.8 pins zeitwerk ~> 2.4.0, incompatible with Rails 7)
-gem 'onoma', path: 'vendor/gems/onoma'
+# onoma 0.9.8 with Ruby 3 keyword arguments and Zeitwerk 2.x (upstream:
+# gitlab.com/ekylibre/onoma pins zeitwerk ~> 2.4.0)
+gem 'onoma', github: 'burisu/onoma', branch: 'ruby3-zeitwerk'
 
 # Parse LALR or LR-1 grammars
 gem 'treetop', '~> 1.6'

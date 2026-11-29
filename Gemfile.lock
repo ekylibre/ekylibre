@@ -1,4 +1,14 @@
 GIT
+  remote: https://github.com/burisu/onoma.git
+  revision: d8841c74d63c303118a783bb93768885825e4135
+  branch: ruby3-zeitwerk
+  specs:
+    onoma (0.9.8)
+      activesupport (>= 4.2)
+      nokogiri (>= 1.10.4)
+      zeitwerk (~> 2.4)
+
+GIT
   remote: https://github.com/ekylibre/agric.git
   revision: 47c3cffa627350453788f4678db35c7d655e52a3
   branch: master
@@ -13,14 +23,6 @@ GIT
   specs:
     xml_errors_parser (0.0.3)
       i18n
-
-PATH
-  remote: vendor/gems/onoma
-  specs:
-    onoma (0.9.8)
-      activesupport (>= 4.2)
-      nokogiri (>= 1.10.4)
-      zeitwerk (~> 2.4)
 
 GEM
   remote: https://rubygems.org/
