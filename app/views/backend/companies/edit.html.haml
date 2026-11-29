@@ -9,7 +9,7 @@
     = f.input(:siret_number, wrapper: :append) do
       = f.input_field :siret_number
       - if f.object.siren_number
-        %span.add-on= link_to(f.object.siren_number.to_s,"https://societe.ninja/data.php?siren=#{f.object.siren_number.to_s}" , target: :_blank)
+        %span.input-group-text= link_to(f.object.siren_number.to_s,"https://societe.ninja/data.php?siren=#{f.object.siren_number.to_s}" , target: :_blank)
     = f.input :language
     = f.input :activity_code
     = f.input :vat_number

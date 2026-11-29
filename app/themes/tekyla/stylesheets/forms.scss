@@ -92,7 +92,7 @@ $nested-field-border: $menu-border-width solid mix($menu-border-color, white);
       padding: round($fs-normal*0.2) 0;
       margin: round($fs-normal*0.1) 0;
 
-      .control-label {
+      .form-label {
         width: 25%;
         @include float(left);
         line-height: $lh-normal;
@@ -184,7 +184,7 @@ input, textarea, select {
   }
 }
 
-.help-inline {
+.invalid-feedback {
   display: inline-block;
   *display: inline;
   @include padding-left(5px);
@@ -203,7 +203,7 @@ input, textarea, select {
   }
 }
 
-.input-append, .btn-group-dropdown {
+.input-group, .btn-group-dropdown {
   @include button-group;
 }
 
@@ -211,14 +211,14 @@ input, textarea, select {
 $controls-margin-left: round($label-width * 1.1);
 $large-controls-margin-left: round($large-label-width * 1.1);
 
-.control-group {
+.field-group {
   margin: round($fs-normal/4) 0;
   padding: round($fs-normal/4) 0;
 
   // @include legacy-clearfix;
   clear: both;
 
-  .control-label {
+  .form-label {
     max-width: $label-width;
     @include float(left);
     line-height: $lh-normal;
@@ -239,14 +239,14 @@ $large-controls-margin-left: round($large-label-width * 1.1);
 
   width: auto;
 
-  .controls {
+  .field-controls {
     position: relative;
     @include margin-left($controls-margin-left);
     max-width: 100% - $controls-margin-left;
     //input, select, textarea {
     //  max-width: 100% - $controls-margin-left;
     //}
-    .input-append {
+    .input-group {
       width: 100%;
     }
 
@@ -278,7 +278,7 @@ $large-controls-margin-left: round($large-label-width * 1.1);
   }
 
   &.vertical{
-    .control-label {
+    .form-label {
       max-width: unset;
       width: 100%;
       &.required {
@@ -288,15 +288,15 @@ $large-controls-margin-left: round($large-label-width * 1.1);
       }
     }
 
-    .controls {
+    .field-controls {
       @include margin-left(11px);
     }
   }
 
-  //  &.selector .controls .input {
+  //  &.selector .field-controls .input {
   //    @include toolbar;
   //   }
-  .help-block {
+  .form-text {
     &, * {
       margin-top: round(0.3 * $spacing);
       font-size: $fs-small;
@@ -319,7 +319,7 @@ $large-controls-margin-left: round($large-label-width * 1.1);
   }
 }
 
-.input-append {
+.input-group {
   @include button-group;
 
   .btn {
@@ -547,12 +547,12 @@ div.nested-fields {
 .amount_allocated {
   display: flex;
 
-  .control-group {
+  .field-group {
     flex: 0 0 42%;
     display: flex;
     justify-content: space-between;
 
-    .controls {
+    .field-controls {
       margin-left: 0 !important;
     }
   }

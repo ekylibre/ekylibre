@@ -1766,17 +1766,17 @@ a[data-remove-closest], a[data-remove] {
       td {
         border: none;
         width: 33.33%;
-        input, select, .add-on {
+        input, select, .input-group-text {
           max-width: 100%;
           width: 100%;
           box-sizing: border-box;
           height: 2em;
         }
-        .input-append {
+        .input-group {
           input {
             @include calc(width, "100% - 3em");
           }
-          .add-on {
+          .input-group-text {
             width: 3em;
           }
         }

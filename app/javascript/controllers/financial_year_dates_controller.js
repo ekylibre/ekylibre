@@ -7,7 +7,7 @@ import { onJQueryEvents } from 'lib/jquery_events';
 export default class extends Controller {
     connect() {
         const $ = window.jQuery;
-        const controls = $('.apply-fy-date .controls');
+        const controls = $('.apply-fy-date .field-controls');
         if (!controls.length) return;
         // Moving the element reconnects the controller: move it only once
         if (!controls.has(this.element).length) {

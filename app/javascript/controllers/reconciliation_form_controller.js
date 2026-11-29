@@ -29,7 +29,7 @@ export default class extends Controller {
                 refreshState();
             }),
             onJQueryEvents(this.element, 'click', (event) => openReconciliationModal($(event.target).closest('form')), '#showReconciliationModal'),
-            onJQueryEvents(this.element, 'selector:change', () => $('#showReconciliationModal').removeClass('disabled'), '.reception_sender .controls .selector, .purchase_invoice_supplier .controls .selector'),
+            onJQueryEvents(this.element, 'selector:change', () => $('#showReconciliationModal').removeClass('disabled'), '.reception_sender .field-controls .selector, .purchase_invoice_supplier .field-controls .selector'),
         ];
         if (this.openWithValue && new URLSearchParams(window.location.search).has(this.openWithValue)) {
             const open = () => openReconciliationModal($(this.element).closest('form'));

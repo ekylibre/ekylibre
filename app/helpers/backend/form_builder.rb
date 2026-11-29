@@ -266,7 +266,7 @@ module Backend
       selection -= Indicateable::DEPRECATED if attribute_name == :variable_indicators_list || attribute_name == :frozen_indicators_list
       list = @object.send(attribute_name) || []
       input(attribute_name, options) do
-        @template.content_tag(:span, class: 'control-group symbol-list', data: { controller: 'items-list', action: 'mouseover->items-list#title' }) do
+        @template.content_tag(:span, class: 'field-group symbol-list', data: { controller: 'items-list', action: 'mouseover->items-list#title' }) do
           selection.collect do |human_name, name|
             checked = list.include?(name.to_sym)
             @template.label_tag(nil, class: "nomenclature-item#{' checked' if checked}") do
@@ -284,7 +284,7 @@ module Backend
                "[#{attribute_name}][]"
       input(attribute_name, options) do
         data_lists = {}
-        @template.content_tag(:span, class: 'control-group abilities-list', data: { controller: 'abilities-list', action: 'click->abilities-list#add click->abilities-list#refresh keyup->abilities-list#refresh change->abilities-list#refresh' }) do
+        @template.content_tag(:span, class: 'field-group abilities-list', data: { controller: 'abilities-list', action: 'click->abilities-list#add click->abilities-list#refresh keyup->abilities-list#refresh change->abilities-list#refresh' }) do
           abilities_for_select = Onoma::Ability.list.sort_by(&:human_name).map do |a|
             attrs = { value: a.name }
             if a.parameters
@@ -459,9 +459,9 @@ module Backend
       stop_attribute_name = args.shift || :stopped_at
       attribute_name = args.shift || options[:name] || :period
       input(attribute_name, options.merge(wrapper: :append)) do
-        @template.content_tag(:span, :from.tl, class: 'add-on') +
+        @template.content_tag(:span, :from.tl, class: 'input-group-text') +
           input_field(start_attribute_name, options[:start_input_html] || options[:input_html]) +
-          @template.content_tag(:span, :to.tl, class: 'add-on') +
+          @template.content_tag(:span, :to.tl, class: 'input-group-text') +
           input_field(stop_attribute_name, options[:stop_input_html] || options[:input_html])
       end
     end
@@ -472,9 +472,9 @@ module Backend
       start_label = args.shift || options[:start_label] || :from
       stop_label = args.shift || options[:stop_label] || :to
       input(attribute_name, options.merge(wrapper: :append)) do
-        @template.content_tag(:span, start_label.tl, class: 'add-on') +
+        @template.content_tag(:span, start_label.tl, class: 'input-group-text') +
           input(start_attribute_name, options.merge(wrapper: :simplest)) +
-          @template.content_tag(:span, stop_label.tl, class: 'add-on') +
+          @template.content_tag(:span, stop_label.tl, class: 'input-group-text') +
           input(stop_attribute_name, options.merge(wrapper: :simplest))
       end
     end
@@ -485,7 +485,7 @@ module Backend
 
       input(attribute_name, options.merge(wrapper: :append)) do
         input(value_attribute, wrapper: :simplest) +
-          @template.content_tag(:span, :delta.tl, class: 'add-on') +
+          @template.content_tag(:span, :delta.tl, class: 'input-group-text') +
           input(delta_attribute, wrapper: :simplest) +
           unit_field(unit_name_attribute, unit_values, args)
       end
@@ -654,9 +654,9 @@ module Backend
 
             html_options = {}
             html_options[:data] ||= {}
-            @template.content_tag(:div, class: 'control-group') do
-              @template.content_tag(:label, Product.human_attribute_name(:variant), class: 'control-label') +
-                @template.content_tag(:div, class: 'controls') do
+            @template.content_tag(:div, class: 'field-group') do
+              @template.content_tag(:label, Product.human_attribute_name(:variant), class: 'form-label') +
+                @template.content_tag(:div, class: 'field-controls') do
                   input_field(:variant, html_options.deep_merge(as: :string, id: input_id, data: { selector: @template.url_for(choices), redirect_on_change_url: @template.url_for(new_url) }))
                 end
             end
@@ -685,12 +685,12 @@ module Backend
       end
       if !derivatives.nil? && derivatives.any?
         return input(:variety, wrapper: :append, class: :inline) do
-          field = ('<span class="add-on">' <<
+          field = ('<span class="input-group-text">' <<
               ERB::Util.h(:x_of_y.tl(x: '{@@@@VARIETY@@@@}', y: '{@@@@DERIVATIVE@@@@}')) <<
               '</span>')
           field.gsub!('{@@', '</span>')
-          field.gsub!('@@}', '<span class="add-on">')
-          field.gsub!('<span class="add-on"></span>', '')
+          field.gsub!('@@}', '<span class="input-group-text">')
+          field.gsub!('<span class="input-group-text"></span>', '')
           field.gsub!('@@VARIETY@@', input_field(:variety, as: :select, collection: varieties))
           field.gsub!('@@DERIVATIVE@@', input(:derivative_of, as: :select, collection: derivatives, wrapper: :nested))
           field.html_safe
@@ -708,12 +708,12 @@ module Backend
         data = ''.html_safe
         resources.sort { |a, b| Ekylibre::Access.human_resource_name(a.first).ascii <=> Ekylibre::Access.human_resource_name(b.first).ascii }.each do |resource, rights|
           resource_reference = reference.include?(resource.to_s) ? reference[resource.to_s] : []
-          attributes = { class: "control-label" }
-          data << @template.content_tag(:div, class: 'control-group booleans') do
+          attributes = { class: "form-label" }
+          data << @template.content_tag(:div, class: 'field-group booleans') do
             @template.content_tag(:label, attributes) do
               Ekylibre::Access.human_resource_name(resource)
             end +
-              @template.content_tag(:div, class: 'controls') do
+              @template.content_tag(:div, class: 'field-controls') do
                 rights.collect do |interaction, right|
                   checked = resource_reference.include?(interaction.to_s)
                   attributes = { class: "chk-access chk-access-#{interaction}", data: { access: "#{interaction}-#{resource}", controller: 'access', action: 'click->access#toggle change->access#toggle' } }
@@ -836,7 +836,7 @@ module Backend
           return input(unit_name_attribute, collection: units_values, include_blank: false, wrapper: :simplest)
         end
 
-        @template.content_tag(:span, units_values.tl, class: 'add-on')
+        @template.content_tag(:span, units_values.tl, class: 'input-group-text')
       end
 
     private

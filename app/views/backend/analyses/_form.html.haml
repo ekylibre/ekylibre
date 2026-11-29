@@ -44,7 +44,7 @@
         indicator_values = Onoma::Indicator.selection
         indicator_values.each { |elem| elem << { disabled: true, hidden: true } if existing.include?(elem.last) }
       %span.nested-add= :add_item.tl
-      %span.input-append= select_tag(:indicator_name, options_for_select(indicator_values), id: 'indicator-selector')
+      %span.input-group= select_tag(:indicator_name, options_for_select(indicator_values), id: 'indicator-selector')
       = link_to(:add.tl, { action: :new, controller: :analysis_items }, class: "btn btn-secondary", remote: true, data: { update: '.links', update_at: 'before', closest: '#analysis-items', with: '#indicator-selector' })
 
 = f.attachments_field_set

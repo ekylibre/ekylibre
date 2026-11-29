@@ -668,7 +668,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
   });
 
   behaveOnce("load", ".reception-supplier", function() {
-    const supplierLabel = $($(this).parents('.nested-receptions').find('.control-label')[0]);
+    const supplierLabel = $($(this).parents('.nested-receptions').find('.form-label')[0]);
     supplierLabel.addClass('required');
     return supplierLabel.prepend("<abbr title='Obligatoire'>*</abbr>");
   });
@@ -714,7 +714,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
 
     const landParcelPlantSelectorElement = $(nestedProductParameterBlock).find('.nested-product_parameter .land-parcel-plant-selector');
 
-    const unrollBlock = $(nestedProductParameterBlock).find('.intervention_targets_product .controls');
+    const unrollBlock = $(nestedProductParameterBlock).find('.intervention_targets_product .field-controls');
     const harvestInProgressError = $(unrollBlock).find('.harvest-in-progress-error');
 
     if ($(harvestInProgressError).length > 0) { $(harvestInProgressError).remove(); }
@@ -831,7 +831,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
             if ($(nestedProductParameter).find('.product-parameter-cost').length > 0) {
               return $(nestedProductParameter).find('.product-parameter-cost-value').text(data.human_amount);
             } else {
-              const parameterCostBlock = $('<div class="product-parameter-cost help-block"></div>');
+              const parameterCostBlock = $('<div class="product-parameter-cost form-text"></div>');
               parameterCostBlock.append('<span class="product-parameter-cost-label">Coût : </span>');
               parameterCostBlock.append('<span class="product-parameter-cost-value">' + data.human_amount + '</span>');
 
@@ -870,7 +870,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
         success(data, status, request) {
           if (!nestedCultivationBlock) { nestedCultivationBlock = $(event.target).closest('.nested-product-parameter'); }
 
-          const unrollBlock = $(nestedCultivationBlock).find('.intervention_targets_product .controls');
+          const unrollBlock = $(nestedCultivationBlock).find('.intervention_targets_product .field-controls');
           const harvestInProgressError = $(unrollBlock).find('.harvest-in-progress-error');
 
           if ($(harvestInProgressError).length > 0) {
@@ -880,7 +880,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
           if (data.has_harvesting) {
            const unrollElement = $(nestedCultivationBlock).find('.intervention_targets_product .selector-search');
 
-           const error = $(`<span class='help-inline harvest-in-progress-error'>${ unrollElement.attr('data-harvest-in-progress-error-message') }</span>`);
+           const error = $(`<span class='invalid-feedback harvest-in-progress-error'>${ unrollElement.attr('data-harvest-in-progress-error-message') }</span>`);
            return $(unrollBlock).append(error);
          }
         }
@@ -1374,7 +1374,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
   };
 
   var removeHarvestWarnings = $parcelSelectors => {
-    return $parcelSelectors.find('.controls .harvest-warning').remove();
+    return $parcelSelectors.find('.field-controls .harvest-warning').remove();
   };
 
   var displayWarningMessages = warnings => {
@@ -1382,7 +1382,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
       const result = [];
       for (var data of Array.from(warnings)) {
         var date = moment(data.date).format('DD-MM-YYYY HH:mm');
-        var harvestWarning = $(`.selector-value[value='${data.id}']`).closest('.controls');
+        var harvestWarning = $(`.selector-value[value='${data.id}']`).closest('.field-controls');
         var message = I18n.translate(`front-end.intervention.nature.${data.action}`);
         harvestWarning.append(`<div class='harvest-warning'><i class='picto picto-clear'></i> <span>${message} ${date}</span></div>`);
         if (($(".harvest-warning").length === 1) && (data.action === "reentry") && (moment.duration(data.period_duration).asHours() === 8)) {

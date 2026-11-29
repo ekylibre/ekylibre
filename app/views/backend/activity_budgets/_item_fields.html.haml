@@ -12,7 +12,7 @@
   %td
     = f.input :unit_amount, wrapper: :nested_append do
       = f.input_field :unit_amount, class: "budget-unit-amount", size: 6
-      %span.add-on= currency_symbol
+      %span.input-group-text= currency_symbol
     = f.input :unit_currency, as: :hidden
     = f.input :direction, as: :hidden
     = f.input :locked, as: :hidden, input_html: {class: "budget-locked"}
@@ -41,7 +41,7 @@
     %span= f.input :used_on, wrapper: :nested, input_html: {class:'simple-form-date-adjusted unlocked'}
   %td.left-align.no-top-border{colspan: 2}
     %span= f.input :repetition, wrapper: :nested, :input_html => {:maxlength => 3, class: "v-budget-repetition"}
-    %span.add-on= :x
+    %span.input-group-text= :x
     %span= f.input :frequency, wrapper: :nested, :input_html => {class: "v-budget-frequency"}
   %td.left-align.no-top-border
     %span= f.referenced_association :tax, new: false, source: { scope: :usable_in_budget } ,wrapper: :nested

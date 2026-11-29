@@ -45,7 +45,7 @@
               %th= link_to_add_association :add_item.tl, f, :items, partial: 'item_fields', data: { association_insertion_node: '#items-table', association_insertion_method: :append }, class: "btn primary", render_options: { locals: { currency: f.object.journal.currency } }
               %th{ colspan: 2 + budget_size + team_size }
                 .pull-left
-                  = label_tag "preference_entry_autocompletion", class: 'control-label standalone-option' do
+                  = label_tag "preference_entry_autocompletion", class: 'form-label standalone-option' do
                     = check_box "preference", "entry_autocompletion", {checked: Preference[:entry_autocompletion]}, true, false
                     = :activate_entry_autocompletion.tl
 

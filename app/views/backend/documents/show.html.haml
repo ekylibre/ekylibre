@@ -31,7 +31,7 @@
     -# l.attribute :file_content_text
 
   - if @document.mandatory
-    .controls
+    .field-controls
       = button_tag :display_electronic_signature.tl, data: { bs_toggle: 'modal', bs_target: '#signature-modal' }, class: "btn btn-secondary", id: "lock-btn", type: 'button'
 
       #signature-modal.modal.fade{ tabindex: '-1', role: 'dialog', 'aria-labelledby': 'indexModal', 'aria-hidden': 'true' }

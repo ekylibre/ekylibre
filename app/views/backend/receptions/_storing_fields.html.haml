@@ -19,7 +19,7 @@
 
 
   .storing-area
-    = f.label :storage.tl, class: "control-label", required: true
+    = f.label :storage.tl, class: "form-label", required: true
     = f.referenced_association :storage, source: :storage, label: false, new: false, input_html: { class: "parcel-item-storage", data: { storage_name: storage_name }, required: true }
 
   .current-stock

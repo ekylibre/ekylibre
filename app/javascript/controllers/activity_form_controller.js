@@ -44,7 +44,7 @@ export default class extends Controller {
         this.unbinds.push(
             onJQueryEvents(this.form, 'change', (event) => this.cycleChanged(event.target.value), "input[type=radio][name='activity[production_cycle]']"),
             onJQueryEvents(this.natureInput, 'selector:change selector:cleared', (_event, _selected, wasInitializing) => {
-                this.form.find('.control-group.activity_production_nature:first').first().find('p.help-block').hide();
+                this.form.find('.field-group.activity_production_nature:first').first().find('p.form-text').hide();
                 if (!wasInitializing) this.natureChanged();
             }),
             onJQueryEvents(this.form, 'cocoon:after-insert', () => {
@@ -77,7 +77,7 @@ export default class extends Controller {
         const referenceName = this.natureInput.next().val();
         if (referenceName == null) {
             this.resetVarieties();
-            this.form.find('.control-group.activity_production_nature:first').first().find('p.help-block').show();
+            this.form.find('.field-group.activity_production_nature:first').first().find('p.form-text').show();
             return;
         }
         this.setTechnicalInputsScope(referenceName);

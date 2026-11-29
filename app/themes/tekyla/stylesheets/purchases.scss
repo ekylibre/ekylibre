@@ -38,18 +38,18 @@
     padding-bottom: 5px;
   }
 
-  .fieldset .fieldset-fields .nested-fields .input-append {
+  .fieldset .fieldset-fields .nested-fields .input-group {
     .invoice-unit-amount, .pre-tax-invoice-total, .invoice-total, .middle-input {
       width: 10em;
     }
   }
 
-  .control-label {
+  .form-label {
     max-width: none !important;
     overflow: visible !important;
   }
 
-  .decimal-row .controls {
+  .decimal-row .field-controls {
      margin-left: 0 !important;
   }
 
@@ -64,13 +64,13 @@
     display: flex;
     margin-bottom: 15px;
 
-    .control-group .control-label {
+    .field-group .form-label {
       float: none !important;
       max-width: 100% !important;
       margin: 0 !important;
     }
 
-    .controls  {
+    .field-controls  {
       margin-left: 0 !important;
       max-width: 100% !important;
     }
@@ -104,7 +104,7 @@
     display: flex;
     justify-content: space-around;
     align-items: flex-end;
-    .controls {
+    .field-controls {
       margin-left: 0 !important;
     }
 
@@ -121,10 +121,10 @@
     .variant-information--optional {
       flex-direction: column;
     }
-    .control-group {
+    .field-group {
       width: 72%;
       flex-direction: column;
-      .controls {
+      .field-controls {
         margin-left: 0 !important;
         max-width: unset !important ;
 
@@ -138,10 +138,10 @@
   .item-block-role--purchase-order {
     display: flex;
     width: 40%;
-    .control-group {
+    .field-group {
       width: 60%;
       flex-direction: column;
-      .controls {
+      .field-controls {
         margin-left: 0 !important;
         max-width: unset !important;
 
@@ -191,7 +191,7 @@
   }
 
   .storing-quantifier--fee  {
-    .controls {
+    .field-controls {
       max-width: unset;
       input {
         width: 100% !important;
@@ -202,7 +202,7 @@
   .item-block-quantity {
     width: 60%;
 
-    .control-label.required abbr {
+    .form-label.required abbr {
       margin-right: -8px;
     }
   }
@@ -212,7 +212,7 @@
     flex-direction: column;
     align-items: center;
 
-    .controls {
+    .field-controls {
       max-width: 100%;
     }
   }

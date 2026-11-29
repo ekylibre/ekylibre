@@ -74,7 +74,7 @@ export function install({ $, on }) {
           var value = messages[key];
           if (key === 'usage') {
             var htmlString = '<span id="usage-authorization-message"></span>';
-            $productField.find('.intervention_inputs_usage .controls .lights-message').html(htmlString);
+            $productField.find('.intervention_inputs_usage .field-controls .lights-message').html(htmlString);
           }
           result.push($productField.find(`#${key}-authorization-message`).html(messages[key].join('<br>')));
         }
@@ -168,8 +168,8 @@ export function install({ $, on }) {
         for (var key in application) {
           var value = application[key];
           var addedClass = key === 'stop' ? 'warning' : '';
-          $input.closest('.controls').find('.lights').addClass(`lights-${key}`);
-          result.push($input.closest('.controls').find('.lights-message').addClass(addedClass).text(`${value}`));
+          $input.closest('.field-controls').find('.lights').addClass(`lights-${key}`);
+          result.push($input.closest('.field-controls').find('.lights-message').addClass(addedClass).text(`${value}`));
         }
         return result;
       })();

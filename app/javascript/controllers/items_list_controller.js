@@ -29,9 +29,9 @@ export default class extends Controller {
         const input = event.currentTarget;
         const $ = window.jQuery;
         $(input).closest('label').toggleClass('checked', input.checked);
-        const group = Object.keys(MIRRORS).find((name) => input.closest(`.control-group.${name}`));
+        const group = Object.keys(MIRRORS).find((name) => input.closest(`.field-group.${name}`));
         if (!group) return;
-        const mirror = $(`.control-group.${MIRRORS[group]} .nomenclature-item input[value='${input.value}']`);
+        const mirror = $(`.field-group.${MIRRORS[group]} .nomenclature-item input[value='${input.value}']`);
         if (mirror.is(':checked')) mirror.prop('checked', !input.checked).trigger('change');
     }
 }

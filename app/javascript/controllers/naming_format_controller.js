@@ -10,15 +10,15 @@ const $ = (...args) => window.jQuery(...args);
 
 const changeAllFieldsLabels = () => {
     $('.nested-association .nested-fields').each((index, field) => {
-        const label = $(field).find('.control-group .controls select').attr('data-label');
-        $(field).find('.control-label').text(`${label} ${index + 1}`);
+        const label = $(field).find('.field-group .field-controls select').attr('data-label');
+        $(field).find('.form-label').text(`${label} ${index + 1}`);
     });
 };
 
 const showExample = () => {
     const fieldsValues = { fields_values: [] };
     $('.nested-association .nested-fields').each((index, field) => {
-        fieldsValues.fields_values.push($(field).find('.control-group .controls select').val());
+        fieldsValues.fields_values.push($(field).find('.field-group .field-controls select').val());
     });
     window.jQuery.ajax({
         url: '/backend/naming_format_land_parcels/build_example',
@@ -45,7 +45,7 @@ export default class extends Controller {
             // On document, after cocoon inserted or removed the field
             onJQueryEvents(document, 'click', () => {
                 const fields = $('.nested-association .nested-fields');
-                const label = fields.last().find('.control-label');
+                const label = fields.last().find('.form-label');
                 label.text(`${label.text()} ${fields.length}`);
                 showExample();
             }, '.naming-format-form .nested-add'),
@@ -54,7 +54,7 @@ export default class extends Controller {
                 changeAllFieldsLabels();
                 showExample();
             }, '.naming-format-form .nested-remove'),
-            onJQueryEvents(document, 'change', () => showExample(), '.naming-format-form .control-group .controls select'),
+            onJQueryEvents(document, 'change', () => showExample(), '.naming-format-form .field-group .field-controls select'),
             onJQueryEvents(document, 'click', (event) => {
                 if ($('.naming-format-form input[type="hidden"][name="update_records"]').length < 1) {
                     event.preventDefault();

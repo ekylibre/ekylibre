@@ -23,7 +23,7 @@ export default class extends Controller {
         if (!input) return;
         const $ = window.jQuery;
         const form = $(input).closest('form');
-        form.find('.add-on.period').html($(input).closest('label').text());
+        form.find('.input-group-text.period').html($(input).closest('label').text());
         const period = this.lastPeriod;
         if (period != null && period !== input.value && FACTORS[period] && FACTORS[input.value]) {
             form.find("input[name='loan[repayment_duration]'], input[name='loan[shift_duration]']").each(function () {

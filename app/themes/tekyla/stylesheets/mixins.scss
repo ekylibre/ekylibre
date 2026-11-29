@@ -752,7 +752,7 @@ $legacy-grid-gutter-width: 30px;
   & + & {
     @include margin-left($default-gap);
   }
-  > button, > a.button, > a.btn, > input, > select, & > .add-on {
+  > button, > a.button, > a.btn, > input, > select, & > .input-group-text {
     @include margin-left(-1 * $menu-border-width);
     z-index: 1;
     &:first-child {

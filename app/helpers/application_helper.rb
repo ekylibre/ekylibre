@@ -979,9 +979,9 @@ module ApplicationHelper
     end
 
     content_tag(:div,
-                content_tag(:label, label, class: "control-label #{options[:label].fetch(:class, '')}") +
-                  content_tag(:div, content, class: "controls #{options[:controls].fetch(:class, '')}"),
-                class: 'control-group')
+                content_tag(:label, label, class: "form-label #{options[:label].fetch(:class, '')}") +
+                  content_tag(:div, content, class: "field-controls #{options[:controls].fetch(:class, '')}"),
+                class: 'field-group')
   end
 
   def field_set(*args, &block)

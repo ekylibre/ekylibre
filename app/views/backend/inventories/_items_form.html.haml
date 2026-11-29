@@ -46,18 +46,18 @@
           - else
             = nested.input :actual_population, wrapper: :nested_append do
               = nested.input_field :actual_population
-              %span.add-on= nested.object.product.conditioning_unit.name
+              %span.input-group-text= nested.object.product.conditioning_unit.name
               %br
-              %span.help-block= :expected_quantity_is_x.tl x: nested.object.expected_population.round(2).l(precision: 0)
+              %span.form-text= :expected_quantity_is_x.tl x: nested.object.expected_population.round(2).l(precision: 0)
         %td.inventory-items{colspan: 1}
           = nested.input :unit_pretax_stock_amount, wrapper: :nested_append do
             = nested.input_field :unit_pretax_stock_amount
-            %span.add-on= currency_symbol + " / " + nested.object.product.conditioning_unit.name
+            %span.input-group-text= currency_symbol + " / " + nested.object.product.conditioning_unit.name
         %td.inventory-items{colspan: 2}
           = nested.input :stock_amount, wrapper: :nested_append do
             - if variant&.stock_account
               %span= stock_value.l(precision: 0, currency: currency_name)
               %br
-              %span.help-block= link_to(variant.stock_account.label, controller: "/backend/accounts", action: :show, id: variant.stock_account.id, target: "_blank")
+              %span.form-text= link_to(variant.stock_account.label, controller: "/backend/accounts", action: :show, id: variant.stock_account.id, target: "_blank")
             - else
               = hint_status

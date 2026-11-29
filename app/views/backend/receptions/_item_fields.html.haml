@@ -62,7 +62,7 @@
         .item-form-state
           = f.input :purchase_order_item_id, as: :hidden, input_html: { class: "purchase-item-attribute" }
 
-          .control-group.item-form-reconciliation
+          .field-group.item-form-reconciliation
             - reconciliation_state = f.object.reception.reconciliation_state
             %label.item-form__reconciliation-state= :element_status.tl
             %span.item-form__reconciliation-state.purchase-process-reconciliation.no-reconciliate-state.reconciliation-state{ class: reconciliation_state == 'to_reconcile' ? '' : 'hidden' }

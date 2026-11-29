@@ -26,11 +26,11 @@
     = f.input :gtin
     = f.input :active
     - if f.object.article?
-      .control-group
-        = label_tag(:create_zero_intial_stock, :create_zero_intial_stock.tl, class: 'control-label' )
-        .controls
+      .field-group
+        = label_tag(:create_zero_intial_stock, :create_zero_intial_stock.tl, class: 'form-label' )
+        .field-controls
           = check_box_tag(:create_zero_intial_stock, true, ActiveModel::Type::Boolean.new.cast(params['create_zero_intial_stock']))
-          %p.help-block= :product_will_be_imported_with_zero_stock.tl
+          %p.form-text= :product_will_be_imported_with_zero_stock.tl
     :ruby
       default_unit_updateable = f.object.default_unit_updateable?
       default_unit_scope = { is_reference_units: true }

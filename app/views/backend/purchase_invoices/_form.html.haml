@@ -39,8 +39,8 @@
         %span.total-value= (f.object.persisted? ? f.object.decorate.total_amount_including_taxes : 0.to_f).round_l
         %span.total-currency= Onoma::Currency[f.object.currency]&.symbol
 
-    .control-group.button-modal-reconciliation
-      .controls
+    .field-group.button-modal-reconciliation
+      .field-controls
         - if form_updatable
           = button_tag :reconciliate_with_receptions.tl, id: 'showReconciliationModal', class: 'btn btn-secondary disabled', type: :button
 

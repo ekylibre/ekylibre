@@ -14,7 +14,7 @@
       - @bank_statement_items.each do |bs|
         = picto_tag('card')
         %span= "#{bs.transfered_on.l} | #{bs.name} (#{bs.memo}) |"
-        %span.add-on= bs.balance.l(precision: 2, currency: bs.currency)
+        %span.input-group-text= bs.balance.l(precision: 2, currency: bs.currency)
         %br
     .flash.information
       %p= :need_to_select_an_entity_for_bank_statement_items_to_transform.tl
@@ -23,9 +23,9 @@
       %p= :need_to_select_or_create_invoice_for_bank_statement_items_to_transform.tl(amount: human_amount)
     - [:trade, :payment].each do |attribute|
       .existing-inputs
-        .control-group
-          %label.string.required.control-label= instance_variable_get("@#{attribute}").class.model_name.human
-          .controls
+        .field-group
+          %label.string.required.form-label= instance_variable_get("@#{attribute}").class.model_name.human
+          .field-controls
             - [:existing, :new].each do |label|
               - mode = @mode_for || Hash.new('')
               - checked = Regexp.new(mode[attribute]) =~ label
@@ -59,9 +59,9 @@
 
 
   = field_set trade_model_name.human, class: 'existing-trade hidden' do
-    .control-group
-      %label.string.required.control-label= trade_model_name.human
-      .controls.delivery-item
+    .field-group
+      %label.string.required.form-label= trade_model_name.human
+      .field-controls.delivery-item
         = selector_tag :"affair[trade_id]", { controller: 'backend/' + @trade.class.model_name.plural, action: :unroll, scope: { with_nature: @trade.nature_id } }, { value: @trade.id }, "data-product-of-delivery-item": {url: send(:"backend_#{@trade.class.name.underscore}_path", "RECORD_ID", format: :json) }.to_json
         #trade_amount.hidden{ 'data-when-item': :amount, 'data-when-set-value': "RECORD_VALUE" }
 
@@ -72,12 +72,12 @@
       = p.referenced_association :mode, source: payment_scope.to_h.dup
       = p.input :amount, wrapper: :append, required: true do
         = p.input_field :amount
-        %span.add-on= @trade.currency || @trade.nature.currency
+        %span.input-group-text= @trade.currency || @trade.nature.currency
 
   = field_set payment_model_name.human, class: 'existing-payment hidden' do
-    .control-group
-      %label.string.required.control-label= payment_model_name.human
-      .controls.delivery-item
+    .field-group
+      %label.string.required.form-label= payment_model_name.human
+      .field-controls.delivery-item
         = selector_tag :"affair[payment_id]", { controller: 'backend/' + payment_model_name.plural, action: :unroll, **payment_scope.to_h.dup }, { value: @payment.id }, "data-product-of-delivery-item": {url: send(:"backend_#{@payment.class.name.underscore}_path", "RECORD_ID", format: :json) }.to_json
         #payment_amount.hidden{ 'data-when-item': :amount, 'data-when-set-value': "RECORD_VALUE" }
 

@@ -62,7 +62,7 @@
           = link_to backend_financial_year_archive_path(resource, timing: "#{timing}_closure"), method: :post do
             %button.btn.btn-secondary.icn.btn-download= :download_archive.tl
           %br
-          .controls
+          .field-controls
             = button_tag :display_electronic_signature.tl, data: { bs_toggle: 'modal', bs_target: "##{timing}-signature-modal" }, class: "btn btn-secondary signature-trigger", id: "lock-btn", type: 'button'
 
   = render 'progress', value: @progress_status[:value], resource: resource, refresh: false, current_step: @progress_status[:step], steps_count: @progress_status[:total], step_label: @progress_status[:label]

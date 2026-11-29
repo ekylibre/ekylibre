@@ -54,7 +54,7 @@
     .annotate{attrs}= f.input(:annotation, wrapper: :nested, input_html: { class: "annotation" })
 
 %div#add-storing.storing-row.storing-row--merchandise
-  .item-block__storing.control-group.storing__content{ data: { association_insertion_minimum: 1, controller: 'nested-limits' } }
+  .item-block__storing.field-group.storing__content{ data: { association_insertion_minimum: 1, controller: 'nested-limits' } }
     - f.object.storings.new if f.object.storings.size == 0
     = f.simple_fields_for :storings, f.object.storings do |storing|
       = render 'storing_fields', f: storing

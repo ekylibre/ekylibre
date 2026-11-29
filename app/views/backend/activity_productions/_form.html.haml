@@ -23,9 +23,9 @@
     - if activity.perennial?
       = f.input :started_on, label: (activity.plant_farming? || activity.vine_farming?) ? :work_start_on_support_vegetal.tl : :work_start_on_support_animal.tl
       = f.input(:production_cycle_period, label: :full_production_period.tl, required: true, wrapper: :append) do
-        = content_tag(:span, :from_year.tl, class: 'add-on')
+        = content_tag(:span, :from_year.tl, class: 'input-group-text')
         = f.input :starting_year, collection: config.fetch(:starting_year_collection), include_blank:false, error: false, wrapper: :simplest
-        = content_tag(:span, :until.tl, class: 'add-on')
+        = content_tag(:span, :until.tl, class: 'input-group-text')
         = f.input(:stopped_on, wrapper: :simplest)
         = f.error :starting_year
 
@@ -51,7 +51,7 @@
         - hint = content_tag :span, class: 'hint-warning' do
           = :free_field_naming_format_hint.tl
         = f.input :custom_name, label: :land_parcel_support_name.tl, wrapper: :append, hint: hint do
-          = content_tag(:span, :free_field.tl, class: 'add-on')
+          = content_tag(:span, :free_field.tl, class: 'input-group-text')
           = f.input_field :custom_name
           = content_tag(:span, '', data: { support_name_preview: { activity_production: { activity_id: activity.id, campaign_id: current_campaign.id } }})
           = link_to(:configure_naming_format.tl, edit_backend_naming_format_land_parcel_path(@land_parcel_naming_format), target: :_blank)

@@ -9,7 +9,7 @@ export default class extends Controller {
     connect() {
         const $ = window.jQuery;
         this.$element = $(this.element);
-        this.$parent = this.$element.closest('.control-group');
+        this.$parent = this.$element.closest('.field-group');
         this.$options = this.$element.find('option');
         this.rules = this.$element.data('filter-rules');
         this.onEmpty = this.$element.data('filter-on-empty');

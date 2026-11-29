@@ -54,7 +54,7 @@ module Backend
           raise StandardError.new('Need unit')
         end
 
-        content_tag(:div, class: 'input-append') do
+        content_tag(:div, class: 'input-group') do
           text_field_tag("#{name}[value]", (value ? value.to_d : nil)) +
             select_tag("#{name}[unit]", options_for_select(Measure.siblings(unit).collect { |u| [Onoma::Unit[u].human_name, u] }, (value ? value.unit : unit)), html_options)
         end
@@ -84,7 +84,7 @@ module Backend
       if datatype == :boolean
         hidden_field_tag(name, '0') + check_box_tag(name, '1', value)
       elsif datatype == :measure
-        content_tag(:div, class: 'input-append') do
+        content_tag(:div, class: 'input-group') do
           text_field_tag("#{name}[value]", (value ? value.to_d : nil)) +
             select_tag("#{name}[unit]", options_for_select(Measure.siblings(indicator.unit).collect { |u| [Onoma::Unit[u].human_name, u] }, (value ? value.unit : indicator.unit)))
         end

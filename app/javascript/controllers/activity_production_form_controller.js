@@ -108,6 +108,6 @@ export default class extends Controller {
         this.customName.disabled = !visible;
         this.customName.previousElementSibling.style.display = display;
         this.customName.style.display = display;
-        this.customName.closest('.controls').querySelector('.help-block').style.display = visible ? 'none' : 'inline-block';
+        this.customName.closest('.field-controls').querySelector('.form-text').style.display = visible ? 'none' : 'inline-block';
     }
 }

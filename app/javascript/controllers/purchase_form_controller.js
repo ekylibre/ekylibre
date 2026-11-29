@@ -10,8 +10,8 @@ export default class extends Controller {
 
     connect() {
         const kind = this.kindValue;
-        const unitAmount = `.${kind}_items_unit_pretax_amount > .controls > .input-append > input`;
-        const baseUnitAmount = `.${kind}_items_base_unit_amount > .controls > .input-append > input`;
+        const unitAmount = `.${kind}_items_unit_pretax_amount > .field-controls > .input-group > input`;
+        const baseUnitAmount = `.${kind}_items_base_unit_amount > .field-controls > .input-group > input`;
         this.unbinds = [
             onJQueryEvents(this.element, 'keyup change', (event) => this.quantityChanged(this.jq(event.currentTarget)), '.nested-fields .form-field .purchase_order_items_conditioning_quantity .order-quantity'),
             onJQueryEvents(this.element, 'selector:change', (event) => this.variantChanged(this.jq(event.currentTarget)), '.order-variant.selector-search, .invoice-variant.selector-search'),
@@ -31,7 +31,7 @@ export default class extends Controller {
                     const amount = row.find(unitAmount).data('coeff', coeff);
                     row.find(baseUnitAmount).val((amount.val() / coeff).toFixed(2));
                 });
-            }, `.${kind}_items_conditioning_unit > .controls > .selector > .selector-value`),
+            }, `.${kind}_items_conditioning_unit > .field-controls > .selector > .selector-value`),
             onJQueryEvents(this.element, 'iceberg:validated cocoon:after-remove', () => this.computeTotals()),
             onJQueryEvents(this.element, 'click', (event) => {
                 const vat = this.jq(event.target).closest('.nested-fields').find('.item-display .vat-rate').attr('data-selected-value');

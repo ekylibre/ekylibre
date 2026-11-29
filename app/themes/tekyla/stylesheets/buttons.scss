@@ -97,7 +97,7 @@ a.btn, button.btn {
 }
 
 
-.add-on {
+.input-group-text {
   padding: round($fs-normal * 0.2) round($fs-normal * 0.4);
   box-sizing: content-box;
   @include border-radius($default-border-radius);
