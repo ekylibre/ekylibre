@@ -50,11 +50,16 @@ module Backend
           c[0] << " AND #{Plant.table_name}.variety = ?"
           c << params[:variety]
         end
-        if params[:area].present?
-          interval = params[:area].split(',')
-          c[0] << " AND (SELECT (ST_Area(ST_Transform(ST_GeomFromEWKB(#{Plant.table_name}.initial_shape),2154))) BETWEEN ? AND ?)"
-          c << interval.first.to_i * 10_000
-          c << interval.last.to_i * 10_000
+        # Area in hectares: area_min and area_max, or area "min,max" (former URLs)
+        minimum, maximum = params[:area].present? ? params[:area].split(',') : [params[:area_min], params[:area_max]]
+        area = "(SELECT ST_Area(ST_Transform(ST_GeomFromEWKB(#{Plant.table_name}.initial_shape), 2154)))"
+        if minimum.present?
+          c[0] << " AND #{area} >= ?"
+          c << minimum.to_f * 10_000
+        end
+        if maximum.present?
+          c[0] << " AND #{area} <= ?"
+          c << maximum.to_f * 10_000
         end
         c
       end

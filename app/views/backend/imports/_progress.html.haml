@@ -8,4 +8,4 @@
     = link_to(:abort.ta, abort_backend_import_path(import, redirect: params[:redirect]), method: :post, class: "abort")
     .progress
       .progress-bar.progress-bar-striped.active{style: "width: #{import.progress || rand(100)}%"}
-        %span.sr-only
+        %span.visually-hidden

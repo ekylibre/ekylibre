@@ -111,7 +111,7 @@ $configuring-min-height: 400px;
         }
       }
 
-      &.dragging, &.ui-sortable-helper {
+      &.dragging {
         width: auto;
         .cell-inner {
           width: auto;

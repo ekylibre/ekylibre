@@ -115,14 +115,6 @@
 }
 
 
-.ui-tooltip {
-  padding: $default-gap $default-ratio * $default-gap;
-  position: absolute;
-  z-index: 9999;
-  max-width: $menu-width;
-  @include menu();
-}
-
 li.participation {
   i {
     @include is-icon();

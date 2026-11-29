@@ -64,7 +64,6 @@ $column-width: 28ex;
   }
 
 
-
   // Golumn column
   .golumn-column {
     width: $column-width;
@@ -158,12 +157,6 @@ $column-width: 28ex;
       }
     }
 
-    // When dragging
-    &.ui-sortable-helper {
-      .golumn-column-content {
-        box-shadow: 2px 2px 3px rgba(black, 0.1);
-      }
-    }
     &.new-column {
       opacity: 0.4;
       &:hover {
@@ -181,7 +174,6 @@ $column-width: 28ex;
       }
     }
   }
-
 
 
   // Golumn group

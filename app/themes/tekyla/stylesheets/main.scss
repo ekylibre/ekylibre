@@ -136,7 +136,6 @@ i.icon {
 }
 
 
-
 li.dropdown {
   position: relative;
 }
@@ -1034,8 +1033,6 @@ html.backend {
 }
 
 
-
-
 #help {
   padding: 0;
   .header {
@@ -1045,7 +1042,6 @@ html.backend {
     padding: 2 * $default-gap;
   }
 }
-
 
 
 .content {
@@ -1222,7 +1218,6 @@ html.backend {
 }
 
 
-
 .handlers {
   .handler {
     @include inline-block;
@@ -1247,28 +1242,6 @@ html.backend {
         input {
           width: 50ex;
         }
-      }
-    }
-  }
-}
-
-
-
-
-
-.ui-dialog {
-  z-index: 11;
-  .ui-dialog-content {
-    & > form {
-      margin: 0;
-      padding: 0;
-      height: inherit;
-      overflow: hidden;
-      & > .form-fields {
-        @include calc(height, "100% - #{$form-actions-height + 2 * $default-gap}");
-        overflow: auto;
-        margin: 0;
-        padding: $default-gap 0;
       }
     }
   }
@@ -1408,224 +1381,6 @@ html.backend {
     width: auto;
   }
 }
-
-.ui-dialog {
-  position: absolute;
-  background: transparent;
-  border: $default-gap solid rgba(black, 0.5);
-  $radius: $default-gap + $default-border-radius;
-  @include border-radius($radius);
-  box-shadow: 0 0 $radius rgba(0, 0, 0, 0.3);
-  overflow: hidden;
-  .ui-dialog-titlebar {
-    padding: 4px;
-    //height: 16px;
-    //background: $base-color;
-    @include background-active-gradient;
-    .ui-dialog-title {
-      margin: 4px;
-      font-weight: bold;
-      font-size: $fs-large;
-      $line-height: $lh-large;
-      line-height: $line-height;
-      height: $line-height;
-      color: white;
-      @include text-shadow(0 0 3px rgba(0,0,0,0.5));
-    }
-    .ui-dialog-titlebar-close {
-      float: right;
-      @include is-icon;
-      @include use-icon(clear);
-      color: $text-color;
-      background: transparent;
-      opacity: 0.6;
-      height: 16px;
-      width: 16px;
-      padding: 2px;
-      .ui-icon, .ui-button-text {
-        display: none;
-      }
-      &:focus, &:active, &:hover {
-                           opacity: 0.8;
-                         }
-    }
-  }
-  .ui-dialog-content {
-    background: $desktop-background;
-    clear: both;
-    position: relative;
-    border: 0;
-    overflow: auto;
-    zoom: 1;
-    padding: 0; // $default-gap;
-  }
-}
-
-.ui-widget-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(black, 0.15);
-}
-
-
-.ui-slider {
-  $handle-size: 2 * round(1.2 * $fs-normal / 2);
-  $bar-size: 2 * round($default-gap * 0.6 / 2);
-  $bar-margin: round(1.7*($handle-size - $bar-size - 1px)/2);
-  margin: $bar-margin;
-  position: relative;
-  text-align: left;
-  background: white;
-  border: $menu-border;
-  box-shadow: 0 0 round($bar-size * 0.4) rgba(black, 0.1) inset;
-  @include border-radius($default-border-radius);
-  .ui-slider-handle {
-    position: absolute;
-    z-index: 2;
-    width:  $handle-size;
-    height: $handle-size;
-    cursor: default;
-    border: $menu-border;
-    @include border-radius(1000px);
-    @include gradient-vertical(#FFF, #CCC);
-    box-shadow: 1px 1px 1px rgba(black, 0.5), 1px 1px 2px rgba(black, 0.07) inset;
-  }
-  .ui-slider-range {
-    position: absolute;
-    z-index: 1;
-    font-size: .7em;
-    display: block;
-    border: 0;
-    background-position: 0 0;
-  }
-  /* For IE8 - See #6727 */
-  &.ui-state-disabled  {
-    .ui-slider-handle, .ui-slider-range {
-      filter: inherit;
-    }
-  }
-
-  &.ui-slider-horizontal {
-    height: $bar-size;
-    .ui-slider-handle {
-      top: -($handle-size - $bar-size)/2;
-      margin-left: -$handle-size/2;
-    }
-    .ui-slider-range {
-      top: 0;
-      height: 100%;
-    }
-    .ui-slider-range-min {
-      left: 0;
-    }
-    .ui-slider-range-max {
-      right: 0;
-    }
-  }
-  &.ui-slider-vertical {
-    width: $bar-size;
-    height: 100px;
-    .ui-slider-handle {
-      left: -.3em;
-      margin-left: 0;
-      margin-bottom: -.6em;
-    }
-    .ui-slider-range {
-      left: 0;
-      width: 100%;
-    }
-    .ui-slider-range-min {
-      bottom: 0;
-    }
-    .ui-slider-range-max {
-      top: 0;
-    }
-  }
-}
-
-.ui-datepicker {
-  display:none;
-  background: $menu-background;
-  padding: 4px;
-  border: 1px solid #AAA;
-  @include border-radius(3px);
-  box-shadow: 0 0 5px rgba(0,0,0,0.3);
-  $title-line-height: 16px;
-  .ui-datepicker-prev {
-    float: left;
-    line-height: $title-line-height;
-    display: block;
-    width: 16px;
-    height: 16px;
-    @include is-icon;
-    @include use-icon(chevron-left);
-    cursor: default;
-    margin: 4px 3px 0;
-    .ui-icon { display: none }
-  }
-  .ui-datepicker-next {
-    float: right;
-    line-height: $title-line-height;
-    display: block;
-    width: 16px;
-    height: 16px;
-    @include is-icon;
-    @include use-icon(chevron-right);
-    cursor: default;
-    margin: 4px 3px 0;
-    .ui-icon { display: none }
-  }
-  .ui-datepicker-title {
-    padding: 4px;
-    @include text-align(center);
-    line-height: $title-line-height;
-    * { font-weight: bold; }
-  }
-  table {
-    border-collapse: separate;
-    border-spacing: 2px;
-    th {
-      @include text-align(center);
-      font-weight: bold;
-      padding: 4px;
-    }
-    td {
-      border: 1px solid mix($base-color, #FFF, 15%);
-      padding: 0;
-      @include text-align(center);
-      &.ui-datepicker-current-day {
-        font-weight: bold;
-        background: rgba($base-color, 0.2);
-      }
-      &:hover {
-        border: 1px solid #FFF;
-        background: $base-color;
-        a {
-          color: white;
-        }
-      }
-      &.ui-datepicker-unselectable {
-        border: none;
-        background: transparent;
-      }
-      a {
-        display: block;
-        padding: 4px;
-        width: 4ex;
-        @include text-align(center);
-      }
-    }
-  }
-}
-
-
-
-
-
-
 
 
 .items-menu {
@@ -2296,9 +2051,6 @@ svg.map {
 }
 
 
-.cell-content > *[data-highcharts] {
-  margin: $default-gap;
-}
 #demo-pie, #demo-map, #product-bar-chart, #bank-chart, #expense-chart {
   text-align: center;
   > *, embed {
@@ -2327,7 +2079,6 @@ svg.map {
 }
 
 
-
 *[data-collapse="accordion"] {
   h3 {
     font-weight: bold;
@@ -2340,7 +2091,7 @@ svg.map {
       text-decoration: none;
       transition: background 0.2s linear;
     }
-    &.active, &.ui-state-active {
+    &.active {
       @include background-active-gradient;
       &, * {
         color: white;
@@ -2404,7 +2155,6 @@ svg.map {
     }
   }
 }
-
 
 
 .badge {
@@ -2586,7 +2336,6 @@ svg.map {
 }
 
 
-
 .regulator {
   .name {
     display: block;
@@ -2654,7 +2403,7 @@ a[data-annotate] {
   &.active {
     display: block;
     height: 100%;
-    > *[data-cell], > *[data-highcharts] {
+    > *[data-cell] {
       display: block;
       height: inherit;
     }
@@ -2806,12 +2555,6 @@ a[data-annotate] {
         box-shadow: none;
       }
       transition: box-shadow 0.4s;
-      &.ui-sortable-helper {
-        box-shadow: 0 0 $default-gap rgba(black, 0.3);
-        .others {
-          display: none;
-        }
-      }
     }
   }
 
