@@ -2,100 +2,129 @@
 // form/dialog.js. Their forms (data-dialog, the id of the dialog) are
 // submitted with AJAX too: the X-Return-Code header of the response selects
 // the function of settings.returns called with (frame, data, status,
-// request), frame being the dialog content (closeDialog(frame) closes it).
+// request), frame being the dialog content element (closeDialog(frame)
+// closes it, setDialogContent(frame, html) replaces its content) and
+// request { status, responseText, getResponseHeader() }.
 import { Modal } from 'components/modal';
 import { ajaxErrorHandler } from 'lib/forms';
+import { dispatch, isVisible, serializeForm } from 'lib/dom';
+import http from 'lib/http';
 
-const $ = (...args) => window.jQuery(...args);
 let count = 0;
+const settingsOf = new WeakMap();
+const elementOf = (frame) => (typeof frame === 'string' ? document.getElementById(frame) : frame);
 
 // Closes the dialog of the frame (or of the frame id)
 export function closeDialog(frame) {
-    const element = typeof frame === 'string' ? document.getElementById(frame) : $(frame)[0];
+    const element = elementOf(frame);
     if (element && element.dialogModal) element.dialogModal.close();
 }
 
-// Title of the dialog: the given one or the first h1 of its content
+// Settings of the dialog of the frame (or of the frame id)
+export function dialogSettings(frame) {
+    const element = elementOf(frame);
+    return element ? settingsOf.get(element) : undefined;
+}
+
+// Title of the dialog: the given one or the first h1 of its content; its
+// forms are submitted in the dialog
 function initialize(frame, modal) {
-    const frameId = frame.attr('id');
-    let { title } = frame.prop('dialogSettings');
+    let { title } = settingsOf.get(frame);
     if (title == null) {
-        const heading = frame.find('h1').first();
-        if (heading[0] != null) {
-            title = heading.text();
+        const heading = frame.querySelector('h1');
+        if (heading) {
+            title = heading.textContent;
             heading.remove();
         }
     }
-    modal.setTitle(title || '');
-    frame.find('form').each((_index, form) => $(form).attr('data-dialog', frameId));
+    if (modal) modal.setTitle(title || '');
+    frame.querySelectorAll('form').forEach((form) => form.setAttribute('data-dialog', frame.id));
 }
+
+export function setDialogContent(frame, html) {
+    const element = elementOf(frame);
+    element.dialogModal.setBody(html);
+    initialize(element, null);
+}
+
+const requestOf = (error) => {
+    const response = error.response || { status: 0, data: '', headers: {} };
+    return { status: response.status, responseText: typeof response.data === 'string' ? response.data : JSON.stringify(response.data), getResponseHeader: (name) => response.headers[name.toLowerCase()] };
+};
 
 // Opens the page of the URL in a dialog (settings.inherit reuses the dialog
 // of this id)
 export function openDialog(url, options = {}) {
     const frameId = options.inherit != null ? options.inherit : `dialog-${count}`;
     const settings = { header: 'X-Return-Code', ...options };
-    const data = { ...(settings.data || {}), dialog: frameId };
-    window.jQuery.ajax(url, {
-        data,
-        success(content) {
-            let frame = $(`#${frameId}`);
-            let modal = frame.length ? frame[0].dialogModal : null;
-            if (modal) {
-                modal.setBody(content);
-            } else {
-                modal = new Modal('', content, { size: 'lg' });
-                modal.open();
-                frame = $(modal.getBodyElement()).attr('id', frameId).addClass('dialog ajax-dialog');
-                frame[0].dialogModal = modal;
-                // The fields grow while a selector menu is opened
-                frame.on('selector:menu-opened', () => {
-                    const fields = frame.find('.form-fields:visible');
-                    if (!fields.length) return;
-                    const padding = parseInt(fields.css('padding-top'), 10) + parseInt(fields.css('padding-bottom'), 10);
-                    if (fields[0].scrollHeight > fields.height() + padding) fields.height(fields[0].scrollHeight - padding);
-                });
-                frame.on('selector:menu-closed', () => frame.find('.form-fields:visible').height('auto'));
-            }
-            frame.prop('dialogSettings', settings);
-            initialize(frame, modal);
-            frame.trigger('dialog:show');
-        },
-        error(request, status, error) {
-            ajaxErrorHandler(request, status, error);
-            closeDialog(frameId);
-        },
+    const params = { ...(settings.data || {}), dialog: frameId };
+    http.get(url, { params, headers: { Accept: 'text/html, */*; q=0.01' } }).then(({ data: content }) => {
+        let frame = document.getElementById(frameId);
+        let modal = frame ? frame.dialogModal : null;
+        if (modal) {
+            modal.setBody(content);
+        } else {
+            modal = new Modal('', content, { size: 'lg' });
+            modal.open();
+            frame = modal.getBodyElement();
+            frame.id = frameId;
+            frame.classList.add('dialog', 'ajax-dialog');
+            frame.dialogModal = modal;
+            // The fields grow while a selector menu is opened
+            frame.addEventListener('selector:menu-opened', () => {
+                const fields = [...frame.querySelectorAll('.form-fields')].find(isVisible);
+                if (!fields) return;
+                const style = getComputedStyle(fields);
+                const padding = parseInt(style.paddingTop, 10) + parseInt(style.paddingBottom, 10);
+                if (fields.scrollHeight > fields.clientHeight) fields.style.height = `${fields.scrollHeight - padding}px`;
+            });
+            frame.addEventListener('selector:menu-closed', () => {
+                const fields = [...frame.querySelectorAll('.form-fields')].find(isVisible);
+                if (fields) fields.style.height = 'auto';
+            });
+        }
+        settingsOf.set(frame, settings);
+        initialize(frame, modal);
+        dispatch(frame, 'dialog:show');
+    }).catch((error) => {
+        ajaxErrorHandler(requestOf(error), 'error', error.message);
+        closeDialog(frameId);
     });
     count += 1;
 }
 
 // Submits the form of a dialog with AJAX
-export function submitDialogForm(form) {
-    const frameId = form.attr('data-dialog');
-    const settings = $(`#${frameId}`).prop('dialogSettings');
-    form.append($(document.createElement('input')).attr({ type: 'hidden', name: 'dialog', value: frameId }));
-    window.jQuery.ajax(form.attr('action'), {
-        type: form.attr('method') || 'POST',
-        data: form.serialize(),
-        success(data, status, request) {
-            const frame = $(`#${frameId}`);
-            const returnCode = request.getResponseHeader(settings.header);
-            const returns = settings.returns || {};
-            if (Object.hasOwn(returns, returnCode) && typeof returns[returnCode] === 'function') {
-                returns[returnCode].call(form, frame, data, status, request);
-            } else if (typeof settings.defaultReturn === 'function') {
-                settings.defaultReturn.call(form, frame, data, status, request);
-            } else {
-                const message = `FAILURE (Unknown return code for header ${settings.header}): ${returnCode}`;
-                console.error(message);
-                // eslint-disable-next-line no-alert
-                alert(message);
-            }
-        },
-        error(request, status, error) {
-            ajaxErrorHandler(request, status, error);
-            closeDialog(frameId);
-        },
+export function submitDialogForm(target) {
+    const form = elementOf(target);
+    const frameId = form.getAttribute('data-dialog');
+    const frame = document.getElementById(frameId);
+    const settings = settingsOf.get(frame) || { header: 'X-Return-Code' };
+    // Fields without the files, like the former jQuery serialize()
+    const body = serializeForm(form);
+    body.set('dialog', frameId);
+    const method = (form.getAttribute('method') || 'POST').toUpperCase();
+    // HTML expected (an XHR Accept listing JSON first would be served JSON)
+    const headers = { Accept: 'text/html, */*; q=0.01' };
+    const request = method === 'GET'
+        ? http.request({ method, url: `${form.action}${form.action.includes('?') ? '&' : '?'}${body}`, headers })
+        : http.request({ method, url: form.action, data: body, headers });
+    request.then((response) => {
+        const xhr = { status: response.status, responseText: typeof response.data === 'string' ? response.data : JSON.stringify(response.data), getResponseHeader: (name) => response.headers[name.toLowerCase()] };
+        const returnCode = xhr.getResponseHeader(settings.header);
+        const returns = settings.returns || {};
+        if (Object.hasOwn(returns, returnCode) && typeof returns[returnCode] === 'function') {
+            returns[returnCode].call(form, frame, response.data, 'success', xhr);
+        } else if (typeof settings.defaultReturn === 'function') {
+            settings.defaultReturn.call(form, frame, response.data, 'success', xhr);
+        } else {
+            const message = `FAILURE (Unknown return code for header ${settings.header}): ${returnCode}`;
+            console.error(message);
+            // eslint-disable-next-line no-alert
+            alert(message);
+        }
+    }).catch((error) => {
+        ajaxErrorHandler(requestOf(error), 'error', error.message);
+        closeDialog(frameId);
     });
     return false;
 }

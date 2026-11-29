@@ -1,54 +1,42 @@
 // Rails unobtrusive behaviours used by the views (replaces jquery_ujs and
-// remotipart), installed once by legacy.js:
+// remotipart), installed once by lib/legacy_setup:
 // - data-confirm on links, buttons and forms (the confirm event can cancel
-//   it, confirm:complete follows)
+//   it, confirm:complete follows with the answer in event.detail)
 // - data-method links, submitted with a hidden form (_method, CSRF token)
 // - data-remote links, buttons, fields (data-url) and forms (multipart
-//   ones included) sent with AJAX; they trigger ajax:before (cancelable),
-//   ajax:beforeSend, ajax:success, ajax:error and ajax:complete with the
-//   jquery_ujs arguments
-// - Turbo Stream responses of jQuery requests are rendered, JavaScript
-//   responses are never evaluated
-// - the CSRF token header of the same origin jQuery requests, and the
-//   redirections of their non-GET requests (X-Xhr-Redirect)
-const TURBO_STREAM = 'text/vnd.turbo-stream.html';
+//   ones included) sent with fetch (lib/http conventions: XHR, CSRF token,
+//   Turbo Stream rendering, X-Xhr-Redirect); they dispatch the bubbling
+//   events ajax:before (cancelable), ajax:beforeSend (cancelable),
+//   ajax:send, ajax:success (detail: [data, statusText, xhr]), ajax:error
+//   (detail: [xhr, statusText, error]) and ajax:complete (detail: [xhr,
+//   statusText]), xhr being { status, responseText, getResponseHeader() }.
+//   JavaScript responses are never evaluated.
+import { TURBO_STREAM, handleResponse, isSameOrigin } from 'lib/http';
+
 const LINKS = 'a[data-confirm], a[data-method], a[data-remote]:not([disabled])';
 const BUTTONS = 'button[data-remote]:not([form]):not(form button), button[data-confirm]:not([form]):not(form button)';
 const FIELDS = 'select[data-remote], input[data-remote], textarea[data-remote]';
 const FORMS = 'form:not([data-turbo=true])';
-const SUBMITTERS = `${FORMS} input[type=submit], ${FORMS} input[type=image], ${FORMS} button[type=submit], ${FORMS} button:not([type]), input[type=submit][form], input[type=image][form], button[type=submit][form], button[form]:not([type])`;
+const SUBMITTERS = 'input[type=submit], input[type=image], button[type=submit], button:not([type])';
 
-const $ = (...args) => window.jQuery(...args);
+const meta = (name) => {
+    const element = document.querySelector(`meta[name=${name}]`);
+    return element ? element.content : undefined;
+};
 
-function csrfToken() {
-    return $('meta[name=csrf-token]').attr('content');
-}
-
-function csrfParam() {
-    return $('meta[name=csrf-param]').attr('content');
-}
-
-function isCrossDomain(url) {
-    try {
-        return new URL(url, window.location.href).origin !== window.location.origin;
-    } catch (_error) {
-        return true;
-    }
-}
+const elementOf = (target) => target;
 
 function isRemote(element) {
-    return element.data('remote') !== undefined && element.data('remote') !== false;
+    return element.hasAttribute('data-remote') && element.dataset.remote !== 'false';
 }
 
-// Triggers the event and tells if no handler returned false
-function fire(element, name, data) {
-    const event = window.jQuery.Event(name);
-    element.trigger(event, data);
-    return event.result !== false;
+// Dispatches the event and tells if it was not cancelled
+export function fire(element, name, detail) {
+    return element.dispatchEvent(new CustomEvent(name, { bubbles: true, cancelable: true, detail }));
 }
 
 function allowAction(element) {
-    const message = element.data('confirm');
+    const message = element.dataset.confirm;
     if (!message) return true;
     if (!fire(element, 'confirm')) return false;
     // eslint-disable-next-line no-alert
@@ -57,142 +45,193 @@ function allowAction(element) {
 }
 
 function stopEverything(event) {
-    $(event.target).trigger('ujs:everythingStopped');
+    fire(event.target, 'ujs:everythingStopped');
+    event.preventDefault();
     event.stopImmediatePropagation();
-    return false;
 }
 
 function handleMethod(link) {
-    const href = link.attr('href');
-    const form = $('<form method="post"></form>').attr('action', href);
-    form.append($('<input type="hidden" name="_method">').val(link.data('method')));
-    if (csrfParam() !== undefined && csrfToken() !== undefined && !isCrossDomain(href)) {
-        form.append($('<input type="hidden">').attr('name', csrfParam()).val(csrfToken()));
-    }
-    if (link.attr('target')) form.attr('target', link.attr('target'));
-    form.hide().appendTo('body');
-    form[0].submit();
+    const href = link.getAttribute('href');
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = href;
+    form.style.display = 'none';
+    const field = (name, value) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        form.append(input);
+    };
+    field('_method', link.dataset.method);
+    if (meta('csrf-param') && meta('csrf-token') && isSameOrigin(href)) field(meta('csrf-param'), meta('csrf-token'));
+    if (link.target) form.target = link.target;
+    document.body.append(form);
+    form.submit();
+}
+
+const submitters = new WeakMap();
+
+function appendParams(params, extra) {
+    if (!extra) return params;
+    new URLSearchParams(extra).forEach((value, key) => params.append(key, value));
+    return params;
 }
 
 function requestOf(element) {
-    if (element.is('form')) {
-        const button = element.data('ujs:submit-button');
-        element.data('ujs:submit-button', null);
-        const method = (element.data('ujs:submit-button-formmethod') || element.attr('method') || 'GET').toUpperCase();
-        const url = element.data('ujs:submit-button-formaction') || element.attr('action');
-        if (method === 'GET') {
-            const data = element.serializeArray();
-            if (button) data.push(button);
-            return { method, url, data: window.jQuery.param(data) };
-        }
-        const data = new FormData(element[0]);
-        if (button) data.append(button.name, button.value);
-        return { method, url, data, processData: false, contentType: false };
+    if (element instanceof HTMLFormElement) {
+        const button = submitters.get(element);
+        submitters.delete(element);
+        const method = ((button && button.getAttribute('formmethod')) || element.getAttribute('method') || 'GET').toUpperCase();
+        const url = (button && button.getAttribute('formaction')) || element.getAttribute('action') || window.location.href;
+        const data = new FormData(element);
+        if (button && button.name) data.append(button.name, button.value);
+        if (method === 'GET') return { method, url: withParams(url, new URLSearchParams(data)) };
+        return { method, url, body: data };
     }
-    if (element.is(FIELDS) || element.is(BUTTONS)) {
-        let data = element.serialize();
-        if (element.data('params')) data = `${data}&${element.data('params')}`;
-        return { method: element.data('method') || (element.is(BUTTONS) ? 'get' : undefined), url: element.data('url'), data };
+    if (element.matches(FIELDS) || element.matches(BUTTONS)) {
+        const params = new URLSearchParams();
+        if (element.name) params.append(element.name, element.value);
+        appendParams(params, element.dataset.params);
+        const method = (element.dataset.method || 'GET').toUpperCase();
+        const url = element.dataset.url || window.location.href;
+        return method === 'GET' ? { method, url: withParams(url, params) } : { method, url, body: params };
     }
-    return { method: element.data('method'), url: element.attr('href'), data: element.data('params') || null };
+    const method = (element.dataset.method || 'GET').toUpperCase();
+    const url = element.getAttribute('href');
+    const params = appendParams(new URLSearchParams(), element.dataset.params);
+    return method === 'GET' ? { method, url: withParams(url, params) } : { method, url, body: params };
 }
 
-// Sends the remote element with AJAX
-export function handleRemote(element) {
+function withParams(url, params) {
+    const query = params.toString();
+    if (!query) return url;
+    return `${url}${url.includes('?') ? '&' : '?'}${query}`;
+}
+
+const ACCEPTS = {
+    json: 'application/json, text/javascript, */*; q=0.01',
+    html: 'text/html, */*; q=0.01',
+    text: 'text/plain, */*; q=0.01',
+    xml: 'application/xml, text/xml, */*; q=0.01',
+};
+
+// Sends the remote element with fetch
+export async function handleRemote(target) {
+    const element = elementOf(target);
     if (!fire(element, 'ajax:before')) return false;
-    const { method, url, data, processData, contentType } = requestOf(element);
-    const dataType = element.data('type');
-    const options = {
-        type: method || 'GET',
-        data,
-        dataType: dataType === 'script' ? 'text' : dataType,
-        beforeSend(xhr, settings) {
-            if (!dataType || dataType === 'script') xhr.setRequestHeader('accept', `${TURBO_STREAM}, text/html;q=0.9, */*;q=0.5`);
-            if (!fire(element, 'ajax:beforeSend', [xhr, settings])) return false;
-            element.trigger('ajax:send', xhr);
-            return true;
-        },
-        success(response, status, xhr) {
-            element.trigger('ajax:success', [response, status, xhr]);
-        },
-        complete(xhr, status) {
-            element.trigger('ajax:complete', [xhr, status]);
-        },
-        error(xhr, status, error) {
-            element.trigger('ajax:error', [xhr, status, error]);
-        },
-        crossDomain: isCrossDomain(url || window.location.href),
-    };
-    if (processData === false) Object.assign(options, { processData, contentType });
-    if (url) options.url = url;
-    return window.jQuery.ajax(options);
+    const { method, url, body } = requestOf(element);
+    const dataType = element.dataset.type;
+    const headers = { Accept: ACCEPTS[dataType] || `${TURBO_STREAM}, text/html;q=0.9, */*;q=0.5` };
+    const sameOrigin = isSameOrigin(url);
+    if (sameOrigin) {
+        headers['X-Requested-With'] = 'XMLHttpRequest';
+        if (method !== 'GET' && meta('csrf-token')) headers['X-CSRF-Token'] = meta('csrf-token');
+    }
+    // Handlers of ajax:beforeSend can change the URL of the settings
+    const settings = { method, url, headers, body };
+    const pending = { status: 0, responseText: '', getResponseHeader: () => null };
+    if (!fire(element, 'ajax:beforeSend', [pending, settings])) return false;
+    fire(element, 'ajax:send', [pending]);
+    let response;
+    try {
+        response = await fetch(settings.url, { method, headers, body, credentials: 'same-origin' });
+    } catch (error) {
+        fire(element, 'ajax:error', [pending, 'error', error]);
+        fire(element, 'ajax:complete', [pending, 'error']);
+        return false;
+    }
+    const text = await response.text();
+    const xhr = { status: response.status, responseText: text, getResponseHeader: (name) => response.headers.get(name) };
+    if (sameOrigin) handleResponse(response, text);
+    if (response.ok) {
+        let data = text;
+        if ((response.headers.get('content-type') || '').includes('json')) {
+            try { data = JSON.parse(text); } catch (_error) { /* not JSON */ }
+        }
+        fire(element, 'ajax:success', [data, 'success', xhr]);
+        fire(element, 'ajax:complete', [xhr, 'success']);
+    } else {
+        fire(element, 'ajax:error', [xhr, 'error', response.statusText]);
+        fire(element, 'ajax:complete', [xhr, 'error']);
+    }
+    return true;
 }
 
-export function install() {
-    const jQuery = window.jQuery;
-    const document$ = $(document);
-    // Server JavaScript responses are never evaluated: script requests
-    // accept Turbo Streams, rendered once received by any jQuery request
-    jQuery.ajaxSetup({ accepts: { script: `${TURBO_STREAM}, text/javascript;q=0.5` }, converters: { 'text script': (text) => text } });
-    document$.on('ajaxSuccess.ujs', (_event, xhr) => {
-        if ((xhr.getResponseHeader('content-type') || '').includes(TURBO_STREAM)) window.Turbo.renderStreamMessage(xhr.responseText);
-    });
-    // Redirections of non-GET requests (see XhrRedirection)
-    document$.on('ajaxComplete.ujs', (_event, xhr) => {
-        const location = xhr.getResponseHeader('X-Xhr-Redirect');
-        if (!location) return;
-        window.Turbo.cache.clear();
-        window.Turbo.visit(location, { action: xhr.getResponseHeader('X-Xhr-Redirect-Action') || 'replace' });
-    });
-    jQuery.ajaxPrefilter((options, _originalOptions, xhr) => {
-        if (!options.crossDomain && csrfToken()) xhr.setRequestHeader('X-CSRF-Token', csrfToken());
-    });
-    document$.on('click.ujs', LINKS, function onLinkClick(event) {
-        const link = $(this);
-        const method = link.data('method');
-        const metaClick = event.metaKey || event.ctrlKey;
-        if (!allowAction(link)) return stopEverything(event);
+// Detail of a ujs event
+export function eventDetail(event) {
+    return event.detail || [];
+}
+
+const closest = (event, selector) => (event.target instanceof Element ? event.target.closest(selector) : null);
+
+function onClick(event) {
+    const link = closest(event, LINKS);
+    if (link) {
+        if (!allowAction(link)) {
+            stopEverything(event);
+            return;
+        }
+        const method = link.dataset.method;
         if (isRemote(link)) {
-            if (metaClick && (!method || method === 'GET') && !link.data('params')) return true;
+            if ((event.metaKey || event.ctrlKey) && (!method || method.toUpperCase() === 'GET') && !link.dataset.params) return;
+            event.preventDefault();
             handleRemote(link);
-            return false;
-        }
-        if (method) {
+        } else if (method) {
+            event.preventDefault();
             handleMethod(link);
-            return false;
         }
-        return undefined;
-    });
-    document$.on('click.ujs', BUTTONS, function onButtonClick(event) {
-        const button = $(this);
-        if (!allowAction(button) || !isRemote(button)) return stopEverything(event);
+        return;
+    }
+    const button = closest(event, BUTTONS);
+    if (button) {
+        if (!allowAction(button) || !isRemote(button)) {
+            stopEverything(event);
+            return;
+        }
+        event.preventDefault();
         handleRemote(button);
-        return false;
-    });
-    document$.on('change.ujs', FIELDS, function onFieldChange(event) {
-        const field = $(this);
-        if (!allowAction(field) || !isRemote(field)) return stopEverything(event);
-        handleRemote(field);
-        return false;
-    });
-    document$.on('submit.ujs', FORMS, function onSubmit(event) {
-        const form = $(this);
-        if (!allowAction(form)) return stopEverything(event);
-        if (isRemote(form)) {
-            handleRemote(form);
-            return false;
+        return;
+    }
+    const submitter = closest(event, SUBMITTERS);
+    if (submitter && (submitter.form)) {
+        if (!allowAction(submitter)) {
+            stopEverything(event);
+            return;
         }
-        return undefined;
-    });
-    document$.on('click.ujs', SUBMITTERS, function onSubmitterClick(event) {
-        const button = $(this);
-        if (!allowAction(button)) return stopEverything(event);
-        const name = button.attr('name');
-        let form = button.closest('form');
-        if (form.length === 0) form = $(`#${button.attr('form')}`);
-        form.data('ujs:submit-button', name ? { name, value: button.val() } : null);
-        form.data('ujs:submit-button-formaction', button.attr('formaction'));
-        form.data('ujs:submit-button-formmethod', button.attr('formmethod'));
-        return undefined;
-    });
+        if (submitter.form.matches(FORMS)) submitters.set(submitter.form, submitter);
+    }
+}
+
+function onChange(event) {
+    const field = closest(event, FIELDS);
+    if (!field) return;
+    if (!allowAction(field) || !isRemote(field)) {
+        stopEverything(event);
+        return;
+    }
+    handleRemote(field);
+}
+
+function onSubmit(event) {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches(FORMS)) return;
+    if (!allowAction(form)) {
+        stopEverything(event);
+        return;
+    }
+    if (isRemote(form)) {
+        event.preventDefault();
+        if (event.submitter && !submitters.has(form)) submitters.set(form, event.submitter);
+        handleRemote(form);
+    }
+}
+
+let installed = false;
+export function install() {
+    if (installed) return;
+    installed = true;
+    document.addEventListener('click', onClick);
+    document.addEventListener('change', onChange);
+    document.addEventListener('submit', onSubmit);
 }

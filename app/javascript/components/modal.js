@@ -72,7 +72,7 @@ class Modal {
     this.titleElement.textContent = this.title;
     this.setBody(this.content);
     this.on("unroll:menu-opened", "input", (e) => {
-      const element = e.detail.unroll.dropDownMenu.get(0);
+      const element = e.detail.unroll.dropDownMenu;
       const actions = this.getBodyElement().querySelector(".form-actions");
       if (actions) {
         actions.style.marginTop = `${element.clientHeight}px`;

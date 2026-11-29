@@ -1,5 +1,16 @@
 // Converted from a classic script: top-level declarations stay global
-import { defineWidget } from 'lib/widget';
+import { defineWidget, setUpWidget, widgetFor } from 'lib/widget';
+import { data, extend, hide, isVisible, on, show } from 'lib/dom';
+import http from 'lib/http';
+
+// Visualization of the element (data-visualization), set up once
+export function visualizationFor(element) {
+  return widgetFor(element, 'visualization');
+}
+
+export function setUpVisualization(element, options) {
+  return setUpWidget(element, 'visualization', options);
+}
 // Add sprockets directives below:
 //= require core_ext
 //= require visualization/color
@@ -16,7 +27,7 @@ import { defineWidget } from 'lib/widget';
 //= require visualization/polyline
 //= require visualization/simple
 
-(function(V, $) {
+(function(V) {
   "use strict";
 
   V.layer = function(layer, data, options) {
@@ -206,10 +217,12 @@ import { defineWidget } from 'lib/widget';
 
     _create() {
       let opts;
-      $.extend(true, this.options, this.element.data("visualization"));
-      this.mapElement = $("<div>", {class: "map"}).appendTo(this.element);
+      extend(this.options, data(this.element, "visualization"));
+      this.mapElement = document.createElement('div');
+      this.mapElement.className = 'map';
+      this.element.append(this.mapElement);
 
-      this.map = L.map(this.mapElement[0], this.options.map);
+      this.map = L.map(this.mapElement, this.options.map);
       this.layers = [];
 
       if (this.options.map.setDefaultBackground) {
@@ -256,34 +269,23 @@ import { defineWidget } from 'lib/widget';
     async_loading() {
       if (this.options.asyncUrl == null) { return; }
 
-      return $.ajax({
-        method: 'GET',
-        dataType: 'json',
-        url: this.options.asyncUrl,
-        beforeSend: () => {
-          this.dynamic_loading = new L.Control({position: "bottomleft"});
-          this.dynamic_loading.onAdd = map => {
-            return L.DomUtil.create('div', 'leaflet-dynamic loading');
-          };
-          return this.map.addControl(this.dynamic_loading);
-        },
-        success: data => {
-          $.extend(true, this.options, data);
-          this._refreshControls();
-          this.optionalDataLoading();
-          return this.map.fire("async-layers-loaded");
-        },
-        error: () => {
-          const dynamic_error = new L.Control({position: "bottomleft"});
-          dynamic_error.onAdd = map => {
-            return L.DomUtil.create('div', 'leaflet-dynamic error');
-          };
-          return this.map.addControl(dynamic_error);
-        },
-        complete: () => {
-          return this.map.removeControl(this.dynamic_loading);
-        }
-      });
+      this.dynamic_loading = new L.Control({position: "bottomleft"});
+      this.dynamic_loading.onAdd = map => {
+        return L.DomUtil.create('div', 'leaflet-dynamic loading');
+      };
+      this.map.addControl(this.dynamic_loading);
+      return http.get(this.options.asyncUrl).then(({ data: loaded }) => {
+        extend(this.options, loaded);
+        this._refreshControls();
+        this.optionalDataLoading();
+        this.map.fire("async-layers-loaded");
+      }).catch(() => {
+        const dynamic_error = new L.Control({position: "bottomleft"});
+        dynamic_error.onAdd = map => {
+          return L.DomUtil.create('div', 'leaflet-dynamic error');
+        };
+        this.map.addControl(dynamic_error);
+      }).finally(() => this.map.removeControl(this.dynamic_loading));
     },
 
     optionalDataLoading() {
@@ -294,15 +296,15 @@ import { defineWidget } from 'lib/widget';
         const optionalLayerDisplayed = this._optionalLayersDisplayed()[0];
 
         if (this.zoom() >= 16) {
-          return $.getJSON(url, {bounds: this.bounds(), required_value: optionalLayerDisplayed.requiredValue}, data => {
+          return http.get(url, { params: {bounds: this.bounds(), required_value: optionalLayerDisplayed.requiredValue} }).then(({ data }) => {
             for (var layer of Array.from(data.layers)) {
               this.options.series[layer.serie] = data.series[layer.serie];
               var serieData = this._getSerieData(layer.serie);
-              var options = $.extend(true, {}, this.options.layerDefaults[layer.type], layer, {parent: this});
+              var options = extend({}, this.options.layerDefaults[layer.type], layer, {parent: this});
               var renderedLayer = V.layer(layer, serieData, options);
               if (!renderedLayer || !renderedLayer.valid()) { return; }
 
-              $(this.controls.legendControl.getContainer()).find('.zoom-guidance').hide();
+              hide(this.controls.legendControl.getContainer().querySelectorAll('.zoom-guidance'));
               var displayedOverlay = _.find(this.options.layers, ['reference', layer.reference]).overlay;
               var layerGroup = renderedLayer.buildLayerGroup(this, options);
               displayedOverlay.clearLayers();
@@ -318,7 +320,7 @@ import { defineWidget } from 'lib/widget';
           return (() => {
             const result = [];
             for (var layer of Array.from(_.filter(this.options.layers, ['type', 'optional']))) {
-              $(this.controls.legendControl.getContainer()).find('.zoom-guidance').show();
+              show(this.controls.legendControl.getContainer().querySelectorAll('.zoom-guidance'));
               result.push(layer.overlay.clearLayers());
             }
             return result;
@@ -327,9 +329,9 @@ import { defineWidget } from 'lib/widget';
       };
 
 
-      return $.getJSON(url, data => {
+      return http.get(url).then(({ data }) => {
         let layerToDisplay;
-        $.extend(true, this.options.series, data.series);
+        extend(this.options.series, data.series);
 
         for (var layer of Array.from(data.layers)) {
           this.options.layers.push(layer);
@@ -395,10 +397,10 @@ import { defineWidget } from 'lib/widget';
     _resize() {
       if (this.options.box != null) {
         if (this.options.box.height != null) {
-          this.mapElement.height(this.options.box.height);
+          this.mapElement.style.height = typeof this.options.box.height === 'number' ? `${this.options.box.height}px` : this.options.box.height;
         }
         if (this.options.box.width != null) {
-          this.mapElement.width(this.options.box.width);
+          this.mapElement.style.width = typeof this.options.box.width === 'number' ? `${this.options.box.width}px` : this.options.box.width;
         }
         return this._trigger("resize");
       }
@@ -449,7 +451,7 @@ import { defineWidget } from 'lib/widget';
           console.log(`Add control ${name}...`);
           if (options !== false) {
             var functionName = `_add${name.camelize()}Control`;
-            if ($.isFunction(widget[functionName])) {
+            if (typeof widget[functionName] === 'function') {
               if (options === true) { options = {}; }
               result.push(widget[functionName].call(widget, options));
             } else {
@@ -464,7 +466,7 @@ import { defineWidget } from 'lib/widget';
     },
 
     _addFullscreenControl(options) {
-      options = $.extend(true, {}, this.options.controlDefaults.fullscreen, options);
+      options = extend({}, this.options.controlDefaults.fullscreen, options);
       this.controls.fullscreen = new L.Control.FullScreen(options);
       this.map.addControl(this.controls.fullscreen);
       this.map.on("enterFullscreen", e => {
@@ -478,7 +480,7 @@ import { defineWidget } from 'lib/widget';
 
 
     _addGeocoderControl(options) {
-      options = $.extend(true, {}, this.options.controlDefaults.geocoder, options);
+      options = extend({}, this.options.controlDefaults.geocoder, options);
       this.controls.geocoder = new L.Control.OSMGeocoder(options);
       return this.map.addControl(this.controls.geocoder);
     },
@@ -534,9 +536,9 @@ import { defineWidget } from 'lib/widget';
 
       L.DomUtil.addClass(this.controls.legendControl.getContainer(), 'leaflet-hidden-control');
 
-      $('.leaflet-legend-control').on('click', function() {
-        return $(this).find('#legend-activity').toggleClass('minified');
-      });
+      document.querySelectorAll('.leaflet-legend-control').forEach((control) => control.addEventListener('click', () => {
+        control.querySelectorAll('#legend-activity').forEach((legend) => legend.classList.toggle('minified'));
+      }));
 
       for (layer of Array.from(this.options.layers)) {
         this._addLayer(layer, overlays);
@@ -556,7 +558,7 @@ import { defineWidget } from 'lib/widget';
       if (options === true) { options = {}; }
 
       const data = this._getSerieData(layer.serie);
-      options = $.extend(true, {}, this.options.layerDefaults[layer.type], layer, {parent: this});
+      options = extend({}, this.options.layerDefaults[layer.type], layer, {parent: this});
       const renderedLayer = V.layer(layer, data, options);
       if (renderedLayer && renderedLayer.valid()) {
         // Build layer group
@@ -598,13 +600,13 @@ import { defineWidget } from 'lib/widget';
     },
 
     _addScaleControl(options) {
-      options = $.extend(true, {}, this.options.controlDefaults.scale, options);
+      options = extend({}, this.options.controlDefaults.scale, options);
       this.controls.scale = new L.Control.Scale(options);
       return this.map.addControl(this.controls.scale);
     },
 
     _addZoomControl(options) {
-      options = $.extend(true, {}, this.options.controlDefaults.zoom, options);
+      options = extend({}, this.options.controlDefaults.zoom, options);
       this.controls.zoom = new L.Control.Zoom(options);
       return this.map.addControl(this.controls.zoom);
     },
@@ -636,20 +638,24 @@ import { defineWidget } from 'lib/widget';
       this.map.on("overlayadd", event => {
         this.layersScheduler.schedule(event.layer);
         console.log("Add legend control...");
-        const legend = $(this.controls.legendControl.getContainer());
-        legend.children(`#legend-${event.layer.name}`).show();
-        legend.children(".first").removeClass("first");
-        legend.children(":visible:first").addClass("first");
-        return legend.removeClass("empty");
+        const legend = this.controls.legendControl.getContainer();
+        const children = () => [...legend.children];
+        show(children().filter((child) => child.id === `legend-${event.layer.name}`));
+        children().forEach((child) => child.classList.remove("first"));
+        const firstVisible = children().find(isVisible);
+        if (firstVisible) { firstVisible.classList.add("first"); }
+        return legend.classList.remove("empty");
       });
 
       return this.map.on("overlayremove", event => {
         console.log("Remove legend control...");
-        const legend = $(this.controls.legendControl.getContainer());
-        legend.children(`#legend-${event.layer.name}`).hide();
-        legend.children(".first").removeClass("first");
-        legend.children(":visible:first").addClass("first");
-        if (legend.children(":visible").length <= 0) { return legend.addClass("empty"); }
+        const legend = this.controls.legendControl.getContainer();
+        const children = () => [...legend.children];
+        hide(children().filter((child) => child.id === `legend-${event.layer.name}`));
+        children().forEach((child) => child.classList.remove("first"));
+        const firstVisible = children().find(isVisible);
+        if (firstVisible) { firstVisible.classList.add("first"); }
+        if (!children().some(isVisible)) { return legend.classList.add("empty"); }
       });
     },
 
@@ -674,4 +680,4 @@ import { defineWidget } from 'lib/widget';
   );
 
 
-})(visualization, jQuery);
+})(visualization);

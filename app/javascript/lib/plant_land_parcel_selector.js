@@ -1,6 +1,9 @@
 // Selector of the land parcel or the plant of an intervention target (former
 // utils/unroll/plant-land-parcel-selector.js): the unroll URL of the selector
 // gets the expression and the scope of the chosen kind
+import { dispatchSelector, selectorFor } from 'lib/selector';
+import { elements } from 'lib/dom';
+
 const ACTIVITY_PRODUCTION_PARAM_NAME = 'of_activity_production';
 const WITH_ID_PARAM_NAME = 'with_id';
 const PLANT_VALUE = 'plant';
@@ -14,21 +17,22 @@ function unrollPathWithScope(unrollPath, paramName, paramValue) {
 
 export class PlantLandParcelSelector {
     changeUnrollUrl(event, unrollElement, supportId = null, activityProduction = null) {
-        const $ = window.jQuery;
-        const element = $(unrollElement);
-        const selectedValue = $(event.target).val();
+        const element = elements(unrollElement)[0];
+        if (!element) return;
+        const selectedValue = event.target.value;
         const unrollExpression = selectedValue === LAND_PARCEL_VALUE ? LAND_PARCEL_UNROLL_VALUE : PLANT_UNROLL_VALUE;
-        const unrollPath = element.attr('data-selector').replace(/(unroll\?.*scope.*of_expression[^=]*)=([^&]*)(&?.*)/, `$1=${unrollExpression}$3`);
+        const unrollPath = element.getAttribute('data-selector').replace(/(unroll\?.*scope.*of_expression[^=]*)=([^&]*)(&?.*)/, `$1=${unrollExpression}$3`);
         if (selectedValue === LAND_PARCEL_VALUE) {
             const scoped = unrollPath.includes(ACTIVITY_PRODUCTION_PARAM_NAME);
-            element.attr('data-selector', scoped ? unrollPathWithScope(unrollPath, ACTIVITY_PRODUCTION_PARAM_NAME, supportId) : unrollPath);
-            $(element[0]).selector('value', supportId);
+            element.setAttribute('data-selector', scoped ? unrollPathWithScope(unrollPath, ACTIVITY_PRODUCTION_PARAM_NAME, supportId) : unrollPath);
+            selectorFor(element).value(supportId);
         } else if (selectedValue === PLANT_VALUE) {
             const scoped = unrollPath.includes(WITH_ID_PARAM_NAME);
-            element.attr('data-selector', scoped ? unrollPathWithScope(unrollPath, WITH_ID_PARAM_NAME, activityProduction) : unrollPath);
-            element.val(null);
-            element.closest('.selector').find('.selector-value').val(null);
+            element.setAttribute('data-selector', scoped ? unrollPathWithScope(unrollPath, WITH_ID_PARAM_NAME, activityProduction) : unrollPath);
+            element.value = '';
+            const selector = element.closest('.selector');
+            if (selector) selector.querySelectorAll('.selector-value').forEach((input) => { input.value = ''; });
         }
-        return element.trigger('selector:set');
+        dispatchSelector(element, 'selector:set');
     }
 }

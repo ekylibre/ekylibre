@@ -1,23 +1,18 @@
+// Sets of state classes (<base>--<state>) of the elements of a selector
+import { elements } from 'lib/dom';
+
 export class StateSet {
     constructor(selector, base) {
-        /* eslint-disable no-undef */
-        this.$element = $(selector);
+        this.elements = elements(selector);
         this.base = base;
     }
 
-    _getStateClasses() {
-        const classes = this.$element.attr('class');
-        if (classes) {
-            return classes.split(/\s+/).filter((e) => e.match(new RegExp(`^${this.base}--(.*)$`)));
-        } else {
-            return [];
-        }
-    }
-
     setState(state) {
-        this.$element.removeClass(this._getStateClasses().join(' '));
-
-        if (state) this.$element.addClass(`${this.base}--${state}`);
+        const pattern = new RegExp(`^${this.base}--(.*)$`);
+        this.elements.forEach((element) => {
+            [...element.classList].filter((name) => pattern.test(name)).forEach((name) => element.classList.remove(name));
+            if (state) element.classList.add(`${this.base}--${state}`);
+        });
     }
 }
 

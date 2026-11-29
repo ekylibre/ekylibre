@@ -1,6 +1,13 @@
 // Converted from a classic script: top-level declarations stay global
-import { defineWidget } from 'lib/widget';
-(function($) {
+import { defineWidget, setUpWidget } from 'lib/widget';
+import { data, extend } from 'lib/dom';
+
+// Map marker of the element (input), set up once
+export function setUpMapMarker(element, options) {
+  return setUpWidget(element, 'mapmarker', options);
+}
+
+(function() {
   "use strict";
 
   defineWidget("mapmarker", {
@@ -27,14 +34,15 @@ import { defineWidget } from 'lib/widget';
     },
 
     _create() {
-      this.oldElementType = this.element.attr("type");
-      this.element.attr("type", "hidden");
+      this.oldElementType = this.element.getAttribute("type");
+      this.element.setAttribute("type", "hidden");
 
-      $.extend(true, this.options, this.element.data("map-marker"));
+      extend(this.options, data(this.element, "mapMarker"));
 
-      this.mapElement = $("<div>", {class: "map"})
-        .insertAfter(this.element);
-      this.map = L.map(this.mapElement[0], {
+      this.mapElement = document.createElement('div');
+      this.mapElement.className = 'map';
+      this.element.after(this.mapElement);
+      this.map = L.map(this.mapElement, {
         maxZoom: 25,
         zoomControl: false,
         attributionControl: true
@@ -54,7 +62,7 @@ import { defineWidget } from 'lib/widget';
       // console.log "controlled"
 
     _destroy() {
-      this.element.attr(this.oldElementType);
+      this.element.setAttribute('type', this.oldElementType);
       return this.mapElement.remove();
     },
 
@@ -91,10 +99,10 @@ import { defineWidget } from 'lib/widget';
     _resize() {
       if (this.options.box != null) {
         if (this.options.box.height != null) {
-          this.mapElement.height(this.options.box.height);
+          this.mapElement.style.height = typeof this.options.box.height === 'number' ? `${this.options.box.height}px` : this.options.box.height;
         }
         if (this.options.box.width != null) {
-          this.mapElement.width(this.options.box.width);
+          this.mapElement.style.width = typeof this.options.box.width === 'number' ? `${this.options.box.width}px` : this.options.box.width;
         }
         return this._trigger("resize");
       }
@@ -236,7 +244,7 @@ import { defineWidget } from 'lib/widget';
     _saveUpdates() {
       if (this.marker != null) {
         console.log(this.marker);
-        this.element.val(JSON.stringify(this.marker.toGeoJSON()));
+        this.element.value = JSON.stringify(this.marker.toGeoJSON());
       }
       return true;
     }
@@ -244,4 +252,4 @@ import { defineWidget } from 'lib/widget';
   );
 
 
-})(jQuery);
+})();

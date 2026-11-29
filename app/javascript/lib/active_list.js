@@ -3,71 +3,81 @@
 // settings) are elsewhere with data-list-ref (former active_list.jquery.js).
 // The checked rows are kept in the selection property of the list, with the
 // values of their computed columns.
-const $ = (...args) => window.jQuery(...args);
+import { dispatch, hide, isVisible, show } from 'lib/dom';
+import http from 'lib/http';
 
 function columnFor(list, cell) {
-    const column = typeof cell === 'string' ? cell : $(cell).data('list-column-header');
-    return list.find(`th[data-list-column-cells='${column}']`);
+    const column = typeof cell === 'string' ? cell : cell.dataset.listColumnHeader;
+    return list.querySelector(`th[data-list-column-cells='${column}']`);
 }
 
-const computationFor = (list, cell) => columnFor(list, cell).data('list-column-computation');
+const computationFor = (list, cell) => {
+    const column = columnFor(list, cell);
+    return column ? column.dataset.listColumnComputation : undefined;
+};
 
 function selectionOf(list) {
-    return list.prop('selection') != null ? list.prop('selection') : {};
+    return list.selection != null ? list.selection : {};
 }
 
 function rowValues(list, row, existing = {}) {
     const values = existing;
-    row.find('td').each((_index, cell) => {
+    row.querySelectorAll('td').forEach((cell) => {
         if (computationFor(list, cell) == null) return;
-        const column = columnFor(list, cell).data('list-column-cells');
+        const column = columnFor(list, cell).dataset.listColumnCells;
         if (values[column] == null) values[column] = [];
-        values[column].push(parseFloat($(cell).data('list-cell-value')));
+        values[column].push(parseFloat(cell.dataset.listCellValue));
     });
     return values;
 }
 
 // The list of the control (data-list-ref)
 export function listOf(control) {
-    return $(`#${$(control).closest('*[data-list-ref]').data('list-ref')}`);
+    const reference = control.closest('*[data-list-ref]');
+    return reference ? document.getElementById(reference.dataset.listRef) : null;
 }
 
 // Reloads the content of the list with the given parameters (sort, dir,
 // page, per_page)
 export function refresh(list, options) {
-    const table = list.find('table[data-current-page]').first();
+    const table = list.querySelector('table[data-current-page]');
+    const tableData = table ? table.dataset : {};
     const parameters = {
-        sort: table.data('list-sort-by'),
-        dir: table.data('list-sort-dir'),
-        page: table.data('list-current-page'),
-        per_page: table.data('list-page-size'),
+        sort: tableData.listSortBy,
+        dir: tableData.listSortDir,
+        page: tableData.listCurrentPage,
+        per_page: tableData.listPageSize,
         only: 'content',
-        redirect: list.data('list-redirect'),
+        redirect: list.dataset.listRedirect,
         ...options,
     };
-    const listId = list.attr('id');
-    window.jQuery.ajax(list.data('list-source'), {
-        data: parameters,
-        dataType: 'html',
-        success(data) {
-            const content = $(data);
-            const control = content.find('.list-control');
-            ['actions', 'pagination', 'footer-pagination', 'settings'].forEach((type) => {
-                $(`*[data-list-ref='${listId}'].list-${type}`).replaceWith(control.find(`.list-${type}`));
+    http.get(list.dataset.listSource, { params: parameters, headers: { Accept: 'text/html, */*; q=0.01' } }).then(({ data }) => {
+        const content = document.createElement('div');
+        content.innerHTML = data;
+        const control = content.querySelector('.list-control');
+        ['actions', 'pagination', 'footer-pagination', 'settings'].forEach((type) => {
+            const replacement = control ? control.querySelector(`.list-${type}`) : null;
+            document.querySelectorAll(`*[data-list-ref='${list.id}'].list-${type}`).forEach((element) => {
+                if (replacement) element.replaceWith(replacement.cloneNode(true)); else element.remove();
             });
-            list.find('.list-data').html(content.find('.list-data'));
-            const selection = list.prop('selection');
-            if (selection != null) {
-                Object.keys(selection).forEach((id) => {
-                    list.find(`input[data-list-selector='${id}']`).attr('checked', 'checked').closest('tr').addClass('selected');
+        });
+        const listData = content.querySelector('.list-data');
+        list.querySelectorAll('.list-data').forEach((element) => element.replaceChildren(...(listData ? [listData.cloneNode(true)] : [])));
+        const selection = list.selection;
+        if (selection != null) {
+            Object.keys(selection).forEach((id) => {
+                list.querySelectorAll(`input[data-list-selector='${id}']`).forEach((input) => {
+                    input.setAttribute('checked', 'checked');
+                    input.checked = true;
+                    const row = input.closest('tr');
+                    if (row) row.classList.add('selected');
                 });
-                updateResults(list);
-                checkGlobalButtons(list);
-            }
-            list.trigger('page:change');
-            $(document).trigger('list:page:change');
-            return true;
-        },
+            });
+            updateResults(list);
+            checkGlobalButtons(list);
+        }
+        dispatch(list, 'page:change');
+        dispatch(document, 'list:page:change');
     });
     return false;
 }
@@ -82,16 +92,16 @@ export function select(checkbox, update = true) {
     const list = checkbox.closest('*[data-list-source]');
     const row = checkbox.closest('tr');
     const selection = selectionOf(list);
-    const key = checkbox.data('list-selector');
+    const key = checkbox.dataset.listSelector;
     const present = Object.keys(selection).includes(String(key));
-    if (checkbox.is(':checked')) {
+    if (checkbox.checked) {
         if (!present) selection[key] = rowValues(list, row, selection[key]);
-        row.addClass('selected');
+        row.classList.add('selected');
     } else {
         if (present) delete selection[key];
-        row.removeClass('selected');
+        row.classList.remove('selected');
     }
-    list.prop('selection', selection);
+    list.selection = selection;
     if (update) {
         updateResults(list);
         checkGlobalButtons(list);
@@ -111,47 +121,54 @@ export function updateResults(list) {
             results[column] = (results[column] || []).concat(values);
         });
     });
-    const resultCell = (column) => list.find(`#computation-results td[data-list-result-for="${column}"] #list-computation-result`);
+    const resultCells = (column) => list.querySelectorAll(`#computation-results td[data-list-result-for="${column}"] #list-computation-result`);
     Object.entries(results).forEach(([column, values]) => {
         let total = values.reduce((sum, value) => sum + value);
         if (computationFor(list, column) === 'average') total /= values.length;
-        list.attr(`data-list-result-${column}`, total);
-        const precision = parseInt(columnFor(list, column).data('list-column-unit-precision'), 10);
-        const symbol = columnFor(list, column).data('list-column-unit-symbol');
-        let displayable;
+        list.setAttribute(`data-list-result-${column}`, total);
+        const header = columnFor(list, column);
+        const precision = parseInt(header.dataset.listColumnUnitPrecision, 10);
+        const symbol = header.dataset.listColumnUnitSymbol;
+        let displayable = '';
         if (precision && symbol) {
             const magnitude = 10 ** precision;
             displayable = `${(Math.round(total * magnitude) / magnitude).toFixed(precision)} ${symbol}`;
         }
-        resultCell(column).html(displayable);
+        resultCells(column).forEach((cell) => { cell.innerHTML = displayable; });
     });
-    list.find('th[data-list-column-computation]').each((_index, header) => {
-        const column = $(header).data('list-column-cells');
+    list.querySelectorAll('th[data-list-column-computation]').forEach((header) => {
+        const column = header.dataset.listColumnCells;
         if (results[column] !== undefined && results[column].length !== 0) return;
-        list.removeAttr(`data-list-result-${column}`);
-        resultCell(column).html('');
+        list.removeAttribute(`data-list-result-${column}`);
+        resultCells(column).forEach((cell) => { cell.innerHTML = ''; });
     });
 }
 
 // Shows the actions on many rows (with their IDs) while rows are selected
 export function checkGlobalButtons(list) {
-    const selection = list.prop('selection');
-    const actions = $(`*[data-list-ref='${list.attr('id')}']`);
-    const caption = list.find('tr.selected-count th');
+    const selection = list.selection || {};
+    const actions = [...document.querySelectorAll(`*[data-list-ref='${list.id}']`)];
+    const find = (selector) => actions.flatMap((action) => [...action.querySelectorAll(selector)]);
     const { length } = Object.keys(selection);
-    caption.text(caption.text().replace(/(##NUM##|\d+)/, length));
-    if (length > 0) {
-        caption.parent().show();
-        actions.find("*[data-list-actioner='none']:visible").hide();
-        actions.find("*[data-list-actioner='many']:hidden").show();
-    } else {
-        caption.parent().hide();
-        actions.find("*[data-list-actioner='none']:hidden").show();
-        actions.find("*[data-list-actioner='many']:visible").hide();
-    }
-    actions.find("*[data-list-actioner='many']").each((_index, element) => {
-        const button = $(element);
-        if (button.prop('hrefPattern') == null) button.prop('hrefPattern', button.attr('href'));
-        button.attr('href', button.prop('hrefPattern').replace(encodeURIComponent('##IDS##'), Object.keys(selection).join(',')));
+    list.querySelectorAll('tr.selected-count th').forEach((caption) => {
+        caption.textContent = caption.textContent.replace(/(##NUM##|\d+)/, length);
+        toggleElement(caption.parentElement, length > 0);
     });
+    const none = find("*[data-list-actioner='none']");
+    const many = find("*[data-list-actioner='many']");
+    if (length > 0) {
+        hide(none.filter(isVisible));
+        show(many.filter((element) => !isVisible(element)));
+    } else {
+        show(none.filter((element) => !isVisible(element)));
+        hide(many.filter(isVisible));
+    }
+    many.forEach((button) => {
+        if (button.hrefPattern == null) button.hrefPattern = button.getAttribute('href');
+        button.setAttribute('href', button.hrefPattern.replace(encodeURIComponent('##IDS##'), Object.keys(selection).join(',')));
+    });
+}
+
+function toggleElement(element, shown) {
+    if (shown) show(element); else hide(element);
 }

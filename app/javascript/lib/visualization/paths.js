@@ -30,6 +30,7 @@
 //                                               # location as a Charta::Geometry object.
 //                                               # This is what is used to draw the crumb on the map
 //  }
+import { extend } from 'lib/dom';
 visualization.Paths = class Paths {
 
   constructor(layer, data, options) {
@@ -94,7 +95,7 @@ visualization.Paths = class Paths {
     for (crumb of Array.from(this.data)) {
       if (crumb.name !== current_name) {
         lineStyle.color = current_color;
-        lineLayer = new L.polyline(points, $.extend(true, {}, globalStyle, lineStyle));
+        lineLayer = new L.polyline(points, extend({}, globalStyle, lineStyle));
         group.push(lineLayer);
         points = [];
         current_name = crumb.name;
@@ -104,7 +105,7 @@ visualization.Paths = class Paths {
     }
     if (points.length > 0) {
       lineStyle.color = current_color;
-      lineLayer = new L.polyline(points, $.extend(true, {}, globalStyle, lineStyle));
+      lineLayer = new L.polyline(points, extend({}, globalStyle, lineStyle));
       group.push(lineLayer);
     }
     // drawing circles
@@ -116,7 +117,7 @@ visualization.Paths = class Paths {
       if (crumb.nature === 'hard_stop') {
         crumbStyle.fillColor = "#FFFFFF";
       }
-      var crumbLayer = new L.circleMarker(new L.geoJson(crumb.shape).getBounds().getCenter(), $.extend(true, {}, globalStyle, crumbStyle));
+      var crumbLayer = new L.circleMarker(new L.geoJson(crumb.shape).getBounds().getCenter(), extend({}, globalStyle, crumbStyle));
       widget._bindPopup(crumbLayer, crumb);
       group.push(crumbLayer);
     }

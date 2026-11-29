@@ -30,6 +30,7 @@
 //                                               # location as a Charta::Geometry object.
 //                                               # This is what is used to draw the crumb on the map
 //  }
+import { extend } from 'lib/dom';
 visualization.Path = class Path {
 
   constructor(layer, data, options) {
@@ -51,7 +52,7 @@ visualization.Path = class Path {
     if (globalStyle == null) { globalStyle = {}; }
     const group = [];
     for (var crumb of Array.from(this.data)) {
-      var crumbLayer = new L.circleMarker(new L.geoJson(crumb.shape).getBounds().getCenter(), $.extend(true, {}, globalStyle, this.options, {className: `crumb crumb-${crumb.name}`}));
+      var crumbLayer = new L.circleMarker(new L.geoJson(crumb.shape).getBounds().getCenter(), extend({}, globalStyle, this.options, {className: `crumb crumb-${crumb.name}`}));
       widget._bindPopup(crumbLayer, crumb);
       group.push(crumbLayer);
       var previous_crumb = this.data[this.data.indexOf(crumb) - 1];
@@ -59,7 +60,7 @@ visualization.Path = class Path {
         var points = [];
         points.push(new L.geoJson(previous_crumb.shape).getBounds().getCenter());
         points.push(new L.geoJson(crumb.shape).getBounds().getCenter());
-        crumbLayer = new L.polyline(points, $.extend(true, {}, globalStyle, this.options));
+        crumbLayer = new L.polyline(points, extend({}, globalStyle, this.options));
         group.push(crumbLayer);
       }
     }

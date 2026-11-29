@@ -1,10 +1,25 @@
 // Converted from a classic script: top-level declarations stay global
-import { defineWidget } from 'lib/widget';
+import { defineWidget, setUpWidget, widgetFor } from 'lib/widget';
+import { eventDetail } from 'lib/ujs';
+import { data, dispatch, extend, hide, isVisible, on, show, toggle } from 'lib/dom';
+import http from 'lib/http';
+
+// Map editor of the element (input), set up if needed for the fields
+// inserted and used in the same task
+export function mapEditorFor(element) {
+  const editor = widgetFor(element, 'mapeditor');
+  if (editor || !element || !element.matches || !element.matches('[data-map-editor]')) return editor;
+  return setUpWidget(element, 'mapeditor');
+}
+
+export function setUpMapEditor(element, options) {
+  return setUpWidget(element, 'mapeditor', options);
+}
 //= require_self
 //= require mapeditor/simple
 //= require mapeditor/categories
 
-(function(M, $) {
+(function(M) {
   "use strict";
   /*
   *# Series managment:
@@ -52,8 +67,10 @@ import { defineWidget } from 'lib/widget';
 
   // allow to inject jquery objects and interpolate
   L.Map.Modal.prototype.reloadContent = function(content) {
-    $(this._getInnerContentContainer()).find('.modal-body').empty();
-    $(this._getInnerContentContainer()).find('.modal-body').append($(content));
+    this._getInnerContentContainer().querySelectorAll('.modal-body').forEach((body) => {
+      body.replaceChildren();
+      if (content instanceof Node) { body.append(content); } else { body.insertAdjacentHTML('beforeend', content); }
+    });
     return this.update();
   };
 
@@ -192,14 +209,15 @@ import { defineWidget } from 'lib/widget';
 
 
     _create() {
-      this.oldElementType = this.element.attr("type");
-      this.element.attr("type", "hidden");
+      this.oldElementType = this.element.getAttribute("type");
+      this.element.setAttribute("type", "hidden");
 
-      $.extend(true, this.options, this.element.data("map-editor"));
+      extend(this.options, data(this.element, "mapEditor"));
 
-      this.mapElement = $("<div>", {class: `map ${this.options.customClass}`})
-        .insertAfter(this.element);
-      this.map = L.map(this.mapElement[0], {
+      this.mapElement = document.createElement('div');
+      this.mapElement.className = `map ${this.options.customClass}`;
+      this.element.after(this.mapElement);
+      this.map = L.map(this.mapElement, {
         zoomControl: false,
         attributionControl: true,
         drawControlTooltips: false
@@ -209,8 +227,9 @@ import { defineWidget } from 'lib/widget';
       this.controls = {};
       this.seriesReferencesLayers = {};
 
-      this.elementSeries = $('<input>').insertAfter(this.mapElement);
-      this.elementSeries.attr("type", "hidden");
+      this.elementSeries = document.createElement('input');
+      this.elementSeries.type = 'hidden';
+      this.mapElement.after(this.elementSeries);
 
       const widget = this;
 
@@ -248,7 +267,7 @@ import { defineWidget } from 'lib/widget';
           layers
         } = e;
         layers.eachLayer(layer => {
-          return widget.element.trigger('mapeditor:feature_delete', layer.feature);
+          return dispatch(widget.element, 'mapeditor:feature_delete', layer.feature);
         });
 
         return widget.update();
@@ -269,16 +288,17 @@ import { defineWidget } from 'lib/widget';
       this._refreshControls();
       // console.log "controlled"
 
-      this.updateAttributesSeries = e => {
+      const featureIdOf = (target) => data(target.closest('.leaflet-popup-content').querySelector('*[data-internal-id]'), 'internalId');
+      this.updateAttributesSeries = (e, target) => {
         if ((e.which !== 1) && (e.which !== 13)) { return; }
         e.preventDefault();
-        const featureId = $(e.currentTarget).closest('.leaflet-popup-content').find('*[data-internal-id]').data('internal-id');
-        const $newFields = $(e.currentTarget).closest('.popup-content').find('.updateAttributesSerieLabelInput');
+        const featureId = featureIdOf(target);
+        const newFields = target.closest('.popup-content').querySelectorAll('.updateAttributesSerieLabelInput');
 
         const layer = this.findLayer(featureId);
 
-        for (var field of Array.from($newFields)) {
-          this.updateFeatureProperties(featureId, $(field).attr('name'), $(field).val());
+        for (var field of Array.from(newFields)) {
+          this.updateFeatureProperties(featureId, field.getAttribute('name'), field.value);
         }
 
         if (layer.feature && layer.feature.geometry && (layer.feature.geometry.type === 'MultiPolygon')) {
@@ -293,14 +313,14 @@ import { defineWidget } from 'lib/widget';
 
 
 
-      this.updateAttributes = e => {
+      this.updateAttributes = (e, target) => {
         if ((e.which !== 1) && (e.which !== 13)) { return; }
         e.preventDefault();
-        const featureId = $(e.currentTarget).closest('.leaflet-popup-content').find('*[data-internal-id]').data('internal-id');
-        const newName = $(e.currentTarget).closest('.popup-content').find('input[type="text"]').val();
+        const featureId = featureIdOf(target);
+        const newName = (target.closest('.popup-content').querySelector('input[type="text"]') || {}).value;
 
         if (this.options.multiLevels != null) {
-          const level = $(e.currentTarget).closest('.popup-content').find('select').val();
+          const level = (target.closest('.popup-content').querySelector('select') || {}).value;
           this.updateFeatureProperties(featureId, 'level', level);
         }
 
@@ -317,7 +337,7 @@ import { defineWidget } from 'lib/widget';
 
         if (already_exist === true) {
           // Don't change the name if a different layer use this name
-          $(e.currentTarget).closest('.leaflet-popup-content').find('.leaflet-popup-warning').removeClass('hide');
+          target.closest('.leaflet-popup-content').querySelectorAll('.leaflet-popup-warning').forEach((warning) => warning.classList.remove('hide'));
 
 
         } else {
@@ -335,16 +355,17 @@ import { defineWidget } from 'lib/widget';
           //update popup
           this.popupize(layer.feature, layer);
 
-          $(this.element).trigger('mapeditor:feature_update', layer.feature);
+          dispatch(this.element, 'mapeditor:feature_update', layer.feature);
         }
 
+        e.stopPropagation();
         return false;
       };
 
-      $(this.mapElement).on('keypress', '.updateAttributesLabelInput', this.updateAttributes);
-      $(this.mapElement).on('click', '.updateAttributesInPopup', this.updateAttributes);
+      on(this.mapElement, 'keypress', '.updateAttributesLabelInput', this.updateAttributes);
+      on(this.mapElement, 'click', '.updateAttributesInPopup', this.updateAttributes);
 
-      $(this.mapElement).on('click', '.updateAttributesSerieInPopup', this.updateAttributesSeries);
+      on(this.mapElement, 'click', '.updateAttributesSerieInPopup', this.updateAttributesSeries);
 
 //      @map.on "viewreset", (e) =>
 //        console.log "NEW BOUNDING BOX", e.target.getBounds().toBBoxString()
@@ -356,34 +377,23 @@ import { defineWidget } from 'lib/widget';
       this.setDynamicSeries();
       if (!this.options.dynamic_series) { this.optionalDataLoading(); }
 
-      return widget.element.trigger("mapeditor:loaded");
+      return dispatch(widget.element, 'mapeditor:loaded');
     },
 
     setDynamicSeries() {
       if (this.options.dynamic_series == null) { return; }
 
-      $.ajax({
-        method: 'GET',
-        dataType: 'json',
-        url: this.options.dynamic_series,
-        beforeSend: () => {
-          this.dynamic_loading = new L.control({position: "bottomleft"});
-          this.dynamic_loading.onAdd = map => {
-            return L.DomUtil.create('div', 'leaflet-dynamic loading');
-          };
-
-          return this.map.addControl(this.dynamic_loading);
-        },
-        success: data => {
-          $.extend(true, this.options.show, data.show);
-          this._refreshReferenceLayerGroup();
-          this._refreshControls();
-          return this.optionalDataLoading();
-        },
-        complete: () => {
-          return this.map.removeControl(this.dynamic_loading);
-        }
-      });
+      this.dynamic_loading = new L.control({position: "bottomleft"});
+      this.dynamic_loading.onAdd = map => {
+        return L.DomUtil.create('div', 'leaflet-dynamic loading');
+      };
+      this.map.addControl(this.dynamic_loading);
+      http.get(this.options.dynamic_series).then(({ data: series }) => {
+        extend(this.options.show, series.show);
+        this._refreshReferenceLayerGroup();
+        this._refreshControls();
+        this.optionalDataLoading();
+      }).finally(() => this.map.removeControl(this.dynamic_loading));
 
       //Ensure edition layer is on top
       if (this.edition) { return this.edition.bringToFront(); }
@@ -399,15 +409,15 @@ import { defineWidget } from 'lib/widget';
 
         if (this.zoom() >= 16) {
           const urlWithoutParams = url.replace(/\?.+/, '');
-          return $.getJSON(urlWithoutParams, {bounds: this.bounds(boundsBuffer), layers: [optionalLayerDisplayed.name]}, data => {
+          return http.get(urlWithoutParams, { params: {bounds: this.bounds(boundsBuffer), layers: [optionalLayerDisplayed.name]} }).then(({ data }) => {
             for (var layer of Array.from(data.show.layers)) {
               this.options.show.series[layer.serie] = data.show.series[layer.serie];
               var serieData = this._getSerieData(layer.serie);
-              var options = $.extend(true, {}, this.options.show.layerDefaults[layer.type], layer, {parent: this});
+              var options = extend({}, this.options.show.layerDefaults[layer.type], layer, {parent: this});
               var renderedLayer = M.layer(layer, serieData, options);
               if (!renderedLayer || !renderedLayer.valid()) { return; }
 
-              $(this.controls.legend.getContainer()).find('.zoom-guidance').hide();
+              hide(this.controls.legend.getContainer().querySelectorAll('.zoom-guidance'));
               var displayedOverlay = _.find(this.options.show.layers, ['name', layer.name]).overlay;
               var layerGroup = renderedLayer.buildLayerGroup(this, options);
               displayedOverlay.clearLayers();
@@ -423,7 +433,7 @@ import { defineWidget } from 'lib/widget';
           return (() => {
             const result = [];
             for (var layer of Array.from(_.filter(this.options.show.layers, ['type', 'optional']))) {
-              $(this.controls.legend.getContainer()).find('.zoom-guidance').show();
+              show(this.controls.legend.getContainer().querySelectorAll('.zoom-guidance'));
               result.push(layer.overlay.clearLayers());
             }
             return result;
@@ -432,8 +442,8 @@ import { defineWidget } from 'lib/widget';
       };
 
 
-      return $.getJSON(url, data => {
-        $.extend(true, this.options.show.series, data.show.series);
+      return http.get(url).then(({ data }) => {
+        extend(this.options.show.series, data.show.series);
 
         for (var layer of Array.from(data.show.layers)) {
           this.options.show.layers.push(layer);
@@ -453,7 +463,7 @@ import { defineWidget } from 'lib/widget';
           if (!this._optionalLayersDisplayed().length) { return this.map.off('moveend', _refreshOptionalData); }
         });
 
-        return this.element.trigger('mapeditor:optional_data_loaded');
+        return dispatch(this.element, 'mapeditor:optional_data_loaded');
       });
     },
 
@@ -487,7 +497,7 @@ import { defineWidget } from 'lib/widget';
         levelStyle = {fillColor: this.colorize(feature.properties.level)};
       }
 
-      return $.extend(true, {}, this.options.editStyle, levelStyle);
+      return extend({}, this.options.editStyle, levelStyle);
     },
 
     findLayer(feature_id) {
@@ -607,7 +617,7 @@ import { defineWidget } from 'lib/widget';
     },
 
     _destroy() {
-      this.element.attr(this.oldElementType);
+      this.element.setAttribute('type', this.oldElementType);
       return this.mapElement.remove();
     },
 
@@ -665,10 +675,10 @@ import { defineWidget } from 'lib/widget';
     _resize() {
       if (this.options.box != null) {
         if (this.options.box.height != null) {
-          this.mapElement.height(this.options.box.height);
+          this.mapElement.style.height = typeof this.options.box.height === 'number' ? `${this.options.box.height}px` : this.options.box.height;
         }
         if (this.options.box.width != null) {
-          this.mapElement.width(this.options.box.width);
+          this.mapElement.style.width = typeof this.options.box.width === 'number' ? `${this.options.box.width}px` : this.options.box.width;
         }
         return this._trigger("resize");
       }
@@ -815,11 +825,13 @@ import { defineWidget } from 'lib/widget';
       this.map.on("overlayadd", event => {
         this.layersScheduler.schedule(event.layer);
         console.log("Add legend control...");
-        const legend = $(this.controls.legend.getContainer());
-        legend.children(`#legend-${event.layer.name}`).show();
-        legend.children(".first").removeClass("first");
-        legend.children(":visible:first").addClass("first");
-        legend.removeClass("empty");
+        const legend = this.controls.legend.getContainer();
+        const children = () => [...legend.children];
+        show(children().filter((child) => child.id === `legend-${event.layer.name}`));
+        children().forEach((child) => child.classList.remove("first"));
+        const firstVisible = children().find(isVisible);
+        if (firstVisible) { firstVisible.classList.add("first"); }
+        legend.classList.remove("empty");
 
         if (this.options.overlaySelector != null) {
           event.layer.eachLayer(layer => {
@@ -831,11 +843,13 @@ import { defineWidget } from 'lib/widget';
 
       return this.map.on("overlayremove", event => {
         console.log("Remove legend control...");
-        const legend = $(this.controls.legend.getContainer());
-        legend.children(`#legend-${event.layer.name}`).hide();
-        legend.children(".first").removeClass("first");
-        legend.children(":visible:first").addClass("first");
-        if (legend.children(":visible").length <= 0) { legend.addClass("empty"); }
+        const legend = this.controls.legend.getContainer();
+        const children = () => [...legend.children];
+        hide(children().filter((child) => child.id === `legend-${event.layer.name}`));
+        children().forEach((child) => child.classList.remove("first"));
+        const firstVisible = children().find(isVisible);
+        if (firstVisible) { firstVisible.classList.add("first"); }
+        if (!children().some(isVisible)) { legend.classList.add("empty"); }
 
         if (this.options.overlaySelector != null) {
           event.layer.eachLayer(layer => {
@@ -848,7 +862,7 @@ import { defineWidget } from 'lib/widget';
 
     _addLayer(layer) {
       const data = this._getSerieData(layer.serie);
-      const options = $.extend(true, {}, this.options.show.layerDefaults[layer.type], layer, {parent: this});
+      const options = extend({}, this.options.show.layerDefaults[layer.type], layer, {parent: this});
       const renderedLayer = M.layer(layer, data, options);
       if (renderedLayer && renderedLayer.valid()) {
         // Build layer group
@@ -913,7 +927,7 @@ import { defineWidget } from 'lib/widget';
       }
 
 
-      $(this.element).trigger('mapeditor:feature_add', feature);
+      dispatch(this.element, 'mapeditor:feature_add', feature);
 
       if ((feature.properties != null) && !!this.options.allowAttributesPopup) {
         return this.popupize(feature, layer);
@@ -927,7 +941,7 @@ import { defineWidget } from 'lib/widget';
         levelStyle = {fillColor: this.colorize(feature.properties.level)};
       }
 
-      return $.extend(true, {}, this.options.editStyle, levelStyle);
+      return extend({}, this.options.editStyle, levelStyle);
     },
 
     _refreshEditionLayerGroup() {
@@ -1086,7 +1100,7 @@ import { defineWidget } from 'lib/widget';
         if (this.options.controls.reactiveMeasure !== false) {
           this.controls.reactiveMeasureControl = new L.ReactiveMeasureControl(this.edition, this.options.controls.reactiveMeasure);
         }
-        this.controls.draw = new L.Control.Draw($.extend(true, {}, this.options.controls.draw, {edit: {featureGroup: this.edition}}));
+        this.controls.draw = new L.Control.Draw(extend({}, this.options.controls.draw, {edit: {featureGroup: this.edition}}));
         this.map.addControl(this.controls.draw);
       }
       if (this.options.controls.scale !== false) {
@@ -1104,23 +1118,23 @@ import { defineWidget } from 'lib/widget';
               } = evt;
               modal.reloadContent(this.options.controls.importers.content);
 
-              $('*[data-editor-submit]', modal._container).on('click', function(e) {
-                $(modal._container).find('form[data-importer-form]').submit();
-                e.preventDefault;
-                return false;
-              });
+              const container = modal._container;
+              this.importerUnbinds = [
+                on(container, 'click', '*[data-editor-submit]', (e) => {
+                  e.preventDefault();
+                  container.querySelector('form[data-importer-form]')?.requestSubmit();
+                }),
+                on(container, 'click', '*[data-editor-cancel]', (e) => {
+                  e.preventDefault();
+                  modal.hide();
+                }),
+                on(container, 'submit', 'form[data-importer-form]', (_e, form) => {
+                  form.querySelectorAll('[data-importer-spinner]').forEach((spinner) => spinner.classList.add('active'));
+                }),
+              ];
 
-              $('*[data-editor-cancel]', modal._container).on('click', e => {
-                e.preventDefault;
-                modal.hide();
-                return false;
-              });
-
-              $('form[data-importer-form]', modal._container).submit(function() {
-                return $(this).find('[data-importer-spinner]').addClass('active');
-              });
-
-              return $(modal._container).on('ajax:complete','form[data-importer-form]', (e,data) => {
+              return on(container, 'ajax:complete', 'form[data-importer-form]', (e) => {
+                const [data] = eventDetail(e);
                 const parser = new DOMParser();
                 const kml = parser.parseFromString(data.responseText.trim(), 'text/xml');
                 const track = new L.KML(kml);
@@ -1142,12 +1156,14 @@ import { defineWidget } from 'lib/widget';
               const {
                 modal
               } = evt;
-              return $('*[data-editor-submit], *[data-editor-cancel]', modal._container).off('click');
+              (this.importerUnbinds || []).forEach((unbind) => unbind());
+              this.importerUnbinds = [];
+              return true;
             }
           };
 
 
-          return map.fire('modal', $.extend(true, {}, this.options.controls.importers, args ));
+          return map.fire('modal', extend({}, this.options.controls.importers, args ));
         });
 
         this.controls.importers_ctrl.button['type'] = 'button';
@@ -1161,17 +1177,17 @@ import { defineWidget } from 'lib/widget';
 
         legend.innerHTML = this.buildMultiLevelLegend(this.edition);
 
-        $(legend).on('click', '.leaflet-multilevel-legend', e => {
+        on(legend, 'click', '.leaflet-multilevel-legend', (e, target) => {
           e.preventDefault();
-          const level = $(e.currentTarget).data('level');
+          const level = data(target, 'level');
           if (level != null) {
             return this.edition.eachLayer(layer => {
               if (parseInt(layer.feature.properties.level) === level) {
-                const shape = $(layer.getElement());
-                const label = $(layer.label.getElement());
-                shape.toggle();
-                label.toggle();
-                return $(e.currentTarget).children('i').toggleClass('active');
+                const shape = layer.getElement();
+                const label = layer.label.getElement();
+                toggle(shape, !isVisible(shape));
+                toggle(label, !isVisible(label));
+                return [...target.children].filter((child) => child.matches('i')).forEach((icon) => icon.classList.toggle('active'));
               }
             });
           }
@@ -1219,7 +1235,7 @@ import { defineWidget } from 'lib/widget';
 
     _saveUpdates() {
       if (this.edition != null) {
-        this.element.val(JSON.stringify(this.edition.toGeoJSON()));
+        this.element.value = JSON.stringify(this.edition.toGeoJSON());
       }
       return true;
     },
@@ -1231,7 +1247,7 @@ import { defineWidget } from 'lib/widget';
           geojson.push(layerGroup.serie.toGeoJSON());
         }
 
-        this.elementSeries.val(JSON.stringify(geojson));
+        this.elementSeries.value = JSON.stringify(geojson);
       }
       return true;
     },
@@ -1240,7 +1256,7 @@ import { defineWidget } from 'lib/widget';
       this._saveUpdates();
       this._saveUpdatesSeries();
       this._refreshControls();
-      return this.element.trigger("mapchange");
+      return dispatch(this.element, 'mapchange');
     }
   }
   );
@@ -1248,4 +1264,4 @@ import { defineWidget } from 'lib/widget';
   var delay = (time, method) => setTimeout(method, time);
 
 
-})(mapeditor, jQuery);
+})(mapeditor);

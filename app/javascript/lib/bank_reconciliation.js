@@ -1,460 +1,384 @@
 // Bank reconciliation of a cash: bank statement items and journal entry
-// items are selected and lettered together (former backend/bank_statements.js)
-/* global $, I18n, moment */
+// items are selected and lettered together (former backend/bank_statements.js).
+// Lines are the .reconciliation-item elements.
+import { eventDetail } from 'lib/ujs';
+import { dispatch, hide, show } from 'lib/dom';
+import { sum } from 'lib/calcul';
+import http from 'lib/http';
+
+const all = (root, selector) => (root ? [...root.querySelectorAll(selector)] : []);
+const one = (root, selector) => (root ? root.querySelector(selector) : null);
+const linesIn = (lines, selector) => lines.flatMap((line) => all(line, selector));
+const setText = (elements, text) => elements.forEach((element) => { element.textContent = text; });
+
+// Form parameters (with arrays as name[]=value)
+function formParams(params) {
+    const body = new URLSearchParams();
+    Object.entries(params).forEach(([name, value]) => {
+        if (Array.isArray(value)) value.forEach((item) => body.append(`${name}[]`, item));
+        else if (value != null) body.append(name, value);
+    });
+    return body;
+}
+
 export class BankReconciliation {
-  constructor(precision) {
-    this.precision = precision;
-  }
-
-  initialize() {
-    return this.uiUpdate();
-  }
-
-  // Accessors
-
-  closestLine(element) {
-    return element.closest(this._lines());
-  }
-
-  //# NEW BANK STATEMENT ITEMS
-
-  // Add bank statement items
-
-  createBankStatementItem(date) {
-    if (this._addBankStatementItemInDateSection(date)) { return; }
-    //@_insertDateSection date
-    return this._addBankStatementItemInDateSection(date);
-  }
-
-  _addBankStatementItemInDateSection(date) {
-    const formatedDate = moment(date).format("YYYY-MM-DD");
-    const dateSection = $(`p[data-date=${formatedDate}]`).closest('.date-section');
-    dateSection.removeClass('hidden');
-    const newItemButton = dateSection.children(".date-header").find('a');
-    if (!newItemButton.length) { return false; }
-    newItemButton.click();
-    return true;
-  }
-
-  _insertDateSection(date) {
-    const template = $($(".date-header p[data-date=tmpl-date]")[0]).parents(".date-section")[0].outerHTML;
-    let html = template.replace(/tmpl-date/g, date);
-    html = $(html).removeClass('hidden')[0].outerHTML;
-    const dateSections = $(".date-header p[data-date!=tmpl-date]");
-    const nextDateSection = dateSections.filter(function() { return $(this).data("date") > date; }).first();
-    if (nextDateSection.length) {
-      return nextDateSection.parent(".date-section").before(html);
-    } else {
-      return $(".reconciliation-list .totals").before(html);
-    }
-  }
-
-  // Add bank statement items from selected journal entry items
-
-  completeJournalEntryItems(clickedLine) {
-    const params =
-      {name: clickedLine.find('.name').first().html()};
-
-    const selectedJournalEntryItems = this._lines().filter("[data-type=journal_entry_item].selected");
-    const debit = selectedJournalEntryItems.find(".debit").sum();
-    const credit = selectedJournalEntryItems.find(".credit").sum();
-    const balance = debit - credit;
-    if (balance > 0) {
-      params.credit = balance;
-    } else {
-      params.debit = -balance;
+    constructor(precision) {
+        this.precision = precision;
     }
 
-    const date = this._dateForLine(clickedLine);
-    const buttonInDateSection = $(`.date-header p[data-date=${date}]`).parent(".date-header").find('a');
-    buttonInDateSection.one("ajax:beforeSend", (event, xhr, settings) => (() => {
-      const result = [];
-      for (var key in params) {
-        var value = params[key];
-        result.push(settings.url += `&bank_statement_item[${key}]=${value}`);
-      }
-      return result;
-    })());
-    buttonInDateSection.one("ajax:complete", (event, xhr, status) => {
-      // use ajax:complete to ensure elements are already added to the DOM
-      if (status !== "success") { return; }
-      return this.uiUpdate();
-    });
-    return buttonInDateSection.click();
-  }
-
-  // Remove bank statement items
-
-  destroyLine(line) {
-    if (line.data('id') != null) { return this._deleteLine(line); } else { return this._destroyBankStatementItem(line); }
-  }
-
-  _destroyBankStatementItem(bankStatementItem) {
-    this._removeLine(bankStatementItem);
-    this._clearLinesWithReconciliationLetter(this._reconciliationLetter(bankStatementItem));
-    this._reconciliateSelectedLinesIfValid();
-    return this.uiUpdate();
-  }
-
-  _removeLine(line) {
-    const form = line.parents('form');
-    const parent = line.parents('.date-section');
-    const siblings = parent.find('.reconciliation-item');
-    line.deepRemove();
-    if (form != null) { form.deepRemove(); }
-    if (siblings.length <= 1) {
-      return parent.addClass('hidden');
-    }
-  }
-
-  _isDateSection(line) {
-    return line.hasClass("date-header");
-  }
-
-  // Select/deselect lines
-
-  selectLine(line) {
-    if (this._isLineReconciliated(line) || isNaN(this._idForLine(line)) || this._isLineLocked(line)) { return; }
-    line.addClass("selected");
-    this._reconciliateSelectedLinesIfValid();
-    return this.uiUpdate();
-  }
-
-  deselectLine(line) {
-    line.removeClass("selected");
-    this._reconciliateSelectedLinesIfValid();
-    return this.uiUpdate();
-  }
-
-  // Reconciliation methods
-
-  clearAllReconciliationLetters() {
-    const letters = [];
-    this._reconciliatedLines().each((i, e) => {
-      const letter = this._reconciliationLetter($(e));
-      if (!letters.includes(letter)) { return letters.push(letter); }
-    });
-    for (var letter of Array.from(letters)) { this._clearLinesWithReconciliationLetter(letter); }
-    return this.uiUpdate();
-  }
-
-  clearReconciliationLetterFromLine(line) {
-    const letter = this._reconciliationLetter(line);
-    if (!letter) { return; }
-    this._clearLinesWithReconciliationLetter(letter);
-    return this.uiUpdate();
-  }
-
-  autoReconciliate() {
-    const notReconciliated = this._notReconciliatedLines();
-    const bankItems = notReconciliated.filter("[data-type=bank_statement_item]");
-    const journalItems = notReconciliated.filter("[data-type=journal_entry_item]");
-
-    bankItems.each((i, e) => {
-      const date = this._dateForLine($(e));
-      const credit = this._creditForLine($(e));
-      const debit = this._debitForLine($(e));
-      const similarBankItems = this._filterLinesBy(bankItems, {date, credit, debit});
-      if (similarBankItems.length !== 1) { return; }
-      const similarJournalItems = this._filterLinesBy(journalItems, {date, credit: debit, debit: credit});
-      if (similarJournalItems.length !== 1) { return; }
-      return this._letterItems($(e).add(similarJournalItems));
-    });
-    return this.uiUpdate();
-  }
-
-  _reconciliateSelectedLinesIfValid() {
-    const selected = this._lines().filter(".selected");
-    if (!this._areLineValidForReconciliation(selected)) { return; }
-    return this._letterItems(selected);
-  }
-
-  _areLineValidForReconciliation(lines) {
-    if (!lines.length) { return false; }
-    const journalEntryItems = lines.filter("[data-type=journal_entry_item]");
-    const journalEntryItemsDebit = journalEntryItems.find(".debit").sum();
-    const journalEntryItemsCredit = journalEntryItems.find(".credit").sum();
-    const journalEntryItemsBalance = Math.round((journalEntryItemsDebit - journalEntryItemsCredit) * Math.pow(10, this.precision));
-    const bankStatementItems = lines.filter("[data-type=bank_statement_item]");
-    const bankStatementItemsDebit = bankStatementItems.find(".debit").sum();
-    const bankStatementItemsCredit = bankStatementItems.find(".credit").sum();
-    const bankStatementItemsBalance = Math.round((bankStatementItemsDebit - bankStatementItemsCredit) * Math.pow(10, this.precision));
-    return journalEntryItemsBalance === -bankStatementItemsBalance;
-  }
-
-  _clearLinesWithReconciliationLetter(letter) {
-    if (!letter) { return; }
-    return this._unletterItems(letter);
-  }
-
-  _reconciliatedLines() {
-    return this._lines().filter((i, e) => this._isLineReconciliated($(e)));
-  }
-
-  _notReconciliatedLines() {
-    return this._lines().filter((i, e) => !this._isLineReconciliated($(e)));
-  }
-
-  _isLineReconciliated(line) {
-    return !!this._reconciliationLetter(line);
-  }
-
-  _isLineLocked(line) {
-    return $(line).find('.locked i').length === 1;
-  }
-
-  _linesWithReconciliationLetter(letter) {
-    return this._lines().filter((i, e) => this._reconciliationLetter($(e)) === letter);
-  }
-
-  _reconciliationLetter(line) {
-    return line.find(".details .letter").text();
-  }
-
-  // UI UPDATING
-
-  uiUpdate() {
-    this._showOrHideClearButtons();
-    this._showOrHideCompleteButtons();
-    this._showOrHideNewPaymentButtons();
-    return this._showOrHideReconciliatedLines();
-  }
-
-  _showOrHideClearButtons() {
-    this._reconciliatedLines().each((_index, line) => {
-      const letter = this._reconciliationLetter($(line));
-      const bankStatementId = $(line).data('bank-statement-id') || $(`.reconciliation-item[data-type='bank_statement_item'][data-letter='${letter}']`).first().data('bank-statement-id');
-      return $(line).find('.details').html(this._clearButtonTemplate(bankStatementId, letter));
-    });
-
-    return this._notReconciliatedLines().each(function() {
-      return $(this).find('.details').html("<div class='letter'></div>");
-    });
-  }
-
-  _clearButtonTemplate(bankStatementId, letter) {
-    const removeLabel = I18n.t("front-end.bank_reconciliation.remove");
-    return `<div class='letter'>${letter}</div> \
-<a href='/backend/bank-reconciliation/letters/${bankStatementId}?letter=${letter}' data-remote='true' rel='nofollow' data-method='delete' id='clear'> \
-<i></i> \
-<span>${removeLabel}</span> \
-</a>`;
-  }
-
-  _showOrHideCompleteButtons() {
-    return this._showAndHideLinkForCollection('complete',
-      $("[data-type=journal_entry_item].selected .details a"),
-      $("[data-type=journal_entry_item]:not(.selected) .details a"));
-  }
-
-  _showAndHideLinkForCollection(linkType, toShow, toHide) {
-    toShow.each(function() {
-      $(this).attr('id', linkType);
-      return $(this).find('span').html($(this).data(`name-${linkType}`));
-    });
-    return toHide.each(function() {
-      if ($(this).attr('id') === linkType) {
-        $(this).find('span').html('');
-        return $(this).attr('id', '');
-      }
-    });
-  }
-
-  _setButtonActiveState($button, enabled) {
-    if ($button.hasClass('btn')) {
-      $button.attr("disabled", !enabled);
-      return $button.parents('.btn-group').attr("disabled", !enabled);
-    } else {
-      return $button.parents('.btn-group').find('> button').attr("disabled", !enabled);
-    }
-  }
-
-  _showOrHideNewPaymentButtons() {
-    const selectedBankStatements = this._bankStatementLines().filter(".selected");
-    const selectedJournalItems = this._journalEntryLines().filter(".selected");
-    if (selectedBankStatements.length > 0) {
-      this._updateIdsInButtons();
-      this._setButtonActiveState($("a.from-selected-bank"), true);
-    } else {
-      this._setButtonActiveState($("a.from-selected-bank"), false);
+    initialize() {
+        return this.uiUpdate();
     }
 
-    if (selectedJournalItems.length > 0) {
-      this._updateIdsInButtons();
-      this._setButtonActiveState($("a.from-selected-journal"), true);
-    } else {
-      this._setButtonActiveState($("a.from-selected-journal"), false);
+    // Accessors
+
+    closestLine(element) {
+        return element.closest('.reconciliation-item');
     }
 
-    if ((selectedBankStatements.length === 0) || (selectedJournalItems.length === 0)) {
-      return this._setButtonActiveState($("a.gap-creation"), false);
-    } else {
-      return this._setButtonActiveState($("a.gap-creation"), true);
+    // New bank statement items
+
+    createBankStatementItem(date) {
+        if (this.addBankStatementItemInDateSection(date)) return;
+        this.addBankStatementItemInDateSection(date);
     }
-  }
 
-  _showOrHideReconciliatedLines() {
-    if ($("#hide-lettered").is(":checked")) {
-      return this._reconciliatedLines().hide();
-    } else {
-      return this._reconciliatedLines().show();
-    }
-  }
-
-  _updateIdsInButtons() {
-    this._updateItemIdsInButtons();
-    return this._updateEntryIdsInButtons();
-  }
-
-  _updateItemIdsInButtons() {
-    return this._updateIdsInButtonsFor('.from-selected-bank, .gap-creation', 'bank_statement_item');
-  }
-
-  _updateEntryIdsInButtons() {
-    return this._updateIdsInButtonsFor('.from-selected-journal, .gap-creation', 'journal_entry_item');
-  }
-
-  _updateIdsInButtonsFor(selector, type) {
-    const selectedLines = this._lines().filter(`[data-type=${type}].selected`);
-    const ids = selectedLines.get().map(line => {
-      return this._idForLine(line);
-    });
-    const with_questionmark = new RegExp(".*/\\w+(\\?).*?");
-    const id_space = new RegExp(`(.(?!/)*/\\w+\\?.*?)(&?${type}_ids\\[\\]=.*)+(&.*)?`);
-    return $(selector).each(function(i, button) {
-      let url = $(button).attr('href');
-      if (with_questionmark.exec(url)) {
-        if (!id_space.exec(url)) { url = url + `&${type}_ids[]=PLACEHOLDER`; }
-      } else {
-        if (!id_space.exec(url)) { url = url + `?${type}_ids[]=PLACEHOLDER`; }
-      }
-      url = url.replace(id_space, `$1&${type}_ids[]=${ids.join(`&${type}_ids[]=`)}$3`);
-      return $(button).attr('href', url);
-    });
-  }
-
-  // AJAX CALLS
-
-  _letterItems(lines) {
-    const journalLines = lines.filter(":not(.lettered)[data-type=journal_entry_item]");
-    const journalIds = journalLines.get().map(line => {
-      return this._idForLine(line);
-    });
-    const bankLines = lines.filter(":not(.lettered)[data-type=bank_statement_item]");
-    const bankIds = bankLines.get().map(line => {
-      return this._idForLine(line);
-    });
-    const url = '/backend/bank-reconciliation/letters';
-    return $.ajax(url, {
-      type: 'POST',
-      dataType: 'JSON',
-      data: {
-        cash_id: $('#cash_id').val(),
-        journal_entry_items: journalIds,
-        bank_statement_items: bankIds
-      },
-      success: response => {
-        lines.find(".details .letter").text(response.letter);
-        lines.removeClass("selected");
-        lines.addClass("lettered");
-        $(lines).find(".debit, .credit").trigger("change");
-        this.uiUpdate();
+    addBankStatementItemInDateSection(date) {
+        const formatedDate = window.moment(date).format('YYYY-MM-DD');
+        const paragraph = document.querySelector(`p[data-date='${formatedDate}']`);
+        const dateSection = paragraph ? paragraph.closest('.date-section') : null;
+        if (!dateSection) return false;
+        dateSection.classList.remove('hidden');
+        const links = [...dateSection.children].filter((child) => child.matches('.date-header')).flatMap((header) => all(header, 'a'));
+        if (!links.length) return false;
+        links.forEach((link) => link.click());
         return true;
-      },
-      error(data) {
-        alert('Error while lettering the lines.');
-        console.log(data);
-        return false;
-      }
     }
-    );
-  }
 
-  _unletterItems(letter) {
-    return $.ajax({
-      url: '/backend/bank-reconciliation/letters/',
-      type: 'DELETE',
-      dataType: 'JSON',
-      data: {
-        cash_id: $('#cash_id').val(),
-        letter
-      },
-      success: response => {
-        const lines = this._linesWithReconciliationLetter(response.letter);
-        lines.find(".details .letter").text("");
-        lines.removeClass("lettered");
-        $(lines).find(".debit, .credit").trigger("change");
-        this.uiUpdate();
-        return true;
-      },
-      error(data) {
-        alert('Error while unlettering the lines.');
-        console.log(data);
-        return false;
-      }
-    });
-  }
-
-  _deleteLine(line) {
-    const url = '/backend/bank-statement-items/' + line.data('id');
-    return $.ajax(url, {
-      type: 'DELETE',
-      dataType: 'JSON',
-      success: response => {
-        this._destroyBankStatementItem($(`.reconciliation-item[data-id=${response.id}]`));
-        return true;
-      },
-      error(data) {
-        alert('Error while deleting the line.');
-        console.log(data);
-        return false;
-      }
+    // Adds bank statement items from the selected journal entry items
+    completeJournalEntryItems(clickedLine) {
+        const params = { name: (one(clickedLine, '.name') || {}).innerHTML };
+        const selected = this.lines().filter((line) => line.matches('[data-type=journal_entry_item].selected'));
+        const balance = sum(linesIn(selected, '.debit')) - sum(linesIn(selected, '.credit'));
+        if (balance > 0) {
+            params.credit = balance;
+        } else {
+            params.debit = -balance;
+        }
+        const date = this.dateForLine(clickedLine);
+        const header = (one(document, `.date-header p[data-date='${date}']`) || { parentElement: null }).parentElement;
+        const buttons = header && header.matches('.date-header') ? all(header, 'a') : [];
+        buttons.forEach((button) => {
+            button.addEventListener('ajax:beforeSend', (event) => {
+                const [, settings] = eventDetail(event);
+                Object.entries(params).forEach(([key, value]) => { settings.url += `&bank_statement_item[${key}]=${value}`; });
+            }, { once: true });
+            // ajax:complete ensures the elements are already added
+            button.addEventListener('ajax:complete', (event) => {
+                const [, status] = eventDetail(event);
+                if (status === 'success') this.uiUpdate();
+            }, { once: true });
+            button.click();
+        });
+        return buttons;
     }
-    );
-  }
 
-  // HELPER METHODS
+    // Removes bank statement items
 
-  _lines() {
-    return $(".reconciliation-item");
-  }
+    destroyLine(line) {
+        if (line.dataset.id != null) return this.deleteLine(line);
+        return this.destroyBankStatementItem(line);
+    }
 
-  _bankStatementLines() {
-    return $(".reconciliation-item[data-type=bank_statement_item]");
-  }
+    destroyBankStatementItem(item) {
+        if (!item) return undefined;
+        const letter = this.reconciliationLetter(item);
+        this.removeLine(item);
+        this.clearLinesWithReconciliationLetter(letter);
+        this.reconciliateSelectedLinesIfValid();
+        return this.uiUpdate();
+    }
 
-  _journalEntryLines() {
-    return $(".reconciliation-item[data-type=journal_entry_item]");
-  }
+    removeLine(line) {
+        const form = line.closest('form');
+        const parent = line.closest('.date-section');
+        const siblings = all(parent, '.reconciliation-item');
+        line.remove();
+        if (form) form.remove();
+        if (parent && siblings.length <= 1) parent.classList.add('hidden');
+    }
 
-  _filterLinesBy(lines, filters) {
-    const {date, debit, credit} = filters;
-    return lines.filter((i, e) => {
-      if (this._dateForLine($(e)) !== date) { return; }
-      return (this._debitForLine($(e)) === debit) && (this._creditForLine($(e)) === credit);
-    });
-  }
+    // Selection
 
-  _dateForLine(line) {
-    return line.prevAll(".date-header:first").find('p').text();
-  }
+    selectLine(line) {
+        if (this.isLineReconciliated(line) || Number.isNaN(this.idForLine(line)) || this.isLineLocked(line)) return undefined;
+        line.classList.add('selected');
+        this.reconciliateSelectedLinesIfValid();
+        return this.uiUpdate();
+    }
 
-  _creditForLine(line) {
-    const creditElement = line.find(".credit");
-    return this._floatValueForTextOrInput(creditElement);
-  }
+    deselectLine(line) {
+        line.classList.remove('selected');
+        this.reconciliateSelectedLinesIfValid();
+        return this.uiUpdate();
+    }
 
-  _debitForLine(line) {
-    const debitElement = line.find(".debit");
-    return this._floatValueForTextOrInput(debitElement);
-  }
+    // Reconciliation
 
-  _floatValueForTextOrInput(element) {
-    const value = element.is("input") ? element.val() : element.text();
-    return parseFloat(value || 0);
-  }
+    clearAllReconciliationLetters() {
+        const letters = [...new Set(this.reconciliatedLines().map((line) => this.reconciliationLetter(line)))];
+        letters.forEach((letter) => this.clearLinesWithReconciliationLetter(letter));
+        return this.uiUpdate();
+    }
 
-  _idForLine(line) {
-    return parseInt($(line).data('id'));
-  }
+    clearReconciliationLetterFromLine(line) {
+        const letter = this.reconciliationLetter(line);
+        if (!letter) return undefined;
+        this.clearLinesWithReconciliationLetter(letter);
+        return this.uiUpdate();
+    }
+
+    autoReconciliate() {
+        const notReconciliated = this.notReconciliatedLines();
+        const bankItems = notReconciliated.filter((line) => line.matches('[data-type=bank_statement_item]'));
+        const journalItems = notReconciliated.filter((line) => line.matches('[data-type=journal_entry_item]'));
+        bankItems.forEach((item) => {
+            const date = this.dateForLine(item);
+            const credit = this.creditForLine(item);
+            const debit = this.debitForLine(item);
+            if (this.filterLinesBy(bankItems, { date, credit, debit }).length !== 1) return;
+            const similarJournalItems = this.filterLinesBy(journalItems, { date, credit: debit, debit: credit });
+            if (similarJournalItems.length !== 1) return;
+            this.letterItems([item, ...similarJournalItems]);
+        });
+        return this.uiUpdate();
+    }
+
+    reconciliateSelectedLinesIfValid() {
+        const selected = this.lines().filter((line) => line.classList.contains('selected'));
+        if (!this.areLinesValidForReconciliation(selected)) return undefined;
+        return this.letterItems(selected);
+    }
+
+    areLinesValidForReconciliation(lines) {
+        if (!lines.length) return false;
+        const balance = (type) => {
+            const items = lines.filter((line) => line.matches(`[data-type=${type}]`));
+            return Math.round((sum(linesIn(items, '.debit')) - sum(linesIn(items, '.credit'))) * 10 ** this.precision);
+        };
+        return balance('journal_entry_item') === -balance('bank_statement_item');
+    }
+
+    clearLinesWithReconciliationLetter(letter) {
+        if (!letter) return undefined;
+        return this.unletterItems(letter);
+    }
+
+    reconciliatedLines() {
+        return this.lines().filter((line) => this.isLineReconciliated(line));
+    }
+
+    notReconciliatedLines() {
+        return this.lines().filter((line) => !this.isLineReconciliated(line));
+    }
+
+    isLineReconciliated(line) {
+        return !!this.reconciliationLetter(line);
+    }
+
+    isLineLocked(line) {
+        return all(line, '.locked i').length === 1;
+    }
+
+    linesWithReconciliationLetter(letter) {
+        return this.lines().filter((line) => this.reconciliationLetter(line) === letter);
+    }
+
+    reconciliationLetter(line) {
+        return all(line, '.details .letter').map((letter) => letter.textContent).join('');
+    }
+
+    // Interface
+
+    uiUpdate() {
+        this.showOrHideClearButtons();
+        this.showOrHideCompleteButtons();
+        this.showOrHideNewPaymentButtons();
+        return this.showOrHideReconciliatedLines();
+    }
+
+    showOrHideClearButtons() {
+        this.reconciliatedLines().forEach((line) => {
+            const letter = this.reconciliationLetter(line);
+            const bankItem = one(document, `.reconciliation-item[data-type='bank_statement_item'][data-letter='${letter}']`);
+            const bankStatementId = line.dataset.bankStatementId || (bankItem ? bankItem.dataset.bankStatementId : undefined);
+            all(line, '.details').forEach((details) => { details.innerHTML = this.clearButtonTemplate(bankStatementId, letter); });
+        });
+        this.notReconciliatedLines().forEach((line) => {
+            all(line, '.details').forEach((details) => { details.innerHTML = "<div class='letter'></div>"; });
+        });
+    }
+
+    clearButtonTemplate(bankStatementId, letter) {
+        const removeLabel = window.I18n.t('front-end.bank_reconciliation.remove');
+        return `<div class='letter'>${letter}</div> <a href='/backend/bank-reconciliation/letters/${bankStatementId}?letter=${letter}' data-remote='true' rel='nofollow' data-method='delete' id='clear'> <i></i> <span>${removeLabel}</span> </a>`;
+    }
+
+    showOrHideCompleteButtons() {
+        this.showAndHideLinkForCollection('complete',
+            all(document, '[data-type=journal_entry_item].selected .details a'),
+            all(document, '[data-type=journal_entry_item]:not(.selected) .details a'));
+    }
+
+    showAndHideLinkForCollection(linkType, toShow, toHide) {
+        toShow.forEach((link) => {
+            link.id = linkType;
+            all(link, 'span').forEach((span) => { span.innerHTML = link.getAttribute(`data-name-${linkType}`) || ''; });
+        });
+        toHide.forEach((link) => {
+            if (link.id !== linkType) return;
+            all(link, 'span').forEach((span) => { span.innerHTML = ''; });
+            link.id = '';
+        });
+    }
+
+    setButtonActiveState(buttons, enabled) {
+        const setDisabled = (element) => {
+            if (enabled) element.removeAttribute('disabled'); else element.setAttribute('disabled', 'disabled');
+        };
+        buttons.forEach((button) => {
+            const group = button.closest('.btn-group');
+            if (button.classList.contains('btn')) {
+                setDisabled(button);
+                if (group) setDisabled(group);
+            } else if (group) {
+                [...group.children].filter((child) => child.matches('button')).forEach(setDisabled);
+            }
+        });
+    }
+
+    showOrHideNewPaymentButtons() {
+        const selectedBank = this.lines().filter((line) => line.matches('[data-type=bank_statement_item].selected'));
+        const selectedJournal = this.lines().filter((line) => line.matches('[data-type=journal_entry_item].selected'));
+        if (selectedBank.length > 0 || selectedJournal.length > 0) this.updateIdsInButtons();
+        this.setButtonActiveState(all(document, 'a.from-selected-bank'), selectedBank.length > 0);
+        this.setButtonActiveState(all(document, 'a.from-selected-journal'), selectedJournal.length > 0);
+        this.setButtonActiveState(all(document, 'a.gap-creation'), selectedBank.length > 0 && selectedJournal.length > 0);
+    }
+
+    showOrHideReconciliatedLines() {
+        const hideLettered = one(document, '#hide-lettered');
+        if (hideLettered && hideLettered.checked) {
+            hide(this.reconciliatedLines());
+        } else {
+            show(this.reconciliatedLines());
+        }
+    }
+
+    updateIdsInButtons() {
+        this.updateIdsInButtonsFor('.from-selected-bank, .gap-creation', 'bank_statement_item');
+        this.updateIdsInButtonsFor('.from-selected-journal, .gap-creation', 'journal_entry_item');
+    }
+
+    updateIdsInButtonsFor(selector, type) {
+        const ids = this.lines().filter((line) => line.matches(`[data-type=${type}].selected`)).map((line) => this.idForLine(line));
+        const withQuestionMark = new RegExp('.*/\\w+(\\?).*?');
+        const idSpace = new RegExp(`(.(?!/)*/\\w+\\?.*?)(&?${type}_ids\\[\\]=.*)+(&.*)?`);
+        all(document, selector).forEach((button) => {
+            let url = button.getAttribute('href');
+            if (!idSpace.exec(url)) url += `${withQuestionMark.exec(url) ? '&' : '?'}${type}_ids[]=PLACEHOLDER`;
+            url = url.replace(idSpace, `$1&${type}_ids[]=${ids.join(`&${type}_ids[]=`)}$3`);
+            button.setAttribute('href', url);
+        });
+    }
+
+    // Requests
+
+    letterItems(lines) {
+        const idsOf = (type) => lines.filter((line) => line.matches(`:not(.lettered)[data-type=${type}]`)).map((line) => this.idForLine(line));
+        const params = formParams({
+            cash_id: (one(document, '#cash_id') || {}).value,
+            journal_entry_items: idsOf('journal_entry_item'),
+            bank_statement_items: idsOf('bank_statement_item'),
+        });
+        return http.post('/backend/bank-reconciliation/letters', params).then(({ data: response }) => {
+            setText(linesIn(lines, '.details .letter'), response.letter);
+            lines.forEach((line) => {
+                line.classList.remove('selected');
+                line.classList.add('lettered');
+            });
+            linesIn(lines, '.debit, .credit').forEach((element) => dispatch(element, 'change'));
+            this.uiUpdate();
+            return true;
+        }).catch((error) => {
+            // eslint-disable-next-line no-alert
+            alert('Error while lettering the lines.');
+            console.log(error);
+            return false;
+        });
+    }
+
+    unletterItems(letter) {
+        const params = formParams({ cash_id: (one(document, '#cash_id') || {}).value, letter });
+        return http.request({ method: 'delete', url: '/backend/bank-reconciliation/letters/', data: params }).then(({ data: response }) => {
+            const lines = this.linesWithReconciliationLetter(response.letter);
+            setText(linesIn(lines, '.details .letter'), '');
+            lines.forEach((line) => line.classList.remove('lettered'));
+            linesIn(lines, '.debit, .credit').forEach((element) => dispatch(element, 'change'));
+            this.uiUpdate();
+            return true;
+        }).catch((error) => {
+            // eslint-disable-next-line no-alert
+            alert('Error while unlettering the lines.');
+            console.log(error);
+            return false;
+        });
+    }
+
+    deleteLine(line) {
+        return http.request({ method: 'delete', url: `/backend/bank-statement-items/${line.dataset.id}` }).then(({ data: response }) => {
+            this.destroyBankStatementItem(one(document, `.reconciliation-item[data-id='${response.id}']`));
+            return true;
+        }).catch((error) => {
+            // eslint-disable-next-line no-alert
+            alert('Error while deleting the line.');
+            console.log(error);
+            return false;
+        });
+    }
+
+    // Helpers
+
+    lines() {
+        return all(document, '.reconciliation-item');
+    }
+
+    filterLinesBy(lines, { date, debit, credit }) {
+        return lines.filter((line) => this.dateForLine(line) === date && this.debitForLine(line) === debit && this.creditForLine(line) === credit);
+    }
+
+    // Date of the closest previous date header
+    dateForLine(line) {
+        let sibling = line.previousElementSibling;
+        while (sibling && !sibling.matches('.date-header')) sibling = sibling.previousElementSibling;
+        return sibling ? all(sibling, 'p').map((paragraph) => paragraph.textContent).join('') : '';
+    }
+
+    creditForLine(line) {
+        return this.floatValue(all(line, '.credit'));
+    }
+
+    debitForLine(line) {
+        return this.floatValue(all(line, '.debit'));
+    }
+
+    floatValue(elements) {
+        if (!elements.length) return 0;
+        const value = elements[0].matches('input') ? elements[0].value : elements.map((element) => element.textContent).join('');
+        return parseFloat(value || 0);
+    }
+
+    idForLine(line) {
+        return parseInt(line.dataset.id, 10);
+    }
 }

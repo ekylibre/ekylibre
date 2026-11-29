@@ -13,7 +13,7 @@ import { I18n } from 'services/i18n';
 import * as Behave from 'services/behave';
 import { delegateListener, onDomReady, onElementDetected } from 'lib/domEventUtils';
 import autosize from 'autosize';
-import { openDialog as openAjaxDialog } from 'lib/dialog';
+import { closeDialog, openDialog as openAjaxDialog, setDialogContent } from 'lib/dialog';
 import { ajaxErrorHandler, setStorageUnitName, stopEvent, toggleValidateButton } from 'lib/forms';
 import { openDialog } from 'components/dialog';
 import _ from 'lodash';
@@ -28,6 +28,7 @@ import { ProductService } from 'services/productService';
 import { GeocodingService } from 'services/GeocodingService';
 import { Modal } from 'lib/ekylibre_modal';
 import { Taskboard } from 'lib/taskboard';
+import { echartFor } from 'lib/echarts';
 
 import 'components/map/pause-icon';
 
@@ -35,7 +36,8 @@ export let Ekylibre = {
     ajax,
     ajaxErrorHandler,
     delegateListener,
-    dialog: { open: openAjaxDialog },
+    echartFor,
+    dialog: { open: openAjaxDialog, close: closeDialog, setContent: setDialogContent },
     Dialog: { open: openDialog },
     fetch: customFetch,
     forms: {

@@ -1,6 +1,7 @@
 // Converted from a classic script: top-level declarations stay global
 // Add sprockets directives below:
 //= require visualization/gradient
+import { extend } from 'lib/dom';
 
 visualization.Choropleth = class Choropleth extends visualization.Gradient {
 
@@ -37,7 +38,7 @@ visualization.Choropleth = class Choropleth extends visualization.Gradient {
     for (var zone of Array.from(this.data)) {
       var zoneStyle =
         {fillColor: this.gradeFor(zone[this.layer.reference]).fillColor};
-      var zoneLayer = new L.GeoJSON(zone.shape, $.extend(true, {}, globalStyle, zoneStyle));
+      var zoneLayer = new L.GeoJSON(zone.shape, extend({}, globalStyle, zoneStyle));
       widget._bindPopup(zoneLayer, zone);
       group.push(zoneLayer);
     }

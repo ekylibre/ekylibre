@@ -1,11 +1,13 @@
 // Amounts of sale and purchase items (former backend/trade.js): an item is the
 // element marked with data-trade-item, its fields are marked with
 // data-trade-component (quantity, unit_pretax_amount, tax, amount…)
-
 import { toggleValidateButton } from 'lib/forms';
-import { widgetInstance } from 'lib/widget';
+import { selectorFor } from 'lib/selector';
+import { numericalValue } from 'lib/calcul';
+import { data, dispatch, elements, hide, query, show } from 'lib/dom';
+import http from 'lib/http';
 
-const $ = (...args) => window.jQuery(...args);
+const first = (target) => elements(target)[0];
 
 export function round(value, digits) {
     const magnitude = Math.pow(10, digits);
@@ -13,19 +15,19 @@ export function round(value, digits) {
 }
 
 export function find(item, name) {
-    return item.find(`*[data-trade-component='${name}']`);
+    return first(item).querySelector(`*[data-trade-component='${name}']`);
 }
 
 const COMPONENTS = ['unit_pretax_amount', 'quantity', 'credited_quantity', 'reduction_percentage', 'tax', 'pretax_amount', 'amount'];
 
 export function itemValues(item) {
     const values = {};
-    COMPONENTS.forEach((name) => { values[name] = find(item, name).numericalValue(); });
+    COMPONENTS.forEach((name) => { values[name] = numericalValue(find(item, name)); });
     return values;
 }
 
 function setValues(item, updates) {
-    Object.entries(updates).forEach(([name, value]) => find(item, name).numericalValue(value));
+    Object.entries(updates).forEach(([name, value]) => numericalValue(find(item, name), value));
 }
 
 // Compute other amounts from unit pretax amount
@@ -83,14 +85,15 @@ function updateCreditedAmount(item) {
 
 // Computes what has to be computed after a change of the component of the
 // given item, according to its kind (data-trade-item)
-export function compute(kind, item, component) {
-    let name = component.data('trade-component');
+export function compute(kind, target, component) {
+    const item = first(target);
+    let name = first(component).dataset.tradeComponent;
     if (kind === 'purchase') {
         if (['unit_pretax_amount', 'quantity', 'reduction_percentage', 'tax'].includes(name)) return updateUnitPretaxAmount(item);
         if (name === 'pretax_amount') return updatePretaxAmount(item);
-        if (['amount', 'conditionning', 'conditionning_quantity'].includes(name) && item.closest('tbody').is('[data-trade-type="quick_affair"]')) return updateAmount(item);
+        if (['amount', 'conditionning', 'conditionning_quantity'].includes(name) && item.closest('tbody[data-trade-type="quick_affair"]')) return updateAmount(item);
     } else if (kind === 'sale') {
-        if (!['unit_pretax_amount', 'pretax_amount', 'amount'].includes(name)) name = item.find('*[data-compute-from-updater]').val();
+        if (!['unit_pretax_amount', 'pretax_amount', 'amount'].includes(name)) name = (item.querySelector('*[data-compute-from-updater]') || {}).value;
         if (name === 'unit_pretax_amount') return updateUnitPretaxAmount(item);
         if (name === 'pretax_amount') return updatePretaxAmount(item);
         if (name === 'amount') return updateAmount(item);
@@ -102,108 +105,107 @@ export function compute(kind, item, component) {
     return undefined;
 }
 
-function showTaxOptions($taxSelector, taxIds) {
-    if (taxIds.length <= 1) return;
-    $taxSelector.children('option').each((_index, option) => {
-        $(option).toggle(taxIds.includes(parseInt(option.value, 10)));
+function showTaxOptions(taxSelector, taxIds) {
+    if (!taxSelector || taxIds.length <= 1) return;
+    [...taxSelector.children].filter((child) => child.matches('option')).forEach((option) => {
+        if (taxIds.includes(parseInt(option.value, 10))) show(option); else hide(option);
     });
 }
 
 function fillSubscription(item, subscription) {
+    const all = (selector) => item.querySelectorAll(selector);
+    const setValue = (selector, value) => all(selector).forEach((field) => { field.value = value; });
+    const address = item.querySelector('.subscription_address_id');
     if (subscription != null) {
-        if (subscription.nature_name != null) item.find('.subscription_nature_name').html(subscription.nature_name);
-        if (subscription.started_on != null) item.find('.subscription_started_on').val(subscription.started_on);
-        if (subscription.stopped_on != null) item.find('.subscription_stopped_on').val(subscription.stopped_on);
-        if (subscription.address_id != null) item.find('.subscription_address_id').first().selector('value', subscription.address_id);
-        item.find('.subscription').show();
+        if (subscription.nature_name != null) all('.subscription_nature_name').forEach((name) => { name.innerHTML = subscription.nature_name; });
+        if (subscription.started_on != null) setValue('.subscription_started_on', subscription.started_on);
+        if (subscription.stopped_on != null) setValue('.subscription_stopped_on', subscription.stopped_on);
+        if (subscription.address_id != null && address) selectorFor(address).value(subscription.address_id);
+        show(all('.subscription'));
     } else {
-        item.find('.subscription').hide();
-        item.find('.subscription_address_id').first().selector('clear');
-        item.find('.subscription_started_on').val('');
-        item.find('.subscription_stopped_on').val('');
+        hide(all('.subscription'));
+        if (address && selectorFor(address)) selectorFor(address).clear();
+        setValue('.subscription_started_on', '');
+        setValue('.subscription_stopped_on', '');
     }
 }
 
 // The unit name tag historically receives the variant name
 function fillUnit(item, options, unit, name) {
-    if (unit.name) item.find(options.unit_name_tag || '.unit-name').html(name);
+    if (unit.name) query(options.unit_name_tag || '.unit-name', item).forEach((tag) => { tag.innerHTML = name; });
     if (unit.conditioning_id) {
-        const conditioningSelector = item.find("[id$='conditioning_unit_id']");
-        if (!conditioningSelector.val()) widgetInstance(conditioningSelector, 'selector').value(unit.conditioning_id, true);
+        const conditioningSelector = item.querySelector("[id$='conditioning_unit_id']");
+        if (conditioningSelector && !conditioningSelector.value) selectorFor(conditioningSelector).value(unit.conditioning_id, true);
     }
-    let input = item.find(options.unit_pretax_amount_field || "*[data-trade-component='unit_pretax_amount']");
-    if (unit.pretax_amount != null) {
-        input.val(unit.pretax_amount);
-        input.trigger('unit-value:change');
-    } else if (input.val() === '') {
-        input.val(0);
-    }
-    input = item.find(options.unit_amount_field || "*[data-trade-component='unit_amount']");
-    if (unit.amount != null) {
-        input.val(unit.amount);
-    } else if (input.val() === '') {
-        input.val(0);
-    }
+    const fill = (selector, value, event) => query(selector, item).forEach((input) => {
+        if (value != null) {
+            input.value = value;
+            if (event) dispatch(input, event);
+        } else if (input.value === '') {
+            input.value = 0;
+        }
+    });
+    fill(options.unit_pretax_amount_field || "*[data-trade-component='unit_pretax_amount']", unit.pretax_amount, 'unit-value:change');
+    fill(options.unit_amount_field || "*[data-trade-component='unit_amount']", unit.amount);
 }
 
 // Fills the fields of the item of the given variant selector (marked with
 // data-variant-of-deal-item) from the variant details. The conditioning
 // selected in the item is cleared unless it is the source of the change.
-export function updateValues($element, isInitialization, source = $element[0]) {
-    const options = $element.data('variant-of-deal-item');
+export function updateValues(target, isInitialization, source = first(target)) {
+    const element = first(target);
+    const options = data(element, 'variantOfDealItem');
     if (!options) return;
-    const variantId = $element.selector('value');
+    const variantId = selectorFor(element).value();
     if (variantId == null) {
         console.warn('Cannot get variant ID');
         return;
     }
-    const form = $element.closest('form');
+    const form = element.closest('form');
     const params = {};
-    form.find('#sale_client_id, #purchase_supplier_id, #sale_address_id, #purchase_address_id').each((_index, field) => {
-        const value = $(field).selector('value');
+    form.querySelectorAll('#sale_client_id, #purchase_supplier_id, #sale_address_id, #purchase_address_id').forEach((field) => {
+        const value = selectorFor(field) ? selectorFor(field).value() : null;
         if (value != null) params[field.id] = value;
     });
-    const $conditioningSelector = $element.closest($element.data('parent')).find($element.data('filter-unroll'));
-    if ($conditioningSelector[0] !== source && !isInitialization) {
-        $conditioningSelector.closest('.selector').find('.selector-value').attr('value', '');
-        $conditioningSelector.val('');
+    const parent = element.closest(element.dataset.parent);
+    const conditioningSelectors = parent ? query(element.dataset.filterUnroll, parent) : [];
+    if (conditioningSelectors[0] !== source && !isInitialization) {
+        conditioningSelectors.forEach((selector) => {
+            const wrapper = selector.closest('.selector');
+            if (wrapper) wrapper.querySelectorAll('.selector-value').forEach((value) => value.setAttribute('value', ''));
+            selector.value = '';
+        });
     }
-    if ($conditioningSelector.length) {
-        const conditioningId = $conditioningSelector.first().selector('value');
+    if (conditioningSelectors.length) {
+        const conditioningId = selectorFor(conditioningSelectors[0]).value();
         if (conditioningId) params.conditioning_id = conditioningId;
     }
-    params.reference_date = form.find('[data-deal-reference-date]').val();
+    params.reference_date = (form.querySelector('[data-deal-reference-date]') || {}).value;
 
-    const item = $element.closest('*[data-trade-item]');
-    window.jQuery.ajax({
-        url: options.url.replace(/\bRECORD_ID\b/g, variantId),
-        data: params,
-        dataType: 'json',
-        success(data) {
-            if (data.name) item.find(options.label_field || '.label').val(data.name);
-            if (data.depreciable) {
-                item.find('.fixed-asset').show();
-                if (item.find(".sale_items_preexisting_asset input[type='checkbox']").prop('checked')) item.find('#new_asset').hide();
-            } else {
-                item.find('.fixed-asset').hide();
-            }
-            fillSubscription(item, data.subscription);
+    const item = element.closest('*[data-trade-item]');
+    http.get(options.url.replace(/\bRECORD_ID\b/g, variantId), { params }).then(({ data: variant }) => {
+        if (variant.name) query(options.label_field || '.label', item).forEach((label) => { label.value = variant.name; });
+        const fixedAssets = item.querySelectorAll('.fixed-asset');
+        if (variant.depreciable) {
+            show(fixedAssets);
+            const preexisting = item.querySelector(".sale_items_preexisting_asset input[type='checkbox']");
+            if (preexisting && preexisting.checked) hide(item.querySelectorAll('#new_asset'));
+        } else {
+            hide(fixedAssets);
+        }
+        fillSubscription(item, variant.subscription);
 
-            const tradeType = item.data('tradeItem');
-            const $taxSelector = item.find("*[data-trade-component='tax']");
-            const taxIds = ['purchase', 'sale'].includes(tradeType) ? data.tax_ids[tradeType] : null;
-            if (taxIds != null) showTaxOptions($taxSelector, taxIds);
+        const tradeType = item.dataset.tradeItem;
+        const taxSelector = item.querySelector("*[data-trade-component='tax']");
+        const taxIds = ['purchase', 'sale'].includes(tradeType) ? variant.tax_ids[tradeType] : null;
+        if (taxIds != null) showTaxOptions(taxSelector, taxIds);
 
-            if (!isInitialization && data.unit) {
-                fillUnit(item, options, data.unit, data.name);
-                updateUnitPretaxAmount(item);
-                toggleValidateButton(item, false);
-                if (taxIds != null && taxIds.length > 0) $taxSelector.val(taxIds[0]);
-            }
+        if (!isInitialization && variant.unit) {
+            fillUnit(item, options, variant.unit, variant.name);
             updateUnitPretaxAmount(item);
-        },
-        error(_request, _status, error) {
-            console.log(`Error while retrieving price and tax fields content: ${error}`);
-        },
-    });
+            toggleValidateButton(item, false);
+            if (taxIds != null && taxIds.length > 0 && taxSelector) taxSelector.value = taxIds[0];
+        }
+        updateUnitPretaxAmount(item);
+    }).catch((error) => console.log(`Error while retrieving price and tax fields content: ${error.message}`));
 }

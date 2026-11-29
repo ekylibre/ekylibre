@@ -1,87 +1,95 @@
 // Selectors depending on others (former selector.js): details of the
 // selected record (data-add-details, at the date of data-add-details-on) and
 // selectors filtered by the selected record (data-filter-unroll).
-/* eslint-disable */
-const $ = (...args) => window.jQuery(...args);
+import { dispatchSelector, selectorFor } from 'lib/selector';
+import { elements, query } from 'lib/dom';
+import http from 'lib/http';
 
-export const displayDetails = function(detailedInput) {
-  const cell = $(detailedInput).closest('td');
-  $(cell).find('.added-details').remove();
-  $(cell).removeClass('with-details');
-  const id = $(detailedInput).next('.selector-value').val();
-  const date = $(detailedInput).closest('form').find($(detailedInput).data('add-details-on')).val();
-  if (!id || !date) { return; }
-  const url = $(detailedInput).data('add-details').replace(/:id/, id) + `?date=${date}`;
-  const request = window.jQuery.get(url);
-
-  return request.success(function(data) {
-    $(detailedInput).closest('.selector').append(data);
-    return $(cell).addClass('with-details');
-  });
+const nextValue = (input) => {
+    const next = input.nextElementSibling;
+    return next && next.matches('.selector-value') ? next.value : undefined;
 };
 
-export const filterableUnroll = {
-  filter($filteringUnroll, options) {
-    const filterId = $filteringUnroll.selector('value');
-    if (!filterId) { return; }
-
-    const $filteredUnroll = this._retrieveFilteredUnroll($filteringUnroll);
-    const url = $filteredUnroll.data('filters-url');
-    const values = this._retrieveValues($filteredUnroll, $filteringUnroll);
-
-    return window.jQuery.getJSON(url, window._.merge(values, {filter_id: filterId}))
-      .done(data => {
-        this._handleEnable($filteredUnroll, $filteringUnroll, options.stayDisabled);
-        if (data.scope_url) { this._handleScope($filteredUnroll, data.scope_url); }
-        if (data.new_url) { this._handleNew($filteredUnroll, data.new_url); }
-        this._handleClear($filteredUnroll, data.clear);
-        if (data.disable) { return this._handleDisable($filteredUnroll, $filteringUnroll, data.disable); }
-    }).fail(e => {
-        this._handleDisable($filteredUnroll, $filteringUnroll, window.I18n.translate('front-end.unroll.server_error'));
-        return console.error('Error while trying to filter an unroll', e);
+export function displayDetails(target) {
+    const input = elements(target)[0];
+    if (!input) return;
+    const cell = input.closest('td');
+    if (cell) {
+        cell.querySelectorAll('.added-details').forEach((details) => details.remove());
+        cell.classList.remove('with-details');
+    }
+    const id = nextValue(input);
+    const form = input.closest('form');
+    const dateField = form ? query(input.dataset.addDetailsOn, form)[0] : null;
+    const date = dateField ? dateField.value : undefined;
+    if (!id || !date) return;
+    const url = `${input.dataset.addDetails.replace(/:id/, id)}?date=${date}`;
+    http.get(url, { headers: { Accept: 'text/html, */*; q=0.01' } }).then(({ data }) => {
+        const selector = input.closest('.selector');
+        if (selector) selector.insertAdjacentHTML('beforeend', data);
+        if (cell) cell.classList.add('with-details');
     });
-  },
+}
 
-  _handleEnable($filteredUnroll, $filteringUnroll, stayDisabled) {
-    if (!stayDisabled) {
-      $filteredUnroll.attr('disabled', false);
-      $filteredUnroll.siblings(':last').removeClass('disabled');
-    }
-    if ($filteredUnroll.data('msg-container')) { return $filteredUnroll.closest($filteringUnroll.data('parent')).find($filteredUnroll.data('msg-container')).text(''); }
-  },
+export const filterableUnroll = {
+    filter(target, options = {}) {
+        const filtering = elements(target)[0];
+        const filterId = selectorFor(filtering).value();
+        if (!filterId) return undefined;
+        const filtered = this.filteredUnrolls(filtering);
+        if (!filtered.length) return undefined;
+        const url = filtered[0].dataset.filtersUrl;
+        const params = { ...this.values(filtered, filtering), filter_id: filterId };
+        return http.get(url, { params }).then(({ data }) => {
+            this.enable(filtered, filtering, options.stayDisabled);
+            if (data.scope_url) filtered.forEach((input) => input.setAttribute('data-selector', data.scope_url));
+            if (data.new_url) filtered.forEach((input) => input.setAttribute('data-selector-new-item', data.new_url));
+            this.clear(filtered, data.clear);
+            if (data.disable) this.disable(filtered, filtering, data.disable);
+        }).catch((error) => {
+            this.disable(filtered, filtering, window.I18n.translate('front-end.unroll.server_error'));
+            console.error('Error while trying to filter an unroll', error);
+        });
+    },
 
-  _handleScope($filteredUnroll, scope_url) {
-    $filteredUnroll.data('selector', scope_url);
-    return $filteredUnroll.attr('data-selector', scope_url);
-  },
+    message(filtered, filtering, text) {
+        const container = filtered[0].dataset.msgContainer;
+        if (!container) return;
+        const parent = filtered[0].closest(filtering.dataset.parent);
+        if (parent) query(container, parent).forEach((element) => { element.textContent = text; });
+    },
 
-  _handleNew($filteredUnroll, new_url) {
-    $filteredUnroll.data('selector-new-item', new_url);
-    return $filteredUnroll.attr('data-selector-new-item', new_url);
-  },
+    enable(filtered, filtering, stayDisabled) {
+        if (!stayDisabled) {
+            filtered.forEach((input) => {
+                input.disabled = false;
+                const siblings = [...input.parentElement.children].filter((child) => child !== input);
+                if (siblings.length) siblings[siblings.length - 1].classList.remove('disabled');
+            });
+        }
+        this.message(filtered, filtering, '');
+    },
 
-  _handleDisable($filteredUnroll, $filteringUnroll, disable) {
-    $filteredUnroll.attr('disabled', true);
-    if ($filteredUnroll.data('msg-container')) { return $filteredUnroll.closest($filteringUnroll.data('parent')).find($filteredUnroll.data('msg-container')).text(disable); }
-  },
+    disable(filtered, filtering, text) {
+        filtered.forEach((input) => { input.disabled = true; });
+        this.message(filtered, filtering, text);
+    },
 
-  _handleClear($filteredUnroll, clear) {
-    if (clear) { return $filteredUnroll.first().selector('clear', false); } else { return $filteredUnroll.trigger('selector:change', [null, null, { manuallyTriggered: true }]); }
-  },
+    clear(filtered, clear) {
+        if (clear) {
+            selectorFor(filtered[0]).clear(false);
+        } else {
+            filtered.forEach((input) => dispatchSelector(input, 'selector:change', { selected: null, wasInitializing: null, options: { manuallyTriggered: true } }));
+        }
+    },
 
-  _retrieveFilteredUnroll($filteringUnroll) {
-    return $filteringUnroll.closest($filteringUnroll.data('parent')).find($filteringUnroll.data('filter-unroll'));
-  },
+    filteredUnrolls(filtering) {
+        const parent = filtering.closest(filtering.dataset.parent);
+        return parent ? query(filtering.dataset.filterUnroll, parent) : [];
+    },
 
-  _retrieveValues($filteredUnroll, $filteringUnroll) {
-    const selectedValue = $filteredUnroll.next('.selector-value').val();
-    const retrievedIds = [];
-    if ($filteringUnroll.data('retrieve-unroll')) {
-      $($filteringUnroll.data('retrieve-unroll')).each(function() {
-        return retrievedIds.push($(this).selector('value'));
-      });
-    }
-
-    return { retrieved_ids: retrievedIds, selected_value: selectedValue };
-  }
+    values(filtered, filtering) {
+        const retrievedIds = filtering.dataset.retrieveUnroll ? query(filtering.dataset.retrieveUnroll).map((input) => selectorFor(input).value()) : [];
+        return { retrieved_ids: retrievedIds, selected_value: nextValue(filtered[0]) };
+    },
 };

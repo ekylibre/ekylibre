@@ -2,10 +2,10 @@
 // ECharts-shaped JSON in the data-echarts attribute of the element, with an
 // optional __drilldown key carrying Highcharts-style drilldown series, wired
 // as click handlers and setOption swaps. Charts are created by the echart
-// controller; echartFor(selector) (also $.echartFor, for plugins) returns
+// controller; echartFor(selector) (also ekylibre.echartFor, for plugins) returns
 // the chart of the first matching element.
 /* eslint-disable */
-const $ = (...args) => window.jQuery(...args);
+import { data, elements, extend } from 'lib/dom';
 
 
 const instances = new WeakMap();
@@ -185,7 +185,7 @@ const installDrilldown = function(chart, spec, baseOption) {
     if (!id || !seriesById[id]) { return; }
     let drillSeries = seriesById[id];
     if (!Array.isArray(drillSeries)) { drillSeries = [drillSeries]; }
-    const newSeries = drillSeries.map(s => window.jQuery.extend(true, {}, s, { type: s.type || "bar" }));
+    const newSeries = drillSeries.map(s => extend({}, s, { type: s.type || "bar" }));
     chart.setOption({ series: newSeries }, true, true);
     return showBackButton(chart, baseOption);
   });
@@ -194,35 +194,32 @@ const installDrilldown = function(chart, spec, baseOption) {
 
 const showBackButton = function(chart, baseOption) {
   const dom = chart.getDom();
-  const $dom = $(dom);
-  if ($dom.find(".echart-drilldown-back").length > 0) { return; }
-  const $btn = $("<button type='button' class='echart-drilldown-back'>‹ Retour</button>");
-  $btn.css({
-    position: "absolute",
-    top: "8px",
-    right: "8px",
-    "z-index": 10
-  });
-  $btn.on("click", function() {
+  if (dom.querySelector(".echart-drilldown-back")) { return; }
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'echart-drilldown-back';
+  button.textContent = '‹ Retour';
+  Object.assign(button.style, { position: "absolute", top: "8px", right: "8px", zIndex: 10 });
+  button.addEventListener("click", () => {
     chart.setOption(baseOption, true, true);
-    return $btn.remove();
+    button.remove();
   });
   // Make sure container is positioned so the button anchors correctly.
-  if ($dom.css("position") === "static") {
-    $dom.css("position", "relative");
+  if (getComputedStyle(dom).position === "static") {
+    dom.style.position = "relative";
   }
-  $dom.append($btn);
+  dom.append(button);
 };
 
 
 // Creates the chart of the element from its data-echarts options
 export function createChart(element) {
-  const opts = window.jQuery.extend(true, {}, window.jQuery(element).data("echarts") || {});
+  const opts = extend({}, data(element, "echarts") || {});
   const drilldownSpec = opts.__drilldown;
   if (drilldownSpec != null) { delete opts.__drilldown; }
 
   // Apply default text style if the option does not carry one.
-  opts.textStyle = window.jQuery.extend(true, {}, DEFAULT_TEXT_STYLE, opts.textStyle || {});
+  opts.textStyle = extend({}, DEFAULT_TEXT_STYLE, opts.textStyle || {});
 
   reviveFunctions(opts);
   hideInternalSeriesFromLegend(opts);
@@ -243,6 +240,6 @@ export function disposeChart(element) {
 }
 
 export function echartFor(selector) {
-  const element = window.jQuery(selector)[0];
+  const element = typeof selector === 'string' ? document.querySelector(selector) : elements(selector)[0];
   return element ? (instances.get(element) || null) : null;
 }

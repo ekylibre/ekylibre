@@ -30,7 +30,7 @@ mapeditor.Categories = class Categories {
         },
 
         style: feature => {
-          return $.extend({}, true, globalStyle, feature.properties);
+          return Object.assign({}, globalStyle, feature.properties);
         }
       });
     }

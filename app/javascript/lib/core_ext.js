@@ -2,7 +2,7 @@
 // Core extension for vizualisation
 //
 String.prototype.camelize = function() {
-  const array = jQuery.map(this.split("_"), word => word.charAt(0).toUpperCase() + word.slice(1));
+  const array = this.split("_").map(word => word.charAt(0).toUpperCase() + word.slice(1));
   return array.join();
 };
 

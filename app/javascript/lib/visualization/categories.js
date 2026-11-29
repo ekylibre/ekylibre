@@ -1,4 +1,5 @@
 // Converted from a classic script: top-level declarations stay global
+import { extend } from 'lib/dom';
 visualization.Categories = class Categories {
 
   constructor(layer, data, options) {
@@ -45,7 +46,7 @@ visualization.Categories = class Categories {
     for (var zone of Array.from(this.data)) {
       var zoneStyle =
         {fillColor: this.itemFor(zone[this.layer.reference]).fillColor};
-      var zoneLayer = new L.GeoJSON(zone.shape, $.extend(true, {}, globalStyle, zoneStyle));
+      var zoneLayer = new L.GeoJSON(zone.shape, extend({}, globalStyle, zoneStyle));
       widget._bindPopup(zoneLayer, zone);
       if (!this.layer.withoutGhostLabel) {
         var label = new L.GhostLabel({className: 'leaflet-ghost-label', toBack: false}).setContent(zone.name).toCentroidOfBounds(zoneLayer.getLayers()[0].getLatLngs());

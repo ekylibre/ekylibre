@@ -1,14 +1,13 @@
 // Bootstrap modal wrapper (former backend/modal.js), exposed as
-// ekylibre.modal for the legacy scripts and the plugins:
+// ekylibre.modal for the scripts and the plugins (its getters return DOM
+// elements):
 //   const modal = new ekylibre.modal('#my-modal'); modal.setContent(html); modal.show();
 import { Modal as BootstrapModal } from 'bootstrap';
+import { elements } from 'lib/dom';
 
-const elementOf = (target) => {
-    if (typeof target === 'string') return document.querySelector(target);
-    return target && target.jquery ? target[0] : target;
-};
+const elementOf = (target) => (typeof target === 'string' ? document.querySelector(target) : elements(target)[0]);
 
-// Shows or hides the Bootstrap modal of an element, a jQuery object or a selector
+// Shows or hides the Bootstrap modal of an element or a selector
 export function showModal(target) {
     const element = elementOf(target);
     if (element) BootstrapModal.getOrCreateInstance(element).show();
@@ -21,56 +20,58 @@ export function hideModal(target) {
 
 export class Modal {
     constructor(selector) {
-        const $ = window.jQuery;
         this.selector = selector;
-        this.modal = $(selector);
-        this.modalHeader = this.modal.find('.modal-header');
-        this.modalBody = this.modal.find('.modal-body');
-        this.modalFooter = this.modal.find('.modal-footer');
+        this.modal = elementOf(selector);
+    }
+
+    part(name) {
+        return this.modal ? this.modal.querySelector(`.${name}`) : null;
     }
 
     resetModal() {
-        this.modalHeader.find('> *:not(".close")').remove();
-        this.modalBody.empty();
-        return this.modalFooter.empty();
+        const header = this.getHeader();
+        if (header) [...header.children].filter((child) => !child.matches('.close')).forEach((child) => child.remove());
+        if (this.getBody()) this.getBody().replaceChildren();
+        if (this.getFooter()) this.getFooter().replaceChildren();
     }
 
     removeModalContent() {
-        return this.getModalContent().empty();
-    }
-
-    getModal() {
-        console.warn('Modal#getModal is deprecated, use getElement instead');
-        return this.getElement();
+        if (this.getContent()) this.getContent().replaceChildren();
     }
 
     getElement() {
         return this.modal;
     }
 
-    getModalContent() {
-        console.warn('Modal#getModalContent is deprecated, use getContent instead');
-        return this.getContent();
+    getContent() {
+        return this.part('modal-content');
     }
 
-    getContent() {
-        return this.modal.find('.modal-content');
+    // Appends HTML (or an element) to the content of the modal
+    appendContent(content) {
+        const element = this.getContent();
+        if (!element) return;
+        if (content instanceof Node) element.append(content); else element.insertAdjacentHTML('beforeend', content);
     }
 
     setContent(content) {
-        return Promise.resolve(content).then((html) => this.getContent().html(html));
+        return Promise.resolve(content).then((html) => {
+            const element = this.getContent();
+            if (element) element.innerHTML = html;
+            return element;
+        });
     }
 
     getHeader() {
-        return this.modalHeader;
+        return this.part('modal-header');
     }
 
     getBody() {
-        return this.modalBody;
+        return this.part('modal-body');
     }
 
     getFooter() {
-        return this.modalFooter;
+        return this.part('modal-footer');
     }
 
     show() {

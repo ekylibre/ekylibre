@@ -4,10 +4,7 @@
 // the "Converted from a classic script" headers). Their widgets are set up by
 // Stimulus controllers (app/javascript/controllers).
 
-import 'legacy/jquery-rails/jquery';
 import 'lib/legacy_setup';
-import 'legacy/cocoon/cocoon';
-import 'lib/jquery_ext';
 import 'lib/selector';
 import 'legacy/vendor/jstz';
 import 'legacy/vendor/heatmap';

@@ -1,266 +1,254 @@
 // Items of a form edited in their own form and displayed as text once
 // validated (former cocoon/iceberg.js): the line marked with data-iceberg has
 // a .item-display and its .nested-item-form, cloned for each edition. The
-// line triggers iceberg:inserted, iceberg:validated and iceberg:cancelled.
-/* eslint-disable */
+// line dispatches iceberg:inserted, iceberg:validated and iceberg:cancelled
+// (detail: { iceberg, line }).
+import { dispatchNested } from 'lib/nested_fields';
+import { Selector } from 'lib/selector';
 import { setStorageUnitName, toggleValidateButton } from 'lib/forms';
+import { dispatch, elements, isVisible, query } from 'lib/dom';
 
-const $ = (...args) => window.jQuery(...args);
+const instances = new WeakMap();
 
-const storing_display_template = (zones, name) => {
-    return zones.map(zone => {
-      const val = name === 'zone' ? zone.name : `${zone.quantity} ${zone.unit}`;
-      return `\
-<p>
-  <span class="storage-${name}">${val}</span>
-</p>\
-`;
-    }).reduce(((a, b) => a + b), '');
+// Iceberg of the line
+export function icebergFor(line) {
+    return instances.get(elements(line)[0]);
+}
+
+const storingDisplayTemplate = (zones, name) => zones.map((zone) => {
+    const value = name === 'zone' ? zone.name : `${zone.quantity} ${zone.unit}`;
+    return `<p>\n  <span class="storage-${name}">${value}</span>\n</p>`;
+}).join('');
+
+const html = (element, value) => {
+    if (value instanceof Node) {
+        element.replaceChildren(value);
+    } else {
+        element.innerHTML = value == null ? '' : value;
+    }
+};
+
+const warning = (message) => {
+    const span = document.createElement('span');
+    span.className = 'warn-message';
+    span.innerHTML = message;
+    return span;
+};
+
+const checkboxValue = (target) => (target.matches('input[data-warn-if-checked]:checked') ? warning(target.dataset.warnIfChecked) : '');
+
+// data-with-value attributes are compared like jQuery data() parsed them
+const parsed = (value) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
 };
 
 export class Iceberg {
-  constructor(line, mode) {
-    this.line = line;
-    this.display = this.line.find('.item-display');
-
-    this._bindButtons(this.newForm());
-
-    this._bindEditEvent();
-
-    this.toggleInputVisibility();
-
-    this.setFormSubmitable();
-
-    this.setCocoonFormSubmitable();
-
-    this.retrievePreviousItemValue();
-
-    this.line.trigger("iceberg:inserted", [this.line]);
-
-    $(this.line).data('_iceberg', this);
-
-    if ((mode !== "add") && !(this.line.find('.error').length > 0) && !(this.line.find('.prefilled').length > 0)) {
-      this.display.removeClass('hidden');
-      this.oldForm().remove();
-      this.bindSelectorsInitialization(form => {
-        return this.interpolate(form);
-      });
-      this.newForm().addClass('hidden');
-      this.setFormSubmitable();
+    constructor(target, mode) {
+        this.line = elements(target)[0];
+        this.display = this.line.querySelector('.item-display');
+        this.bindButtons(this.newForm());
+        this.bindEditEvent();
+        this.toggleInputVisibility();
+        this.setFormSubmitable();
+        this.setCocoonFormSubmitable();
+        this.retrievePreviousItemValue();
+        dispatch(this.line, 'iceberg:inserted', { iceberg: this, line: this.line });
+        instances.set(this.line, this);
+        if (mode !== 'add' && !this.line.querySelector('.error') && !this.line.querySelector('.prefilled')) {
+            this.display.classList.remove('hidden');
+            if (this.oldForm()) this.oldForm().remove();
+            this.bindSelectorsInitialization((form) => this.interpolate(form));
+            if (this.newForm()) this.newForm().classList.add('hidden');
+            this.setFormSubmitable();
+        }
     }
-  }
 
-  _bindButtons(form) {
-    const that = this;
-    $(form).find('[data-validate="item-form"]').each(function() {
-      return $(this).click(function(event) {
-        that.validate();
-        return event.preventDefault();
-      });
-    });
-
-    return $(form).find('[data-cancel="item-form"]').each(function() {
-      return $(this).click(function(event) {
-        that.cancel();
-        return event.preventDefault();
-      });
-    });
-  }
-
-  _bindEditEvent() {
-    return this.line.find('*[data-edit="item-form"]').click(() => {
-      $(document).data('edited-mode', true);
-      this.display.addClass('hidden');
-      const clone = this.oldForm().clone();
-      clone.insertBefore(this.oldForm());
-      clone.trigger('cocoon:after-insert');
-      clone.removeClass('hidden');
-      this._bindButtons(this.newForm());
-      this._bindEdition(this.oldForm());
-      this._bindEdition(this.newForm());
-      this.toggleInputVisibility();
-      this.setFormSubmitable();
-      this.setCocoonFormSubmitable();
-      this.line.trigger("iceberg:inserted");
-      const value = this.line.first().find('[data-item-value="input.order-unit-amount"]').text();
-      return this.line.first().find('.nested-item-form').find('.order-unit-amount').val(value);
-    });
-  }
-
-  _bindEdition(form) {
-    return form.find('input').on('input', () => {
-      this.setFormSubmitable();
-      return this.setCocoonFormSubmitable();
-    });
-  }
-
-  bindSelectorsInitialization(callback) {
-    const form = this.newForm();
-    return form.find('*[data-selector]').parent().each(function() {
-      return $(this).on('selector:change selector:set selector:initialize', () => callback(form));
-    });
-  }
-
-  validate() {
-    this.interpolate();
-
-    this.display.removeClass('hidden');
-    this.oldForm().remove();
-    this.newForm().addClass('hidden');
-    this.setFormSubmitable();
-    return this.line.trigger('iceberg:validated', {iceberg: this, line: this.line});
-  }
-
-  interpolate(form) {
-    if (form == null) { form = this.newForm(); }
-    this.display.find('*[data-item-value]').each(function() {
-      let value;
-      const element = $(this);
-      const target = $(form).find(element.data("item-value")).first();
-      if (target.is("input[data-use-as-value]")) {
-        if (target.val() === target.data("with-value")) {
-          value = $(form).find(target.data("use-as-value")).val();
-        } else if (target.is("input[type='radio']")) {
-          value = target.parent().text();
-        } else if (target.is("input[type='checkbox']")) {
-          if (target.is('input[data-warn-if-checked]:checked')) {
-            value = $('<span class="warn-message"></span>').html(target.data('warn-if-checked'));
-          } else {
-            value = "";
-          }
-        } else {
-          value = target.val();
-        }
-      } else if (target.is("input[data-interpolate-if-input]")) {
-        const dependingInput = $(form).find(target.data('interpolate-if-input'));
-        if (dependingInput.is("input[type='checkbox']")) {
-          if (dependingInput.is(':checked') === target.data('with-value')) {
-            value = target.val();
-          } else {
-            value = "";
-          }
-        }
-      } else if (target.is("input:not([data-use-as-value])")) {
-        if (target.is("input[type='radio']")) {
-          value = target.parent().text();
-        } else if (target.is("input[type='checkbox']")) {
-          if (target.is('input[data-warn-if-checked]:checked')) {
-            value = $('<span class="warn-message"></span>').html(target.data('warn-if-checked'));
-          } else {
-            value = "";
-          }
-        } else {
-          value = target.val();
-        }
-      } else if (target.is('[data-interpolate-data-attribute]')) {
-        value = target.data('interpolate-data-attribute');
-      } else {
-        value = target.html();
-      }
-      return element.html(value);
-    });
-    return this.interpolateStoring();
-  }
-
-  cancel() {
-    if (this.line.find('.nested-item-form').length === 1) {
-      this.line.remove();
-    } else {
-      this.display.removeClass('hidden');
-      this.newForm().remove();
+    bindButtons(form) {
+        if (!form) return;
+        form.querySelectorAll('[data-validate="item-form"]').forEach((button) => button.addEventListener('click', (event) => {
+            this.validate();
+            event.preventDefault();
+        }));
+        form.querySelectorAll('[data-cancel="item-form"]').forEach((button) => button.addEventListener('click', (event) => {
+            this.cancel();
+            event.preventDefault();
+        }));
     }
-    this.setFormSubmitable();
-    return this.line.trigger('iceberg:cancelled', {iceberg: this, line: this.line});
-  }
 
-  setFormSubmitable() {
-    if ($('.nested-item-form:visible').length >= 1) {
-      return $('.form-actions .primary').attr("disabled",true);
-    } else {
-      return $('.form-actions .primary').attr("disabled",null);
+    bindEditEvent() {
+        this.line.querySelectorAll('*[data-edit="item-form"]').forEach((link) => link.addEventListener('click', () => {
+            Selector.editedMode = true;
+            this.display.classList.add('hidden');
+            const old = this.oldForm();
+            if (!old) return; // Nothing to edit (the form is already shown)
+            const clone = old.cloneNode(true);
+            old.before(clone);
+            dispatchNested(clone, 'cocoon:after-insert', clone);
+            clone.classList.remove('hidden');
+            this.bindButtons(this.newForm());
+            this.bindEdition(this.oldForm());
+            this.bindEdition(this.newForm());
+            this.toggleInputVisibility();
+            this.setFormSubmitable();
+            this.setCocoonFormSubmitable();
+            dispatch(this.line, 'iceberg:inserted', { iceberg: this, line: this.line });
+            const value = this.line.querySelector('[data-item-value="input.order-unit-amount"]');
+            const itemForm = this.line.querySelector('.nested-item-form');
+            if (value && itemForm) itemForm.querySelectorAll('.order-unit-amount').forEach((input) => { input.value = value.textContent; });
+        }));
     }
-  }
 
-  setCocoonFormSubmitable() {
-    toggleValidateButton(this.line);
-    return setStorageUnitName(this.line);
-  }
-
-  toggleInputVisibility() {
-    this.line.find('input[data-input-to-show]').each((index, input) => {
-      if ($(input).is("input[type='checkbox']")) {
-        if ($(input).is(':checked') === $(input).data('with-value')) {
-          return this.line.find($(input).data('input-to-show')).removeClass('hidden');
-        }
-      } else if ($(input).is("input[type='radio']:checked")) {
-        if ($(input).val() === $(input).data('with-value')) {
-          return this.line.find($(input).data('input-to-show')).removeClass('hidden');
-        }
-      }
-    });
-    return this.line.find('input[data-input-to-show]').click(event => {
-      const element = $(event.target);
-      if (element.is("input[type='checkbox']")) {
-        if (element.is(':checked') === element.data('with-value')) {
-          return this.line.find(element.data('input-to-show')).removeClass('hidden');
-        } else {
-          return this.line.find(element.data('input-to-show')).addClass('hidden');
-        }
-      } else if (element.is("input[type='radio']")) {
-        if (element.val() === element.data('with-value')) {
-          return this.line.find(element.data('input-to-show')).removeClass('hidden');
-        } else {
-          return this.line.find(element.data('input-to-show')).addClass('hidden');
-        }
-      }
-    });
-  }
-
-  oldForm() {
-    return this.line.find('.nested-item-form:hidden');
-  }
-
-  newForm() {
-    return this.line.find('.nested-item-form:visible');
-  }
-
-  interpolateStoring() {
-    const zones = [];
-    const form = this.newForm().length > 0 ? this.newForm() : this.oldForm();
-    const form_nature = this.line.find('#storing-display').length > 0 ? 'reception' : 'purchase';
-    form.find('.storing-fields').not('.removed-nested-fields').each(function() {
-      return zones.push({
-        quantity: $(this).find('input.storing-quantity').val(),
-        unit: form_nature === 'reception' ? $(this).find('input.reception-conditionning').val() : $(this).find('input.invoice-conditioning').val(),
-        name: $(this).find('input.parcel-item-storage').val()
-      });
-    });         
-
-    form.find('.role-row--non-merchandise').each(function() {
-      return zones.push({
-        quantity: $(this).find('input.reception-quantity').val(),
-        unit: $(this).find('[data-coefficient]').data('interpolate-data-attribute')
-      });
-    });
-    const data = {zones};
-    this.line.find('#conditioning-display').html(storing_display_template(zones, 'conditioning'));
-    return this.line.find('#storing-display').html(storing_display_template(zones, 'zone'));
-  }
-
-  retrievePreviousItemValue() {
-    const {
-      line
-    } = this;
-    const all_lines = line.parent().find('.nested-fields');
-    if (all_lines.length > 1) {
-      const input_values_hash = {};
-      all_lines.first().find('*[data-remember]').each(function() {
-        if ($(this).is('.selector-search')) {
-          return input_values_hash[$(this).data('remember')] = $(this).parent().find('.selector-value').val();
-        }
-      });
-      return Array.from(Object.keys(input_values_hash)).map((item) =>
-        line.find('*[data-remember=' + item + ']').val(input_values_hash[item]));
+    bindEdition(form) {
+        if (!form) return;
+        form.querySelectorAll('input').forEach((input) => input.addEventListener('input', () => {
+            this.setFormSubmitable();
+            this.setCocoonFormSubmitable();
+        }));
     }
-  }
+
+    bindSelectorsInitialization(callback) {
+        const form = this.newForm();
+        if (!form) return;
+        form.querySelectorAll('*[data-selector]').forEach((input) => {
+            ['selector:change', 'selector:set', 'selector:initialize'].forEach((name) => input.parentElement.addEventListener(name, () => callback(form)));
+        });
+    }
+
+    validate() {
+        this.interpolate();
+        this.display.classList.remove('hidden');
+        if (this.oldForm()) this.oldForm().remove();
+        if (this.newForm()) this.newForm().classList.add('hidden');
+        this.setFormSubmitable();
+        dispatch(this.line, 'iceberg:validated', { iceberg: this, line: this.line });
+        return this.line;
+    }
+
+    interpolate(form = this.newForm()) {
+        if (!form) return;
+        this.display.querySelectorAll('*[data-item-value]').forEach((element) => {
+            const target = query(element.dataset.itemValue, form)[0];
+            let value;
+            if (!target) {
+                value = undefined;
+            } else if (target.matches('input[data-use-as-value]')) {
+                if (target.value === String(target.dataset.withValue)) {
+                    const used = query(target.dataset.useAsValue, form)[0];
+                    value = used ? used.value : undefined;
+                } else if (target.matches("input[type='radio']")) {
+                    value = target.parentElement.textContent;
+                } else if (target.matches("input[type='checkbox']")) {
+                    value = checkboxValue(target);
+                } else {
+                    value = target.value;
+                }
+            } else if (target.matches('input[data-interpolate-if-input]')) {
+                const depending = query(target.dataset.interpolateIfInput, form)[0];
+                if (depending && depending.matches("input[type='checkbox']")) {
+                    value = depending.checked === parsed(target.dataset.withValue) ? target.value : '';
+                }
+            } else if (target.matches('input:not([data-use-as-value])')) {
+                if (target.matches("input[type='radio']")) {
+                    value = target.parentElement.textContent;
+                } else if (target.matches("input[type='checkbox']")) {
+                    value = checkboxValue(target);
+                } else {
+                    value = target.value;
+                }
+            } else if (target.matches('[data-interpolate-data-attribute]')) {
+                value = target.dataset.interpolateDataAttribute;
+            } else {
+                value = target.innerHTML;
+            }
+            html(element, value);
+        });
+        this.interpolateStoring();
+    }
+
+    cancel() {
+        if (this.line.querySelectorAll('.nested-item-form').length === 1) {
+            this.line.remove();
+        } else {
+            this.display.classList.remove('hidden');
+            if (this.newForm()) this.newForm().remove();
+        }
+        this.setFormSubmitable();
+        dispatch(this.line, 'iceberg:cancelled', { iceberg: this, line: this.line });
+        return this.line;
+    }
+
+    setFormSubmitable() {
+        const editing = [...document.querySelectorAll('.nested-item-form')].some(isVisible);
+        document.querySelectorAll('.form-actions .primary').forEach((button) => {
+            if (editing) button.setAttribute('disabled', 'disabled'); else button.removeAttribute('disabled');
+        });
+    }
+
+    setCocoonFormSubmitable() {
+        toggleValidateButton(this.line);
+        setStorageUnitName(this.line);
+    }
+
+    toggleInputVisibility() {
+        const targets = (input) => query(input.dataset.inputToShow, this.line);
+        const update = (input, shown) => targets(input).forEach((target) => target.classList.toggle('hidden', !shown));
+        this.line.querySelectorAll('input[data-input-to-show]').forEach((input) => {
+            if (input.matches("input[type='checkbox']")) {
+                if (input.checked === parsed(input.dataset.withValue)) update(input, true);
+            } else if (input.matches("input[type='radio']:checked") && input.value === String(input.dataset.withValue)) {
+                update(input, true);
+            }
+            input.addEventListener('click', () => {
+                if (input.matches("input[type='checkbox']")) {
+                    update(input, input.checked === parsed(input.dataset.withValue));
+                } else if (input.matches("input[type='radio']")) {
+                    update(input, input.value === String(input.dataset.withValue));
+                }
+            });
+        });
+    }
+
+    oldForm() {
+        return [...this.line.querySelectorAll('.nested-item-form')].find((form) => !isVisible(form));
+    }
+
+    newForm() {
+        return [...this.line.querySelectorAll('.nested-item-form')].find(isVisible);
+    }
+
+    interpolateStoring() {
+        const zones = [];
+        const form = this.newForm() || this.oldForm();
+        if (!form) return;
+        const reception = !!this.line.querySelector('#storing-display');
+        const valueOf = (container, selector) => (container.querySelector(selector) || {}).value;
+        form.querySelectorAll('.storing-fields:not(.removed-nested-fields)').forEach((storing) => zones.push({
+            quantity: valueOf(storing, 'input.storing-quantity'),
+            unit: reception ? valueOf(storing, 'input.reception-conditionning') : valueOf(storing, 'input.invoice-conditioning'),
+            name: valueOf(storing, 'input.parcel-item-storage'),
+        }));
+        form.querySelectorAll('.role-row--non-merchandise').forEach((row) => {
+            const coefficient = row.querySelector('[data-coefficient]');
+            zones.push({ quantity: valueOf(row, 'input.reception-quantity'), unit: coefficient ? coefficient.dataset.interpolateDataAttribute : undefined });
+        });
+        this.line.querySelectorAll('#conditioning-display').forEach((display) => { display.innerHTML = storingDisplayTemplate(zones, 'conditioning'); });
+        this.line.querySelectorAll('#storing-display').forEach((display) => { display.innerHTML = storingDisplayTemplate(zones, 'zone'); });
+    }
+
+    retrievePreviousItemValue() {
+        const lines = this.line.parentElement ? this.line.parentElement.querySelectorAll('.nested-fields') : [];
+        if (lines.length <= 1) return;
+        const values = {};
+        lines[0].querySelectorAll('*[data-remember]').forEach((input) => {
+            if (input.matches('.selector-search')) {
+                const value = input.parentElement.querySelector('.selector-value');
+                values[input.dataset.remember] = value ? value.value : undefined;
+            }
+        });
+        Object.entries(values).forEach(([name, value]) => {
+            this.line.querySelectorAll(`*[data-remember=${name}]`).forEach((input) => { input.value = value; });
+        });
+    }
 }

@@ -26,7 +26,7 @@ mapeditor.Simple = class Simple {
         },
 
         style: feature => {
-          if (feature.properties != null) { return $.extend({}, true, globalStyle, feature.properties); }
+          if (feature.properties != null) { return Object.assign({}, globalStyle, feature.properties); }
         }
       });
     }
