@@ -48,6 +48,8 @@ gem 'turbo-rails', '~> 2.0'
 # CSS
 gem 'agric', github: 'ekylibre/agric', branch: 'master'
 gem 'font-awesome-sass', '~> 5.15', require: false
+# Bootstrap 5 SCSS (load path of Dart Sass, see config/initializers/dartsass.rb)
+gem 'bootstrap', '~> 5.3', require: false
 
 # JS
 gem 'simple_calendar', '~> 2.4.0'

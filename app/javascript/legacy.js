@@ -4,7 +4,6 @@
 // (vendor/javascript/legacy) are imported by the modules using them.
 import 'lib/legacy_setup';
 import 'lib/selector';
-import 'legacy/vendor/jstz';
 import 'lib/map_editor';
 import 'lib/map_marker';
 import 'lib/visualization';

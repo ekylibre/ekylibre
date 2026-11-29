@@ -159,6 +159,8 @@ GEM
     bindex (0.8.1)
     bootsnap (1.26.1)
       msgpack (~> 1.5)
+    bootstrap (5.3.8)
+      popper_js (>= 2.11.8, < 3)
     builder (3.3.0)
     bullet (7.2.0)
       activesupport (>= 3.0.0)
@@ -439,6 +441,7 @@ GEM
     pdf-core (0.10.0)
     pg (1.7.0-x86_64-linux)
     polyglot (0.3.5)
+    popper_js (2.11.8)
     pp (0.6.4)
       prettyprint
     prawn (2.5.0)
@@ -723,6 +726,7 @@ DEPENDENCIES
   better_errors (~> 2.9)
   bigdecimal
   bootsnap (>= 1.1.0)
+  bootstrap (~> 5.3)
   bullet (~> 7.0)
   caxlsx
   charlock_holmes (~> 0.7.7)

@@ -63,7 +63,7 @@ export default class extends Controller {
             }
         });
         document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((element) => Tooltip.getOrCreateInstance(element));
-        const timeZone = window.jstz.determine().name();
+        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
         document.querySelectorAll('select[data-auto-timezone]').forEach((select) => { select.value = timeZone; });
         const content = document.getElementById('content');
         if (content) {

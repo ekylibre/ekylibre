@@ -5,6 +5,7 @@ Rails.application.config.dartsass.builds = Ekylibre::Application.instance.themes
 end
 
 gem_stylesheets = {
+  'bootstrap' => 'assets/stylesheets',
   'font-awesome-sass' => 'assets/stylesheets',
   'agric' => 'app/assets/stylesheets'
 }.map { |name, path| File.join(Gem.loaded_specs[name].full_gem_path, path) }
@@ -12,7 +13,6 @@ gem_stylesheets = {
 load_paths = [
   Rails.root.join('app', 'assets', 'stylesheets'),
   Rails.root.join('vendor', 'stylesheets'),
-  Rails.root.join('vendor', 'assets', 'stylesheets'),
   # Theme addons of the plugins (see Ekylibre::Plugin.generate_themes_stylesheets)
   Rails.root.join('tmp', 'plugins', 'theme-addons'),
   *gem_stylesheets
