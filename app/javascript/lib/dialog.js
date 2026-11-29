@@ -5,6 +5,8 @@
 // request), frame being the dialog content element (closeDialog(frame)
 // closes it, setDialogContent(frame, html) replaces its content) and
 // request { status, responseText, getResponseHeader() }.
+// settings.defaultReturn handles the other codes and settings.error(frame,
+// response) the failed submissions (by default, an alert closing the dialog).
 import { Modal } from 'components/modal';
 import { ajaxErrorHandler } from 'lib/forms';
 import { dispatch, isVisible, serializeForm } from 'lib/dom';
@@ -85,6 +87,15 @@ export function openDialog(url, options = {}) {
         }
         settingsOf.set(frame, settings);
         initialize(frame, modal);
+        // Cancel links close the dialog (settings.closeOnCancel)
+        if (settings.closeOnCancel && !frame.cancelBound) {
+            frame.cancelBound = true;
+            frame.addEventListener('click', (event) => {
+                if (!event.target.closest('.form-actions a.btn')) return;
+                event.preventDefault();
+                closeDialog(frame);
+            });
+        }
         dispatch(frame, 'dialog:show');
     }).catch((error) => {
         ajaxErrorHandler(requestOf(error), 'error', error.message);
@@ -109,7 +120,7 @@ export function submitDialogForm(target) {
         ? http.request({ method, url: `${form.action}${form.action.includes('?') ? '&' : '?'}${body}`, headers })
         : http.request({ method, url: form.action, data: body, headers });
     request.then((response) => {
-        const xhr = { status: response.status, responseText: typeof response.data === 'string' ? response.data : JSON.stringify(response.data), getResponseHeader: (name) => response.headers[name.toLowerCase()] };
+        const xhr = { status: response.status, headers: response.headers, responseText: typeof response.data === 'string' ? response.data : JSON.stringify(response.data), getResponseHeader: (name) => response.headers[name.toLowerCase()] };
         const returnCode = xhr.getResponseHeader(settings.header);
         const returns = settings.returns || {};
         if (Object.hasOwn(returns, returnCode) && typeof returns[returnCode] === 'function') {
@@ -123,8 +134,12 @@ export function submitDialogForm(target) {
             alert(message);
         }
     }).catch((error) => {
-        ajaxErrorHandler(requestOf(error), 'error', error.message);
-        closeDialog(frameId);
+        if (typeof settings.error === 'function') {
+            settings.error.call(form, frame, error.response);
+        } else {
+            ajaxErrorHandler(requestOf(error), 'error', error.message);
+            closeDialog(frameId);
+        }
     });
     return false;
 }
