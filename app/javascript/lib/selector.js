@@ -9,8 +9,8 @@
 //   selector:change { selected, wasInitializing, options }, selector:set
 //   { wasInitializing }, selector:clear, selector:cleared,
 //   selector:initialized, selector:created, selector:menu-opened and
-//   selector:menu-closed; unroll:selector:change, unroll:menu-opened and
-//   unroll:menu-closed have the selector in detail.unroll.
+//   selector:menu-closed; unroll:selector:change has the selector in
+//   detail.unroll (not dispatched when the selector is cleared).
 import { closeDialog, dialogSettings, openDialog, setDialogContent } from 'lib/dialog';
 import http from 'lib/http';
 import { query } from 'lib/dom';
@@ -264,7 +264,6 @@ export class Selector {
             if (data.length > 0) {
                 this.dropDownMenu.style.display = 'block';
                 dispatchSelector(this.element, 'selector:menu-opened');
-                dispatchSelector(this.element, 'unroll:menu-opened', { unroll: this });
             } else {
                 this.dropDownMenu.style.display = 'none';
             }
@@ -294,7 +293,6 @@ export class Selector {
         if (visible(this.dropDownMenu)) {
             this.dropDownMenu.style.display = 'none';
             dispatchSelector(this.element, 'selector:menu-closed');
-            dispatchSelector(this.element, 'unroll:menu-closed', { unroll: this });
         }
         return true;
     }

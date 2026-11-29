@@ -192,11 +192,11 @@ export function parseElements(html) {
 }
 
 // Elements matching a selector given by the markup (data attributes), which
-// can use the jQuery :visible, :hidden, :selected and :first pseudo-classes
-const PSEUDOS = /:(visible|hidden|first|selected)(?![\w-])/g;
+// can use the jQuery :visible and :hidden pseudo-classes
+const PSEUDOS = /:(visible|hidden)(?![\w-])/g;
 
 export function cssSelector(selector) {
-    return String(selector).replace(/:selected(?![\w-])/g, ':checked').replace(/:(visible|hidden|first)(?![\w-])/g, '');
+    return String(selector).replace(PSEUDOS, '');
 }
 
 export function query(selector, root = document) {
@@ -208,7 +208,6 @@ export function query(selector, root = document) {
         let matches = [...root.querySelectorAll(cssSelector(part))];
         if (pseudos.includes('visible')) matches = matches.filter(isVisible);
         if (pseudos.includes('hidden')) matches = matches.filter((element) => !isVisible(element));
-        if (pseudos.includes('first')) matches = matches.slice(0, 1);
         matches.forEach((element) => found.add(element));
     });
     return [...(root === document ? document.querySelectorAll('*') : root.querySelectorAll('*'))].filter((element) => found.has(element));

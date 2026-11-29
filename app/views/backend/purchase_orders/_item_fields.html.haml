@@ -32,7 +32,7 @@
         %label= Onoma::Currency.find(f.object.currency).symbol
     %td.vat-rate-column
       %span
-        %label{ class: 'vat-rate', data: { item_value: "select.vat-total option:selected" } }
+        %label{ class: 'vat-rate', data: { item_value: "select.vat-total option:checked" } }
   %tr.nested-item-form{ tabindex: 0 }
     %td.item-form{colspan: 20}
       = f.input :role, as: :hidden
