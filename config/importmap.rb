@@ -21,6 +21,8 @@ pin 'services/i18n/translations', to: 'services/i18n/translations.json', preload
 # Vendored libraries (vendor/javascript)
 pin "autocompleter" # @6.1.3
 pin "autosize" # @4.0.2
+pin "bootstrap" # @5.3.8
+pin "@popperjs/core", to: "@popperjs--core.js" # @2.11.8
 pin "flatpickr" # @4.5.7
 pin "i18n-js" # @3.7.1
 pin "leaflet" # @1.9.4

@@ -47,7 +47,6 @@ gem 'turbo-rails', '~> 2.0'
 
 # CSS
 gem 'agric', github: 'ekylibre/agric', branch: 'master'
-gem 'bootstrap-sass', '~> 3.4.1', require: false # SCSS sources only (see config/initializers/dartsass.rb)
 gem 'font-awesome-sass', '~> 5.15', require: false
 
 # JS

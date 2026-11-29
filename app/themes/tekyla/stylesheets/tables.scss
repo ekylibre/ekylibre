@@ -255,7 +255,7 @@ table {
     tbody {
       tr {
         td {
-          @include transition(background 0.2s);
+          transition: background 0.2s;
           padding: round($fs-normal*0.2) round($fs-normal*0.5);
           border-top: $row-border;
           border-bottom: none;
@@ -300,7 +300,7 @@ table {
             &:first-child {
               @include padding-left(2*$fs-normal);
             }
-            @include opacity(0.6);
+            opacity: 0.6;
           }
         }
         &:first-child td {
@@ -326,7 +326,7 @@ table {
     & > * {
       margin-bottom: $default-gap;
     }
-    @include clearfix;
+    @include legacy-clearfix;
   }
 
   .list-data {
@@ -404,7 +404,7 @@ table {
       }
 
       & > a {
-        @include user-select(none);
+        user-select: none;
         cursor: pointer;
         i { @include is-icon }
         &.pages     i { @include use-icon(bars); }

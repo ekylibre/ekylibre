@@ -1,6 +1,24 @@
 // Bootstrap modal wrapper (former backend/modal.js), exposed as
 // ekylibre.modal for the legacy scripts and the plugins:
 //   const modal = new ekylibre.modal('#my-modal'); modal.setContent(html); modal.show();
+import { Modal as BootstrapModal } from 'bootstrap';
+
+const elementOf = (target) => {
+    if (typeof target === 'string') return document.querySelector(target);
+    return target && target.jquery ? target[0] : target;
+};
+
+// Shows or hides the Bootstrap modal of an element, a jQuery object or a selector
+export function showModal(target) {
+    const element = elementOf(target);
+    if (element) BootstrapModal.getOrCreateInstance(element).show();
+}
+
+export function hideModal(target) {
+    const element = elementOf(target);
+    if (element) BootstrapModal.getOrCreateInstance(element).hide();
+}
+
 export class Modal {
     constructor(selector) {
         const $ = window.jQuery;
@@ -56,11 +74,13 @@ export class Modal {
     }
 
     show() {
-        return this.modal.modal('show');
+        showModal(this.modal);
+        return this.modal;
     }
 
     hide() {
-        return this.modal.modal('hide');
+        hideModal(this.modal);
+        return this.modal;
     }
 
     close() {

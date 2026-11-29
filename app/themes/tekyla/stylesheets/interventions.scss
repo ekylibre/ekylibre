@@ -1,4 +1,4 @@
-@import "bootstrap/labels";
+@import "legacy/labels";
 
 $preview-modal-height: 80vh;
 .big-infos .med-info .evaluation .picto {
@@ -12,7 +12,7 @@ $preview-modal-height: 80vh;
 }
 
 
-.panel-body {
+.card-body {
   .med-harvest {
     display: flex;
     .ready-to-harvest {
@@ -281,7 +281,7 @@ $preview-modal-height: 80vh;
   @include is-icon($fs-normal);
   @include use-icon(flask);
 
-  color: $brand-warning;
+  color: $caution-color;
   margin: 10px;
 }
 
@@ -311,13 +311,13 @@ $preview-modal-height: 80vh;
         height: $lh-small;
 
         &[data-display-status=valid] {
-          background-color: lighten($brand-success, 10%);
+          background-color: lighten($success-color, 10%);
         }
         &[data-display-status=incomplete] {
-          background-color: lighten($brand-warning, 10%);
+          background-color: lighten($caution-color, 10%);
         }
         &[data-display-status=invalid] {
-          background-color: lighten($brand-danger, 10%);
+          background-color: lighten($invalid-color, 10%);
         }
       }
     }

@@ -94,7 +94,7 @@ class Modal {
   }
   show() {
     this.addBackdrop();
-    this.element.classList.add("in");
+    this.element.classList.add("show");
     this.element.setAttribute("style", "display: block;");
     this.element.addEventListener("click", (e) => {
       if (e.target === this.element) {
@@ -105,14 +105,13 @@ class Modal {
   }
   hide() {
     window.removeEventListener("keyup", this.escListener);
-    this.element.classList.add("out");
-    this.element.classList.remove("in");
+    this.element.classList.remove("show");
     this.element.setAttribute("style", "display: none;");
     this.removeBackdrop();
   }
   addBackdrop() {
     this.backdrop = document.createElement("div");
-    this.backdrop.classList.add("modal-backdrop", "fade", "in");
+    this.backdrop.classList.add("modal-backdrop", "fade", "show");
     document.body.append(this.backdrop);
   }
   removeBackdrop() {

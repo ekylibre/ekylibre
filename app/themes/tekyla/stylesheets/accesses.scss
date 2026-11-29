@@ -19,7 +19,7 @@
   font-weight: bold;
   margin-left: $default-gap / 3;
   @include border-radius($default-border-radius);
-  @include user-select(none);
+  user-select: none;
   &:first-child {
     margin-left: 0;
   }

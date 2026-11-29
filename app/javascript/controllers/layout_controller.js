@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { Tooltip } from 'bootstrap';
 import { onDocumentEvents } from 'lib/document_events';
 
 // Global controller (on the layout body), set up on connect, before the
@@ -52,7 +53,7 @@ export default class extends Controller {
         $('.fieldset .fieldset-fields').each((_index, fields) => {
             if ($(fields).find('.error').length > 0) $(fields).parents('.fieldset').addClass('error');
         });
-        $('[data-toggle="tooltip"]').tooltip();
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((element) => Tooltip.getOrCreateInstance(element));
         $('select[data-auto-timezone]').val(window.jstz.determine().name());
         $('#content').on('scroll.layout', (event) => {
             $(event.currentTarget).closest('body').toggleClass('content-scrolling', $(event.currentTarget).scrollTop() !== 0);

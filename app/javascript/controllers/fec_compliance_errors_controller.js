@@ -15,7 +15,7 @@ export default class extends Controller {
                 const modal = new Modal('#fec-compliance-errors');
                 modal.removeModalContent();
                 modal.getModalContent().append(data);
-                modal.getModal().modal('show');
+                modal.show();
             },
         });
     }

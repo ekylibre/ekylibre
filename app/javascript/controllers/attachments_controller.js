@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { showModal } from 'lib/ekylibre_modal';
 import { onJQueryEvents } from 'lib/jquery_events';
 
 // Attachments of a record: files dropped or chosen are uploaded to the URL of
@@ -139,7 +140,7 @@ export default class extends Controller {
                 const modal = $('*[data-attachment-thumblink-target]');
                 modal.find('.modal-title').html(data.name);
                 modal.find('.modal-body').html($('<iframe>').attr('src', data.document.file_path));
-                modal.modal('show');
+                showModal(modal);
             },
             error() {
                 console.log('Unable to load file');

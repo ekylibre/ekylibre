@@ -2,7 +2,7 @@
   .modal-dialog.modal-lg
     .modal-content
       .modal-header.modal-header-generic
-        %button.close{"aria-label" => "Fermer", "data-dismiss" => "modal", :name => "button", :type => "button"}
+        %button.close{"aria-label" => "Fermer", "data-bs-dismiss" => "modal", :name => "button", :type => "button"}
           %span
             %i.icon.icon-destroy
         %b.modal-title= "#{:duplicate_intervention.tl} #{intervention.name}"

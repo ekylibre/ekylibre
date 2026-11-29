@@ -18,5 +18,5 @@
 - unless popover.nil?
   - id = "links-#{link.id}"
   .popover{style: "display: none", id: id}= popover
-  = link_to("##{id}", data: { toggle: 'popover', controller: 'popover' }, class: "info-action info-action-important") do
+  = link_to("##{id}", data: { bs_toggle: 'popover', controller: 'popover' }, class: "info-action info-action-important") do
     %i.icon.icon-link

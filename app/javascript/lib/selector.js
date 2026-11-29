@@ -34,7 +34,7 @@ const $ = (...args) => window.jQuery(...args);
             href: `#${this.element.attr('id')}`,
             rel: 'dropdown',
             tabindex: -1,
-            class: 'selector-dropdown btn btn-default dropdown-toggle sr-only'
+            class: 'selector-dropdown btn btn-secondary dropdown-toggle sr-only'
           }).insertAfter(this.element);
 
         // Create drop down menu

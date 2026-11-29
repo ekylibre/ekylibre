@@ -137,8 +137,8 @@ module Backend
           content << { label: Onoma::Indicator.find(:net_surface_area).human_name,
                        value: record.net_surface_area.in(area_unit).round(3).l }
           content << content_tag(:div, class: 'btn-group') do
-            link_to(:show.tl, { controller: controller, action: :show, id: record.id }, class: 'btn btn-default') +
-              link_to(:edit.tl, { controller: controller, action: :edit, id: record.id }, class: 'btn btn-default')
+            link_to(:show.tl, { controller: controller, action: :show, id: record.id }, class: 'btn btn-secondary') +
+              link_to(:edit.tl, { controller: controller, action: :edit, id: record.id }, class: 'btn btn-secondary')
           end
           feature = { popup: { content: content, header: true } }
         end

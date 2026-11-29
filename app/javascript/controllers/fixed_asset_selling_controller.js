@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { showModal } from 'lib/ekylibre_modal';
 
 // Selling modal of a fixed asset: the "sold" state of the state bar opens it
 // when the asset has no sale yet, a sale item must be chosen to submit it
@@ -12,7 +13,7 @@ export default class extends Controller {
             if (modal.data('sale-id')) return;
             event.preventDefault();
             event.stopPropagation();
-            modal.modal('show');
+            showModal(this.element);
         };
         this.soldState.on('click', this.onSold);
         this.select = modal.find('select#fixed_asset_sale_item_id');

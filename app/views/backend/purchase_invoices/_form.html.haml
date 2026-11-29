@@ -42,7 +42,7 @@
     .control-group.button-modal-reconciliation
       .controls
         - if form_updatable
-          = button_tag :reconciliate_with_receptions.tl, id: 'showReconciliationModal', class: 'btn btn-default disabled', type: :button
+          = button_tag :reconciliate_with_receptions.tl, id: 'showReconciliationModal', class: 'btn btn-secondary disabled', type: :button
 
     = modal(id: "purchase_process_reconciliation", class: "", size: :large) do
       .modal-body

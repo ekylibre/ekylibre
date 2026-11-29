@@ -27,7 +27,7 @@
     width: 100%;
     border: 1px solid $default-border-color;
     z-index: 2;
-    @include box-shadow(0 0 7px rgba(0, 0, 0, 0.15));
+    box-shadow: 0 0 7px rgba(0, 0, 0, 0.15);
     thead {
       th {
         border: 1px solid $default-border-color;
@@ -132,7 +132,7 @@
       width: $menu-width;
       border: 1px solid $default-border-color;
       background: #FFF;
-      @include box-shadow(0 0 5px rgba(0, 0, 0, 0.3));
+      box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
       li {
         width: $menu-width;
         padding: 0;

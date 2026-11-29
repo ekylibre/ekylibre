@@ -1,4 +1,4 @@
-@import "bootstrap/labels";
+@import "legacy/labels";
 
 i.icon {
   @include is-icon;
@@ -7,7 +7,7 @@ i.icon {
 #top {
   margin-bottom: 0;
   @include background-active-gradient;
-  @include box-shadow(0 0 $fs-normal rgba(#000, 0.2));
+  box-shadow: 0 0 $fs-normal rgba(#000, 0.2);
   height: $topbar-height;
 
   a:not(.notifications-menu__item) {
@@ -16,14 +16,14 @@ i.icon {
     line-height: $topbar-height;
     vertical-align: middle;
     padding: 0 round($fs-normal * 1);
-    @include user-select(none);
+    user-select: none;
     &, i {
       color: white;
     }
     font-weight: bold;
     &:not([data-toggle='notifications']):hover {
       background: rgba(black, 0.07);
-      @include transition(background 0.4s, box-shadow 0.4s);
+      transition: background 0.4s, box-shadow 0.4s;
     }
   }
   .collapse {
@@ -48,7 +48,7 @@ i.icon {
 
   li.active > a, a.active{
     background: rgba(black, 0.2);
-    @include box-shadow(0 0 round($fs-normal *0.7) rgba(black, 0.2) inset);
+    box-shadow: 0 0 round($fs-normal *0.7) rgba(black, 0.2) inset;
   }
 
   #home {
@@ -455,12 +455,12 @@ html.authentication, html.exception {
           input[type="email"], input[type="password"], input[type="text"], select {
             display: inline;
             width: 100%;
-            @include box-sizing(border-box);
+            box-sizing: border-box;
             height: 2 * $fs-normal;
           }
           input[type="submit"], a.btn {
             @include inline-block;
-            @include box-sizing(border-box);
+            box-sizing: border-box;
             width: 100%;
             text-align: center;
             margin: $default-gap auto;
@@ -718,7 +718,7 @@ html.exception {
         &:hover a {
           background: mix(white, $menu-border-color, 80%);
           text-decoration: none;
-          @include transition(background 0.2s linear);
+          transition: background 0.2s linear;
         }
         &.current, &.active {
           position: relative;
@@ -812,7 +812,7 @@ form.search {
 
 .big-info, .med-info {
   padding: $default-gap 3 * $default-gap;
-  @include box-sizing(border-box);
+  box-sizing: border-box;
   // border: 1px solid #DDD;
   // margin: 0 $default-gap $default-gap;
 
@@ -877,7 +877,7 @@ form.search {
 
 .big-infos {
   @include respond-to-bigger-than(medium) {
-    @include clearfix;
+    @include legacy-clearfix;
     .med-info, .big-info {
       width: 33.33%;
       // margin: 0 1% $default-gap;
@@ -939,7 +939,7 @@ form.search {
   }
   .info-action {
     opacity: 0;
-    @include transition(opacity 0.3s);
+    transition: opacity 0.3s;
     &.info-action-important {
       opacity: 0.5;
     }
@@ -970,7 +970,7 @@ form.search {
   padding: $default-gap 2*$default-gap;
   dl {
     @include inline-block;
-    @include clearfix;
+    @include legacy-clearfix;
     margin: 0;
     padding: 2px 0;
     width: 100%;
@@ -1023,10 +1023,10 @@ form.search {
 html.backend {
   @media screen and (min-width: $mini-screen + 1px){
     body #main .header {
-      @include transition(box-shadow 0.6s);
+      transition: box-shadow 0.6s;
     }
     body.content-scrolling #main .header {
-      @include box-shadow(0 0 $default-gap rgba(0, 0, 0, 0.25));
+      box-shadow: 0 0 $default-gap rgba(0, 0, 0, 0.25);
       position: relative;
       z-index: 6;
     }
@@ -1237,7 +1237,7 @@ html.backend {
       display: block;
       @include text-align(center);
       input {
-        @include box-sizing(border-box);
+        box-sizing: border-box;
         width: 10ex;
         height: auto;
       }
@@ -1290,7 +1290,7 @@ html.backend {
   padding: 0;
   background: $background-color; // mix(white, #CE0, 80%);
   position: relative;
-  @include clearfix;
+  @include legacy-clearfix;
   $line-height: $lh-normal;
   .feathers {
     padding: $default-gap;
@@ -1415,7 +1415,7 @@ html.backend {
   border: $default-gap solid rgba(black, 0.5);
   $radius: $default-gap + $default-border-radius;
   @include border-radius($radius);
-  @include box-shadow(0 0 $radius rgba(0, 0, 0, 0.3));
+  box-shadow: 0 0 $radius rgba(0, 0, 0, 0.3);
   overflow: hidden;
   .ui-dialog-titlebar {
     padding: 4px;
@@ -1438,7 +1438,7 @@ html.backend {
       @include use-icon(clear);
       color: $text-color;
       background: transparent;
-      @include opacity(0.6);
+      opacity: 0.6;
       height: 16px;
       width: 16px;
       padding: 2px;
@@ -1446,7 +1446,7 @@ html.backend {
         display: none;
       }
       &:focus, &:active, &:hover {
-                           @include opacity(0.8);
+                           opacity: 0.8;
                          }
     }
   }
@@ -1480,7 +1480,7 @@ html.backend {
   text-align: left;
   background: white;
   border: $menu-border;
-  @include box-shadow(0 0 round($bar-size * 0.4) rgba(black, 0.1) inset);
+  box-shadow: 0 0 round($bar-size * 0.4) rgba(black, 0.1) inset;
   @include border-radius($default-border-radius);
   .ui-slider-handle {
     position: absolute;
@@ -1491,7 +1491,7 @@ html.backend {
     border: $menu-border;
     @include border-radius(1000px);
     @include gradient-vertical(#FFF, #CCC);
-    @include box-shadow(1px 1px 1px rgba(black, 0.5), 1px 1px 2px rgba(black, 0.07) inset);
+    box-shadow: 1px 1px 1px rgba(black, 0.5), 1px 1px 2px rgba(black, 0.07) inset;
   }
   .ui-slider-range {
     position: absolute;
@@ -1552,7 +1552,7 @@ html.backend {
   padding: 4px;
   border: 1px solid #AAA;
   @include border-radius(3px);
-  @include box-shadow(0 0 5px rgba(0,0,0,0.3));
+  box-shadow: 0 0 5px rgba(0,0,0,0.3);
   $title-line-height: 16px;
   .ui-datepicker-prev {
     float: left;
@@ -1738,7 +1738,7 @@ a[data-remove-closest], a[data-remove] {
 
 .sale-items {
   .sale-item {
-    @include clearfix;
+    @include legacy-clearfix;
     padding: $default-gap 0;
     &:nth-child(2n+1) {
       background: rgba($active-color, 0.2);
@@ -1755,7 +1755,7 @@ a[data-remove-closest], a[data-remove] {
           input {
             max-width: 100%;
             width: 100%;
-            @include box-sizing(border-box);
+            box-sizing: border-box;
             height: 2em;
           }
         }
@@ -1769,7 +1769,7 @@ a[data-remove-closest], a[data-remove] {
         input, select, .add-on {
           max-width: 100%;
           width: 100%;
-          @include box-sizing(border-box);
+          box-sizing: border-box;
           height: 2em;
         }
         .input-append {
@@ -1995,7 +1995,7 @@ tr.noHover:hover td {
     // max-height: 400px;
     // overflow-y: scroll;
     > .rss-entry {
-      @include clearfix;
+      @include legacy-clearfix;
       display: block;
       padding: $default-gap;
       border-top: 2px solid $active-color;
@@ -2041,7 +2041,7 @@ ul.tree {
     & > li {
       .item {
         display: block;
-        @include clearfix;
+        @include legacy-clearfix;
         & > .drift {
           @include inline-block;
           width: $wspace;
@@ -2262,7 +2262,7 @@ ul.casts, ul.parameters, ul.product-parameters, ul.product_parameters {
       @include border-radius(1000px);
       &.active {
         font-weight: bold;
-        @include box-shadow(0 0 $default-gap rgba(black, 0.1) inset);
+        box-shadow: 0 0 $default-gap rgba(black, 0.1) inset;
       }
     }
     a {
@@ -2285,7 +2285,7 @@ svg.map {
   }
   a:hover path {
     fill: $active-color;
-    @include transition(fill 0.2s linear);
+    transition: fill 0.2s linear;
   }
 }
 
@@ -2334,11 +2334,11 @@ svg.map {
     padding: $default-gap;
     border-top: $menu-border;
     background: white;
-    @include transition(background 0.2s, color 0.2s);
+    transition: background 0.2s, color 0.2s;
     &:hover {
       background: mix(white, $menu-border-color, 80%);
       text-decoration: none;
-      @include transition(background 0.2s linear);
+      transition: background 0.2s linear;
     }
     &.active, &.ui-state-active {
       @include background-active-gradient;
@@ -2389,7 +2389,7 @@ svg.map {
       & > .light-#{$name} {
       background-color: $color;
       @include gradient-vertical(lighten($color, $light-darken), $color, darken($color, $light-darken));
-      @include box-shadow(0 0 round($fs-normal*0.3) rgba(lighten($color, $light-darken), 0.7));
+      box-shadow: 0 0 round($fs-normal*0.3) rgba(lighten($color, $light-darken), 0.7);
     }
     }
   }
@@ -2463,7 +2463,7 @@ svg.map {
     }
   }
   dl {
-    @include clearfix;
+    @include legacy-clearfix;
     * {
       line-height: $default-ratio * 1em;
       @include margin-right($default-gap);
@@ -2546,7 +2546,7 @@ svg.map {
 
 
 .thumbs {
-  @include clearfix;
+  @include legacy-clearfix;
   white-space: nowrap;
   overflow-x: auto;
   @include text-align(center);
@@ -2638,7 +2638,7 @@ a[data-annotate] {
   }
   .annotate {
     textarea {
-      @include box-sizing(border-box);
+      box-sizing: border-box;
       // margin: $default-gap 0 0;
       width: 100%;
     }
@@ -2667,7 +2667,7 @@ a[data-annotate] {
     font-size: $fs-normal;
     padding-left: $default-gap;
     padding-right: $default-gap;
-    @include box-sizing(border-box);
+    box-sizing: border-box;
     &.day, &.month, &.year {
       font-size: $fs-large;
     }
@@ -2743,7 +2743,7 @@ a[data-annotate] {
         .others {
           * {
             opacity: 0;
-            @include transition(opacity 0.2s);
+            transition: opacity 0.2s;
           }
           a {
             margin-left: $default-gap;
@@ -2803,9 +2803,9 @@ a[data-annotate] {
       &.cobble-placeholder {
         background: rgba($success-color, 0.1);
         height: 4 * $lh-large;
-        @include box-shadow(none);
+        box-shadow: none;
       }
-      @include transition(box-shadow 0.4s);
+      transition: box-shadow 0.4s;
       &.ui-sortable-helper {
         box-shadow: 0 0 $default-gap rgba(black, 0.3);
         .others {
@@ -2835,7 +2835,7 @@ a[data-annotate] {
 }
 
 
-@import "bootstrap/progress-bars";
+@import "bootstrap/progress";
 
 .imports {
   margin: $fs-normal;

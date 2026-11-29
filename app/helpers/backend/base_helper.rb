@@ -357,7 +357,7 @@ module Backend
           content_tag(:div, data: { janus: url_for(controller: '/backend/januses', action: :toggle, id: name, default: faces_names.first) }, class: 'btn-group') do
             faces.collect do |face|
               face_name = face.args.first.to_s
-              classes = ['btn', 'btn-default']
+              classes = ['btn', 'btn-secondary']
               classes << 'active' if face_name == active_face
               get_url = url_for(controller: '/backend/januses', action: :toggle, default: faces_names.first, id: name, face: face_name, redirect: request.fullpath)
               link_to(get_url, data: { janus_href: face_name, toggle: 'face' }, class: classes, title: face_name.tl) do

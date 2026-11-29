@@ -44,7 +44,7 @@ $configuring-min-height: 400px;
         margin: $spacing;
         @include border-radius($default-border-radius);
         @include normal-shadow;
-        @include transition(box-shadow 0.4s);
+        transition: box-shadow 0.4s;
 
         .cell-title {
           color: $neutral-color;
@@ -115,7 +115,7 @@ $configuring-min-height: 400px;
         width: auto;
         .cell-inner {
           width: auto;
-          @include box-shadow(0 0 ($default-gap) rgba(black, 0.2))
+          box-shadow: 0 0 ($default-gap) rgba(black, 0.2);
         }
       }
 

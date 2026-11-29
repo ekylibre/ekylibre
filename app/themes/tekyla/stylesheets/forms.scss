@@ -70,7 +70,7 @@ $nested-field-border: $menu-border-width solid mix($menu-border-color, white);
 
     &:hover span {
       color: $base-color;
-      @include transition(color 0.2s linear);
+      transition: color 0.2s linear;
     }
   }
 
@@ -215,7 +215,7 @@ $large-controls-margin-left: round($large-label-width * 1.1);
   margin: round($fs-normal/4) 0;
   padding: round($fs-normal/4) 0;
 
-  // @include clearfix;
+  // @include legacy-clearfix;
   clear: both;
 
   .control-label {

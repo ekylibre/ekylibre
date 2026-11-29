@@ -121,7 +121,7 @@ $marker-color: $caution-color;
             @include float(right);
             font-size: 0;
             opacity: 0.6;
-            @include transition(opacity 0.2s);
+            transition: opacity 0.2s;
             padding: 0 round($default-gap * 0.5);
             i {
               @include is-icon(14px);
@@ -129,7 +129,7 @@ $marker-color: $caution-color;
               @include inline-block;
               width: 14px;
               text-align: center;
-              @include transition(color 0.2s);
+              transition: color 0.2s;
               color: $text-color;
             }
             &.log-action-edit i {

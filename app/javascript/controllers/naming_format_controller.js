@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { onJQueryEvents } from 'lib/jquery_events';
+import { hideModal, showModal } from 'lib/ekylibre_modal';
 
 // Naming format forms (land parcels, analytic sequences): fields are labelled
 // with their position, an example of name is computed from the chosen
@@ -33,7 +34,7 @@ const showExample = () => {
 const submitWithRecordsUpdate = (update) => {
     $('.naming-format-form').append(`<input type="hidden" name="update_records" value="${update}"/>`);
     $('.simple_form').submit();
-    $('#namingFormatModal').modal('hide');
+    hideModal('#namingFormatModal');
 };
 
 export default class extends Controller {
@@ -57,7 +58,7 @@ export default class extends Controller {
             onJQueryEvents(document, 'click', (event) => {
                 if ($('.naming-format-form input[type="hidden"][name="update_records"]').length < 1) {
                     event.preventDefault();
-                    $('#namingFormatModal').modal('show');
+                    showModal('#namingFormatModal');
                 }
             }, '.edit_naming_format_land_parcel .form-actions input[type="submit"]'),
             onJQueryEvents(document, 'click', () => submitWithRecordsUpdate(false), '#namingFormatModal .modal-footer .no-update-plans'),

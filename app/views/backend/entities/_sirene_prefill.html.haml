@@ -13,7 +13,7 @@
   .sirene-prefill__bar
     %input#sirene-prefill-q.form-control{ type: 'search', autocomplete: 'off',
       placeholder: :name_siren_or_siret.tl, 'aria-describedby': 'sirene-prefill-status' }
-    %button.btn.btn-default{ type: 'button', data: { role: 'sirene-search' } }= :search.tl
+    %button.btn.btn-secondary{ type: 'button', data: { role: 'sirene-search' } }= :search.tl
   %p#sirene-prefill-status.sirene-prefill__status{ 'aria-live': 'polite' }
   %ul.list-group.sirene-prefill__results{ role: 'listbox', hidden: true }
 

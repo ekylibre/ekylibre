@@ -5,7 +5,6 @@ Rails.application.config.dartsass.builds = Ekylibre::Application.instance.themes
 end
 
 gem_stylesheets = {
-  'bootstrap-sass' => 'assets/stylesheets',
   'font-awesome-sass' => 'assets/stylesheets',
   'agric' => 'app/assets/stylesheets'
 }.map { |name, path| File.join(Gem.loaded_specs[name].full_gem_path, path) }
@@ -21,8 +20,8 @@ load_paths = [
 
 Rails.application.config.dartsass.build_options |= [
   *load_paths.map { |path| "--load-path=#{path}" },
-  # Bootstrap 3 and Font Awesome 5 use deprecated Sass features
+  # Bootstrap 5 and Font Awesome 5 use deprecated Sass features
   '--quiet-deps', '--silence-deprecation=import', '--silence-deprecation=global-builtin',
-  '--silence-deprecation=color-functions', '--silence-deprecation=slash-div', '--silence-deprecation=mixed-decls',
+  '--silence-deprecation=color-functions', '--silence-deprecation=slash-div',
   '--silence-deprecation=if-function', '--silence-deprecation=function-units'
 ]

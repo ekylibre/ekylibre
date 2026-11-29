@@ -4,7 +4,7 @@
   .modal-dialog.modal-dialog-centered{ role: 'document' }
     .modal-content
       .modal-header.modal-header-generic
-        %button.close{ data: { dismiss: 'modal' }, 'aria-label': 'Close', type: 'button' }
+        %button.close{ data: { bs_dismiss: 'modal' }, 'aria-label': 'Close', type: 'button' }
           %i.icon.icon-destroy{ 'aria-hidden': 'true' }
         %b.modal-title{id: title_id}= :electronic_signature.tl
       .modal-signature-infos
@@ -15,4 +15,4 @@
           = signature.gsub(/\n/, '<br />').html_safe
       .modal-footer
         = link_to :signature_check.tl, "#{FinancialYearArchive::PUBLIC_KEY_URL}?signature=#{signature_for_url}", class: "btn btn-primary", target: '_blank'
-        %button.btn.btn-primary.no-icn{ type: 'button', 'data-dismiss': 'modal' }= :cancel.tl
+        %button.btn.btn-primary.no-icn{ type: 'button', 'data-bs-dismiss': 'modal' }= :cancel.tl

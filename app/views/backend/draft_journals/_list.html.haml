@@ -23,7 +23,7 @@
       = label_tag :to, :until.tl
       = date_field_tag :to, @current_to_date.strftime("%F"), class: 'no-arrow-date-input'
       = hidden_field_tag :redirection, @redirection
-      = button_tag type: 'submit', class: 'btn btn-default' do
+      = button_tag type: 'submit', class: 'btn btn-secondary' do
         <i class='icon icon-search'></i> #{:filter.tl}
 
 %table

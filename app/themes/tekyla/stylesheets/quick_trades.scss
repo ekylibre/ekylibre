@@ -9,7 +9,7 @@
       white-space: nowrap;
       top: 0.05em;
 
-      color: $brand-success;
+      color: $success-color;
       @include icon-before(check);
     }
 
@@ -19,7 +19,7 @@
       white-space: nowrap;
       top: 0.05em;
 
-      color: $brand-warning;
+      color: $caution-color;
       @include icon-before(times);
     }
 

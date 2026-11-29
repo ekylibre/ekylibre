@@ -143,7 +143,7 @@ export function install({ $, on }) {
     }
 
     this.workingTimesModal = new ekylibre.modal('#working_times');
-    this.workingTimesModal.getModal().modal('hide');
+    this.workingTimesModal.hide();
 
     return interventionForm.displayCost(element);
   });

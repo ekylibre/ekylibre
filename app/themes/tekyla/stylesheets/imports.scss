@@ -9,7 +9,7 @@
   }
   .import-row {
     $import-width: $narrow-page-width / 3;
-    @include box-sizing(border-box);
+    box-sizing: border-box;
     position: relative;
     .import-card {
       float: left;
@@ -33,7 +33,7 @@
         justify-content: center;
         padding: $fs-normal;
         width: 100%;
-        @include box-sizing(border-box);
+        box-sizing: border-box;
         @include border-top-radius($default-border-radius - $menu-border-width);
 
         img {
@@ -98,7 +98,7 @@
         flex: 1 2 100%;
         flex-direction: column;
         width: 100%;
-        @include box-sizing(border-box);
+        box-sizing: border-box;
         border-top: $menu-border;
         background: $white;
         @include border-bottom-radius($default-border-radius - $menu-border-width);

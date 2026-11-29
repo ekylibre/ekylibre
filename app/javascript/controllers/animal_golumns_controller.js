@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { Dropdown } from 'bootstrap';
 import { closeDialog, openDialog } from 'lib/dialog';
 import { onJQueryEvents } from 'lib/jquery_events';
 import { onPageLoad } from 'lib/page_load';
@@ -263,7 +264,7 @@ export default class extends Controller {
         const $ = window.jQuery;
         const link = $(event.currentTarget);
         const dropdown = link.closest('.dropdown-menu').siblings('.dropdown-toggle');
-        if (dropdown.length) dropdown.dropdown('toggle');
+        if (dropdown.length) Dropdown.getOrCreateInstance(dropdown[0]).toggle();
         openDialog(this.actionUrl({ base_url: event.currentTarget.getAttribute('href'), parameters: link.data('parameters'), reference_name: link.data('reference-name') }), {
             returns: {
                 success: (frame) => {

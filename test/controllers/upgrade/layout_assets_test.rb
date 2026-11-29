@@ -29,6 +29,10 @@ module Upgrade
       importmap = JSON.parse(css_select('script[type=importmap]').first.text)['imports']
       assert importmap.key?('legacy/jquery-rails/jquery')
       assert importmap.key?('lib/legacy_setup')
+      # Bootstrap 5 (with Popper) replaces the Bootstrap 3 jQuery plugins
+      assert importmap.key?('bootstrap')
+      assert importmap.key?('@popperjs/core')
+      refute importmap.keys.any? { |name| name.include?('bootstrap-sass') }
       # Controllers are registered with static imports after the legacy
       # scripts, to be connected before the selectors are initialized
       assert_includes body, "application.register('trade-items', "
@@ -61,6 +65,9 @@ module Upgrade
         assert status.success?, "Theme #{theme.name} does not compile: #{error.lines.first(5).join}"
         # Rules of the stylesheets formerly provided by gems (cartography, agric…)
         assert_includes css, '.marker-origin', "Theme #{theme.name} misses the cartography rules"
+        # Bootstrap 5 components and utilities used by the markup
+        assert_includes css, '--bs-dropdown-bg', "Theme #{theme.name} misses the Bootstrap 5 dropdowns"
+        assert_includes css, '.float-end', "Theme #{theme.name} misses the Bootstrap 5 utilities"
       end
     end
 

@@ -23,7 +23,7 @@
       - if phyto.in_field_reentry_delay
         - l.custom RegisteredPhytosanitaryProduct.human_attribute_name(:in_field_reentry_delay), phyto.decorated_reentry_delay
       - if phyto.operator_protection_mentions
-        - l.custom RegisteredPhytosanitaryProduct.human_attribute_name(:operator_protection_mentions), picto_tag('info-circle', color: '#3f70ce', pointer: true, data: { toggle: 'modal', target: '#operator-protection-modal' })
+        - l.custom RegisteredPhytosanitaryProduct.human_attribute_name(:operator_protection_mentions), picto_tag('info-circle', color: '#3f70ce', pointer: true, data: { bs_toggle: 'modal', bs_target: '#operator-protection-modal' })
       - if phyto.active_compounds
         - l.custom RegisteredPhytosanitaryProduct.human_attribute_name(:active_compounds), simple_format(phyto.active_compounds.join("\n"))
       - if phyto.product_type == "PCP"

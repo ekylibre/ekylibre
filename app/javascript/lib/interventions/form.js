@@ -404,7 +404,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
             this.workingTimesModal = new ekylibre.modal('#working_times');
             this.workingTimesModal.removeModalContent();
             this.workingTimesModal.getModalContent().append(data);
-            return this.workingTimesModal.getModal().modal('show');
+            return this.workingTimesModal.show();
           }
         });
       });
@@ -1166,7 +1166,7 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
 
       this.taskboardModal.removeModalContent();
       this.taskboardModal.getModalContent().append(data);
-      return this.taskboardModal.getModal().modal('show');
+      return this.taskboardModal.show();
     }
   }
 
@@ -1250,14 +1250,14 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
           let interventionModal;
           if ($('#taskboard-modal').length > 0) {
             interventionModal = new ekylibre.modal('#taskboard-modal');
-            interventionModal.getModal().modal('hide');
+            interventionModal.hide();
           } else {
             interventionModal = new ekylibre.modal('#create-intervention-modal');
-            interventionModal.getModal().modal('hide');
+            interventionModal.hide();
           }
           $('#wrap').after(data);
           const duplicateModal = new ekylibre.modal('#duplicate-modal');
-          return duplicateModal.getModal().modal('show');
+          return duplicateModal.show();
         }
       });
     });
@@ -1279,16 +1279,16 @@ unroll\\\\?.*scope.*${scopeKey}[^=]*)\
         data: { intervention, interventions, date, form: form.serialize() },
         success: data => {
           if (data === null) {
-            duplicateModal.getModal().modal('hide');
+            duplicateModal.hide();
             return location.reload();
           } else if (data.errors !== undefined) {
             return $('#duplicate-modal .modal-header').append(`<div class='errors'>${data.errors}</div>`);
           } else {
-            duplicateModal.getModal().modal('hide');
+            duplicateModal.hide();
             $('#duplicate-modal').remove();
             $('#wrap').after(data);
             duplicateModal = new ekylibre.modal('#duplicate-modal');
-            return duplicateModal.getModal().modal('show');
+            return duplicateModal.show();
           }
         }
       });

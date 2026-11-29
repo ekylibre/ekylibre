@@ -139,7 +139,7 @@ module ActiveList
         when Definition::StatusColumn
           value = column.datum(record).to_s
           lights = safe_join(LEVELS.map { |light| content_tag(:span, '', class: light) })
-          [content_tag(:span, lights, class: 'lights lights-' + (LEVELS.include?(value) ? value : 'undefined'), data: { toggle: :tooltip, placement: :top }, title: column.tooltip_title(record)), nil]
+          [content_tag(:span, lights, class: 'lights lights-' + (LEVELS.include?(value) ? value : 'undefined'), data: { bs_toggle: :tooltip, bs_placement: :top }, title: column.tooltip_title(record)), nil]
         when Definition::DataColumn
           data_cell_value(column, record)
         when Definition::CheckBoxColumn

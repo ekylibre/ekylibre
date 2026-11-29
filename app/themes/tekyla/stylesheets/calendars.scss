@@ -1,5 +1,5 @@
 @import "bootstrap/tooltip";
-@import "bootstrap/popovers";
+@import "bootstrap/popover";
 
 /* Calendar */
 /* @FIXME : need to be update ! */
@@ -10,7 +10,7 @@
     margin: 0;
     height: $calendar-header-height;
     @include text-align(center);
-    @include box-sizing(border-box);
+    box-sizing: border-box;
     &, * {
       font-size: $fs-large;
       vertical-align: middle;
@@ -99,9 +99,9 @@
       }
       &.not-current-month, &.prev-month, &.next-month {
         > div {
-          @include opacity(0.6);
+          opacity: 0.6;
           &:hover {
-            @include opacity(1);
+            opacity: 1;
           }
         }
       }

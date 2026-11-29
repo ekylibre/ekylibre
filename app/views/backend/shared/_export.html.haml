@@ -24,4 +24,4 @@
             - menu.item(template.name, params.merge(format: :pdf, template: template.id, key: key), target: target)
           - else
             - menu.item(template.name, params.merge(format: :pdf, template: template.id, key: key))
-    = button_tag(:close.tl, class: 'btn btn-default', data: { dismiss: 'modal' })
+    = button_tag(:close.tl, class: 'btn btn-secondary', data: { bs_dismiss: 'modal' })

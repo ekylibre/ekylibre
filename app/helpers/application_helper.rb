@@ -476,13 +476,13 @@ module ApplicationHelper
   end
 
   def dropdown_toggle_button(name = nil, options = {})
-    class_attribute = options[:main_class] || 'btn btn-default'
+    class_attribute = options[:main_class] || 'btn btn-secondary'
     class_attribute << ' dropdown-toggle'
     class_attribute << ' ' + options[:class].to_s if options[:class].present?
     class_attribute << ' sr-only' if name.blank?
     class_attribute << ' icn btn-' + options[:icon].to_s if options[:icon]
     content_tag(:button, name, class: class_attribute,
-                data: { toggle: 'dropdown', disable_with: options[:disable_with] },
+                data: { bs_toggle: 'dropdown', disable_with: options[:disable_with] },
                 aria: { haspopup: 'true', expanded: 'false' })
   end
 
@@ -715,9 +715,9 @@ module ApplicationHelper
   end
 
   def main_informations(options = {}, &block)
-    html = content_tag(:div, class: 'panel', id: 'main-informations') do
-      partial = content_tag(:div, class: 'panel-body', &block)
-      partial += content_tag(:div, main_attachments, class: 'panel-footer') if options[:attachment]
+    html = content_tag(:div, class: 'card', id: 'main-informations') do
+      partial = content_tag(:div, class: 'card-body', &block)
+      partial += content_tag(:div, main_attachments, class: 'card-footer') if options[:attachment]
       partial
     end
     html
@@ -834,7 +834,7 @@ module ApplicationHelper
     icon = options.key?(:tool) ? options.delete(:tool) : options.key?(:icon) ? options.delete(:icon) : nil
     icon ||= url[:action] if url.is_a?(Hash) && !icon.is_a?(FalseClass)
     tooltip_options = options.delete(:tooltip_options)
-    options[:class] = (options[:class].blank? ? 'btn btn-default' : options[:class].to_s + ' btn btn-default')
+    options[:class] = (options[:class].blank? ? 'btn btn-secondary' : options[:class].to_s + ' btn btn-secondary')
     options[:class] << ' icn btn-' + icon.to_s if icon
 
     if url.is_a?(Hash)
@@ -1081,7 +1081,7 @@ module ApplicationHelper
 
         title = content_tag(:b, title, class: 'modal-title', id: title_id)
 
-        close_button = button_tag({ class: 'close', aria: { label: :close.tl }, data: { dismiss: 'modal' }, type: 'button' }.deep_merge(options[:close_html] || {})) do
+        close_button = button_tag({ class: 'close', aria: { label: :close.tl }, data: { bs_dismiss: 'modal' }, type: 'button' }.deep_merge(options[:close_html] || {})) do
           content_tag(:span, aria: { hidden: 'true' }) do
             content_tag(:i, '', class: 'icon icon-destroy')
           end

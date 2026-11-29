@@ -1,5 +1,5 @@
-@import "bootstrap/modals";
-@import "bootstrap/alerts";
+@import "bootstrap/modal";
+@import "bootstrap/alert";
 @import "bootstrap/grid";
 
 $column-padding: $default-border-radius;
@@ -45,7 +45,7 @@ $column-width: 28ex;
       border-color: $active-color;
       background-color: $active-color;
       color: white;
-      @include box-shadow(0 0 2px $active-color);
+      box-shadow: 0 0 2px $active-color;
       margin: $default-border-radius;
       padding: $default-border-radius $default-gap;
       clear: both;
@@ -76,8 +76,8 @@ $column-width: 28ex;
 
     background: white;
     border: 1px solid #AAA;
-    @include transition(box-shadow 0.2s);
-    @include box-shadow(1px 1px 2px rgba(black, 0.1));
+    transition: box-shadow 0.2s;
+    box-shadow: 1px 1px 2px rgba(black, 0.1);
     @include border-radius($default-border-radius);
     display: flex;
     flex-direction: column;
@@ -90,7 +90,7 @@ $column-width: 28ex;
       opacity: 0.5;
       width: 14px;
       @include text-align(center);
-      @include transition(opacity 0.2s);
+      transition: opacity 0.2s;
       &:hover, &.active {
         opacity: 1;
       }
@@ -102,7 +102,7 @@ $column-width: 28ex;
       padding: round(0.5* $default-gap) $default-gap;
     }
     .golumn-column-header {
-      @include clearfix;
+      @include legacy-clearfix;
       flex: none;
       cursor: pointer;
 
@@ -161,7 +161,7 @@ $column-width: 28ex;
     // When dragging
     &.ui-sortable-helper {
       .golumn-column-content {
-        @include box-shadow(2px 2px 3px rgba(black, 0.1));
+        box-shadow: 2px 2px 3px rgba(black, 0.1);
       }
     }
     &.new-column {
@@ -204,7 +204,7 @@ $column-width: 28ex;
           @include inline-block;
           @include is-icon(14px);
           @include use-icon(caret-left);
-          @include transition(transform 0.2s);
+          transition: transform 0.2s;
           &.active {
             @include transform(rotate(-90deg));
           }
@@ -247,7 +247,7 @@ $column-width: 28ex;
     }
     &.selected {
       border-color: $active-color;
-      @include box-shadow(0 0 2px $active-color);
+      box-shadow: 0 0 2px $active-color;
     }
     .golumn-item-actions {
       @include float(right);
@@ -279,7 +279,7 @@ $column-width: 28ex;
       opacity: 0.5;
       width: 14px;
       @include text-align(center);
-      @include transition(opacity 0.2s);
+      transition: opacity 0.2s;
       &:hover, &.active {
         opacity: 1;
       }
@@ -402,7 +402,7 @@ $column-width: 28ex;
                                                      }
 
 
-.golumn-column .panel-footer .btn-link:hover, .btn-link:focus, .btn-link:active {
+.golumn-column .card-footer .btn-link:hover, .btn-link:focus, .btn-link:active {
                                                                  border-color: transparent;
                                                                }
 

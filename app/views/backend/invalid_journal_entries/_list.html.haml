@@ -1,5 +1,5 @@
 .main-toolbar.toolbar
-  = link_to t("labels.delete_x_entries", count: @invalid_entries_count), { controller: :invalid_journal_entries, action: :delete_all }, { class: 'btn btn-default no-icn', data: { confirm: :are_you_sure.tl } }
+  = link_to t("labels.delete_x_entries", count: @invalid_entries_count), { controller: :invalid_journal_entries, action: :delete_all }, { class: 'btn btn-secondary no-icn', data: { confirm: :are_you_sure.tl } }
 .meta-toolbar.toolbar
   %span.list-pagination{data:{list_ref: "items-list"}}
     - limit = 20

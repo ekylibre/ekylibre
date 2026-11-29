@@ -24,9 +24,9 @@ module ToolbarHelper
 
     def mail_to(email_address, name = nil, html_options = {}, &block)
       if html_options[:class]
-        html_options[:class] << ' btn btn-default icn btn-mail'
+        html_options[:class] << ' btn btn-secondary icn btn-mail'
       else
-        html_options[:class] = ' btn btn-default icn btn-mail'
+        html_options[:class] = ' btn btn-secondary icn btn-mail'
       end
       @template.mail_to(email_address, name, html_options, &block)
     end
@@ -42,7 +42,7 @@ module ToolbarHelper
           modal_id = nature.name.to_s + '-exporting'
           if Document.of(nature.name, key).any?
             @template.content_for :popover, @template.render('backend/shared/export', nature: nature, key: key, modal_id: modal_id, document_label: options[:document_label], target: options[:target])
-            menu.item options[:item_label] || nature.human_name, '#' + modal_id, data: { toggle: 'modal' }
+            menu.item options[:item_label] || nature.human_name, '#' + modal_id, data: { bs_toggle: 'modal' }
           else
             DocumentTemplate.of_nature(nature.name).each do |template|
               menu.item(options[:item_label] || template.name, @template.params.merge(format: :pdf, template: template.id, key: key), target: options[:target])
@@ -167,7 +167,7 @@ module ToolbarHelper
           options = { **options, disabled: true }
 
           if (tooltip_content = options.fetch(:disabled_tooltip_content))
-            options = { **options, tooltip_options: { data: { toggle: :tooltip, placement: :top }, title: tooltip_content, style: 'pointer-events: auto' } }
+            options = { **options, tooltip_options: { data: { bs_toggle: :tooltip, bs_placement: :top }, title: tooltip_content, style: 'pointer-events: auto' } }
           end
         end
 

@@ -9,7 +9,6 @@
 @import "reset";
 @import "fonts";
 @import "print";
-$icon-font-path: "/bootstrap/";
 
 // Plugins
 @import "vendor/flatpickr";
@@ -82,6 +81,9 @@ $fa-font-path: "/font-awesome";
 
 // Optimization
 @import "symbolic_icons";
+
+// Bootstrap 5 utilities
+@import "bootstrap_utilities";
 
 // Ekylibre plugins
 @import "themes/tekyla/plugins";

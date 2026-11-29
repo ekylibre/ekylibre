@@ -34,7 +34,7 @@ module Backend
               value: building_division.occupation_percentage
             }
 
-            popup_lines << view_context.link_to(:show.tl, { controller: "/backend/building_divisions", action: :show, id: building_division.id }, class: 'btn btn-default')
+            popup_lines << view_context.link_to(:show.tl, { controller: "/backend/building_divisions", action: :show, id: building_division.id }, class: 'btn btn-secondary')
             products = Product.contained_by(building_division)
             if products.any?
               popup_lines << { label: :contained_products.tl }
