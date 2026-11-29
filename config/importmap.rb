@@ -27,6 +27,13 @@ pin "flatpickr" # @4.5.7
 pin "i18n-js" # @3.7.1
 pin "leaflet" # @1.9.4
 pin "leaflet-draw" # @1.0.4
+pin "leaflet.fullscreen" # @3.0.2
+pin "leaflet-providers" # @2.0.0
+pin "leaflet-easybutton" # @2.4.0
+pin "leaflet-modal" # @0.1.2
+pin "geographiclib" # @1.46.0
+# Official ES module build (dist/echarts.esm.min.js), jspm cannot build ECharts
+pin "echarts" # @5.6.0
 pin "lodash" # @4.17.20
 pin "moment" # @2.27.0
 pin "rbush" # @3.0.1

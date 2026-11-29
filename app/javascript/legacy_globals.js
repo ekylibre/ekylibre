@@ -18,6 +18,7 @@ import { ajaxErrorHandler, setStorageUnitName, stopEvent, toggleValidateButton }
 import { openDialog } from 'components/dialog';
 import _ from 'lodash';
 import L from 'leaflet';
+import * as echarts from 'echarts';
 import 'lib/leaflet';
 import { mapeditor, visualization } from 'lib/registries';
 import { MasterProductionService } from 'services/masterProductionService';
@@ -80,6 +81,7 @@ export let vendors = {
     moment,
     RBush,
     L,
+    echarts,
 };
 
 Object.assign(window, vendors, globals);

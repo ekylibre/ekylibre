@@ -6,7 +6,7 @@
 // the chart of the first matching element.
 /* eslint-disable */
 import { data, elements, extend } from 'lib/dom';
-import 'legacy/npm/echarts/dist/echarts.min'; // window.echarts
+import * as echarts from 'echarts';
 import { I18n } from 'services/i18n';
 
 
@@ -228,7 +228,7 @@ export function createChart(element) {
   applyDefaultToolbox(opts);
   applyDefaultFormatters(opts);
 
-  const chart = window.echarts.init(element);
+  const chart = echarts.init(element);
   chart.setOption(opts);
   instances.set(element, chart);
   if (drilldownSpec != null) { installDrilldown(chart, drilldownSpec, opts); }

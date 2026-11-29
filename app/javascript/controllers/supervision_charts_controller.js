@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import * as echarts from 'echarts';
 
 // Charts of a supervision (data-sync-chart: name, unit, series of [time,
 // value]) drawn with ECharts, connected for the zoom and the tooltip; the
@@ -7,7 +8,6 @@ let groupSequence = 0;
 
 export default class extends Controller {
     connect() {
-        const { echarts } = window;
         groupSequence += 1;
         this.group = `supervision-${groupSequence}`;
         this.charts = [...this.element.querySelectorAll('*[data-sync-chart]')].map((element) => {

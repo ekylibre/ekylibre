@@ -3,13 +3,13 @@
 import 'lib/leaflet/global';
 import 'leaflet-draw';
 import 'legacy/vendor/heatmap';
-import 'legacy/vendor/geographiclib';
+// Leaflet measures (cartography reactive_measure, not published on npm)
 import 'legacy/cartography/leaflet-reactive_measure/dist/reactive_measure';
-import 'legacy/vendor/leaflet/fullscreen';
-import 'legacy/vendor/leaflet/providers';
+import 'leaflet.fullscreen';
+import 'leaflet-providers';
 import 'legacy/vendor/leaflet/heatmap';
-import 'legacy/vendor/leaflet/easy-button';
-import 'legacy/vendor/leaflet/modal';
+import 'leaflet-easybutton';
+import 'leaflet-modal';
 import 'legacy/vendor/leaflet/L.KML';
 import 'lib/leaflet/default-icon';
 import 'lib/leaflet/draw_i18n';

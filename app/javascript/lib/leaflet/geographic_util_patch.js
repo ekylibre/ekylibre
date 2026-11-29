@@ -1,4 +1,5 @@
 import L from 'leaflet';
+import GeographicLib from 'geographiclib';
 L.GeographicUtil = class GeographicUtil {
   static Polygon(points, polyline) { // (Array of [lat,lng] pair)
     let point;
