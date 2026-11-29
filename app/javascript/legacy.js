@@ -16,7 +16,6 @@ import 'legacy/vendor/leaflet/heatmap';
 import 'legacy/vendor/leaflet/easy-button';
 import 'legacy/vendor/leaflet/modal';
 import 'lib/leaflet/draw_i18n';
-import 'lib/calcul_install';
 import 'legacy/npm/echarts/dist/echarts.min';
 import 'lib/core_ext';
 import 'lib/leaflet/geographic_util_patch';

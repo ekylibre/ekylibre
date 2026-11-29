@@ -18,12 +18,6 @@ export function widgetFor(target, name) {
     return element && instances[name] ? instances[name].get(element) : undefined;
 }
 
-export const widgetInstance = widgetFor;
-
-export function hasWidget(target, name) {
-    return widgetFor(target, name) !== undefined;
-}
-
 // Sets the widget up on the element (or updates its options)
 export function setUpWidget(target, name, options) {
     const element = elements(target)[0];

@@ -101,12 +101,6 @@ export function sum(target) {
     return elements(target).reduce((total, element) => total + numericalValue(element), 0);
 }
 
-// Formerly meant to tell if no calculation uses the element, it always
-// answered true (it compared a DOM element to a jQuery object): kept as is
-export function isCalculationResult() {
-    return true;
-}
-
 // Changes the value and dispatches change if it is really different
 export function changeNumericalValue(target, result, force = false) {
     elements(target).slice(0, 1).forEach((element) => {

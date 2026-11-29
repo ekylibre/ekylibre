@@ -38,12 +38,10 @@ export function dispatchSelector(target, name, detail = {}) {
     if (element) element.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
 }
 
-// Details of a selector event (selected, wasInitializing, options), or
-// built from the given arguments
-export function selectorDetail(event, ...args) {
+// Details of a selector event (selected, wasInitializing, options)
+export function selectorDetail(event) {
     const { detail } = event;
-    if (detail && typeof detail === 'object') return detail;
-    return { selected: args[0], wasInitializing: args[1], options: args[2] || {} };
+    return detail && typeof detail === 'object' ? detail : { options: {} };
 }
 
 function create(tag, attributes) {

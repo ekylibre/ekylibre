@@ -31,12 +31,5 @@ pin "lodash" # @4.17.20
 pin "moment" # @2.27.0
 pin "rbush" # @3.0.1
 pin "sortablejs" # @1.15.6
-pin "flatpickr/dist/l10n/ar", to: "flatpickr--dist--l10n--ar.js" # @4.5.7
-pin "flatpickr/dist/l10n/de", to: "flatpickr--dist--l10n--de.js" # @4.5.7
-pin "flatpickr/dist/l10n/es", to: "flatpickr--dist--l10n--es.js" # @4.5.7
 pin "flatpickr/dist/l10n/fr", to: "flatpickr--dist--l10n--fr.js" # @4.5.7
-pin "flatpickr/dist/l10n/it", to: "flatpickr--dist--l10n--it.js" # @4.5.7
-pin "flatpickr/dist/l10n/ja", to: "flatpickr--dist--l10n--ja.js" # @4.5.7
-pin "flatpickr/dist/l10n/pt", to: "flatpickr--dist--l10n--pt.js" # @4.5.7
-pin "flatpickr/dist/l10n/zh", to: "flatpickr--dist--l10n--zh.js" # @4.5.7
 pin "flatpickr/dist/plugins/confirmDate/confirmDate", to: "flatpickr--dist--plugins--confirmDate--confirmDate.js" # @4.5.7

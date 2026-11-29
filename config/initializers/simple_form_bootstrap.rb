@@ -11,68 +11,7 @@ SimpleForm.setup do |config|
     end
   end
 
-  config.wrappers :vertical, tag: 'div', class: 'field-group vertical', error_class: 'error' do |b|
-    b.use :html5
-    b.use :placeholder
-    b.use :label
-    b.wrapper tag: 'div', class: 'field-controls' do |ba|
-      ba.use :input, error_class: 'is-invalid'
-      ba.use :error, wrap_with: { tag: 'span', class: 'invalid-feedback' }
-      ba.use :hint,  wrap_with: { tag: 'p', class: 'form-text' }
-    end
-  end
-
-  config.wrappers :top_hint, tag: 'div', class: 'field-group', error_class: 'error' do |b|
-    b.use :html5
-    b.use :placeholder
-    b.use :label
-    b.wrapper tag: 'div', class: 'field-controls' do |ba|
-      ba.use :hint,  wrap_with: { tag: 'p', class: 'form-text' }
-      ba.use :input, error_class: 'is-invalid'
-      ba.use :error, wrap_with: { tag: 'span', class: 'invalid-feedback' }
-    end
-  end
-
-  config.wrappers :middle_hint, tag: 'div', class: 'field-group', error_class: 'error' do |b|
-    b.use :html5
-    b.use :placeholder
-    b.use :label
-    b.wrapper tag: 'div', class: 'field-controls' do |ba|
-      ba.wrapper tag: :div, class: :input_information do |info|
-        info.use :input, error_class: 'is-invalid'
-        info.use :hint,  wrap_with: { tag: 'p', class: 'form-text' }
-      end
-      ba.use :error, wrap_with: { tag: 'span', class: 'invalid-feedback' }
-    end
-  end
-
-  config.wrappers :prepend, tag: 'div', class: 'field-group', error_class: 'error' do |b|
-    b.use :html5
-    b.use :placeholder
-    b.use :label
-    b.wrapper tag: 'div', class: 'field-controls' do |input|
-      input.wrapper tag: 'div', class: 'input-group' do |prepend|
-        prepend.use :input, error_class: 'is-invalid'
-      end
-      input.use :hint,  wrap_with: { tag: 'span', class: 'form-text' }
-      input.use :error, wrap_with: { tag: 'span', class: 'invalid-feedback' }
-    end
-  end
-
   config.wrappers :append, tag: 'div', class: 'field-group', error_class: 'error' do |b|
-    b.use :html5
-    b.use :placeholder
-    b.use :label
-    b.wrapper tag: 'div', class: 'field-controls' do |input|
-      input.wrapper tag: 'div', class: 'input-group' do |append|
-        append.use :input, error_class: 'is-invalid'
-      end
-      input.use :hint,  wrap_with: { tag: 'span', class: 'form-text' }
-      input.use :error, wrap_with: { tag: 'span', class: 'invalid-feedback' }
-    end
-  end
-
-  config.wrappers :conditionning_append, tag: 'div', class: 'field-group conditionning-flex', error_class: 'error' do |b|
     b.use :html5
     b.use :placeholder
     b.use :label
