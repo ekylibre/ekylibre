@@ -105,7 +105,12 @@ The `onoma` gem provides the agricultural nomenclature (crops, units, variants, 
 
 ### Lexicon
 
-The `lexicon` PostgreSQL schema is shared across all tenants (persistent schema). It contains master reference data (variants, production systems, phytosanitary products, etc.) loaded by `rake lexicon:load`.
+The `lexicon` PostgreSQL schema is shared across all tenants (persistent schema). It holds the reference data of [Lexicon](https://lexicon.osfarm.org), in two parts set by `config/lexicon.yml`:
+
+- **local** datasources (variants, productions, phytosanitary products, units, prices…, ~30 MB): `rake lexicon:load` downloads their packages from the public repository `https://lexicon-packages.osfarm.org` (`LEXICON_PACKAGES_URL`; with `LEXICON_API_KEY`, the `ekylibre` bundle of the API, which adds the datasources reserved to members: agroedi, vine varieties, seeds…), checks their sha256, builds them in `lexicon__next`, adds the tables and columns listed in `db/lexicon_structure.sql` that the packages lack, then swaps the schemas in one transaction (`Ekylibre::Lexicon::PackageLoader`). `rake lexicon:update` (run by the start scripts) reloads only when the repository designates new versions; `rake lexicon:status` compares them. Packages are cached in `db/lexicon/packages/`.
+- **remote** datasources (cadastre, hydrography, weather, postal codes, graphic parcels, natural zones, quality signs, cadastral prices…, tens of GB): never loaded. Their models include `Ekylibre::Lexicon::Remote::Dataset`; while their table is empty, the scopes used on them (`where`, `find_by`, `in_bounding_box`, `shape_intersecting`, `buffer_intersecting`, `of_nature`, `for_station_id`, `between`…) return a `Remote::Relation` evaluated by `POST <LEXICON_API_URL>/records/<table>.json` (cached 12 h in `Rails.cache`). Without key the API serves 150 rows a page and 30 requests a minute: production needs `LEXICON_API_KEY`. A model reading a remote table through raw SQL or a join gets nothing: use the scopes. Loading a remote datasource locally (bundle `around` of Lexicon) makes its models read SQL again.
+
+`db/lexicon_structure.sql` lists the lexicon tables the application reads; update it when a model starts reading a new table or column. `LEXICON_SOURCE=legacy rake lexicon:load` keeps the former single MinIO package (`.lexicon-version`), still used by the test suite.
 
 ### FirstRun
 
@@ -133,7 +138,7 @@ rake lexicon:load
 
 ### Regenerating db/structure.sql
 
-`db/structure.sql` is `pg_dump` of `ekylibre_development`. It captures the `public`, `postgis` and `lexicon` schemas (via `schema_search_path` in `config/database.yml`). Apartment uses it to clone new tenant schemas (`config.use_sql = true`), so any dirty state in it propagates to every newly created tenant.
+`db/structure.sql` is `pg_dump` of `ekylibre_development`. It captures the `public` and `postgis` schemas; the `lexicon` schemas are excluded (`config/initializers/structure_dump.rb`), their expected tables live in `db/lexicon_structure.sql`. `rake db:structure:clean` runs after each dump (schemas and extensions created only if missing, no `\restrict` nor `SET transaction_timeout` lines) so that `db:prepare` loads it on any database. Apartment uses it to clone new tenant schemas (`config.use_sql = true`), so any dirty state in it propagates to every newly created tenant.
 
 Canonical regen procedure (no tenants in dev — check first with `Ekylibre::Tenant.list`):
 
