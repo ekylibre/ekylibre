@@ -79,12 +79,15 @@ The `config/tenants.yml` file lists active tenants per Rails environment. `Ekyli
 ## Key Architectural Patterns
 
 ### Multi-tenancy
+
 Apartment uses PostgreSQL schemas. The middleware stack selects the tenant via subdomain (prod), `HTTP_X_TENANT` header, or `TENANT` env var (dev). Routes under `/admin` bypass the elevator — they run without any tenant context.
 
 ### Routing
+
 Three namespaces: `backend` (authenticated ERP), `api/v1` and `api/v2` (token auth), `admin` (HTTP Basic, tenant management). The root redirects to `backend/dashboards#home` when authenticated or to Devise sign-in otherwise.
 
 ### Models
+
 - STI is used extensively: `ProductNature`, `ProductNatureVariant`, `ProductNatureCategory` each have type columns mapping to subclasses under `VariantTypes::`, `Variants::`, `VariantCategories::` namespaces.
 - `app/models/lexicon/` contains `Master*` and `Registered*` read-only reference models (backed by the shared `lexicon` PostgreSQL schema, never modified at runtime).
 - `app/models/bookkeepers/` contains accounting journal entry writers (called from model callbacks via `Ekylibre::Record::Bookkeep`).
@@ -93,20 +96,25 @@ Three namespaces: `backend` (authenticated ERP), `api/v1` and `api/v2` (token au
 - No `eval` of generated code: use `define_method`/`define_singleton_method`.
 
 ### Exchangers
+
 `app/exchangers/` contains data import/export adapters for 30+ agricultural software formats (Isagri, Telepac, Vinifera, etc.). Each exchanger subclasses `ActiveExchanger::Base` and implements `import` or `export`.
 
 ### Onoma
+
 The `onoma` gem provides the agricultural nomenclature (crops, units, variants, countries, currencies). Look up items with `Onoma::ProductNatureVariant.find(:wheat)`. Many model attributes `refers_to` Onoma items.
 
 ### Lexicon
+
 The `lexicon` PostgreSQL schema is shared across all tenants (persistent schema). It contains master reference data (variants, production systems, phytosanitary products, etc.) loaded by `rake lexicon:load`.
 
 ### FirstRun
+
 `lib/ekylibre/first_run/` handles tenant initialization from data folders in `db/first_runs/<folder>/`. Each folder may ship its own `loaders.yml` (preferred, see `db/first_runs/demo/loaders.yml`); otherwise the global `lib/ekylibre/first_run/loaders.yml` is used as fallback. `rake first_run FOLDER=demo TENANT=name` runs them all in a single transaction (unless `HARD=true`).
 
 `db/first_runs/demo/` is a mirror of the public CC-BY-SA `demo-data` repo. Refresh with `bin/sync_demo_data` (expects `DEMO_DATA_PATH` to point at a `demo-data` clone, defaults to `../demo-data`). The script writes `db/first_runs/demo/.source_sha` with the demo-data HEAD short SHA; `test/lib/ekylibre/demo_source_sync_test.rb` keeps that marker well-formed. Extrapolation of the dataset for new campaigns lives in `demo-data/bin/` (telepac, operations, compta, cheptel runners).
 
 ### Plugins
+
 Plugins are Rails engines loaded via `Gemfile.local` or `Gemfile.plugins`. They follow the same conventions as the main app. The `TENANT` env var and SSH keys are available in the dev container.
 
 ## Database
