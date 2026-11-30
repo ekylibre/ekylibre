@@ -176,7 +176,7 @@ module Backend
         format.pdf do
           document_template = DocumentTemplate.find(params[:template])
 
-          if document_template.file_extension.html?
+          if document_template.convert_to_html! || document_template.file_extension.html?
             generate_n_send_pdf_for(@sale, document_template) || redirect_to_back(fallback_location: backend_sale_path(@sale))
           else
             create_response

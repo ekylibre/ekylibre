@@ -135,6 +135,39 @@ class DocumentTemplate < ApplicationRecord
     source_dir.join("content.#{self.file_extension}")
   end
 
+  # Converts a custom template still stored in the former format (ODT of
+  # odf-report, from instances older than the Liquid/WeasyPrint printing) to
+  # Liquid HTML, keeping the original beside it. Returns true when the
+  # template can be printed as HTML. Managed templates are read from the
+  # application (config/locales/*/reporting) and need nothing.
+  def convert_to_html!
+    return true if managed? || (html? && source_path.exist?)
+
+    odt_path = source_dir.join('content.odt')
+    unless odt_path.exist?
+      Rails.logger.warn "Document template ##{id} (#{nature}): no ODT source to convert (#{file_extension})"
+      return false
+    end
+
+    html_path = source_dir.join('content.html')
+    File.write(html_path, Ekylibre::DocumentManagement::OdtConverter.new.convert(odt_path))
+    update_columns(file_extension: 'html')
+    true
+  rescue Ekylibre::DocumentManagement::OdtConverter::ConversionError, SystemCallError => e
+    Rails.logger.error "Document template ##{id} (#{nature}) cannot be converted: #{e.message}"
+    false
+  end
+
+  # Path of the Liquid HTML source to print with: the converted source of a
+  # custom template, or the application one of its nature when the custom
+  # template cannot be converted (Jasper XML, broken ODT)
+  def printable_source_path(provider = Ekylibre::DocumentManagement::TemplateFileProvider.build)
+    return provider.find_by_nature(nature) if managed?
+    return source_path if convert_to_html!
+
+    provider.find_by_nature(nature)
+  end
+
   # Returns the list of formats of the templates
   def formats
     (self['formats'].blank? ? Ekylibre::Reporting.formats : self['formats'].strip.split(/[\s\,]+/))

@@ -432,6 +432,8 @@ module Ekylibre
             tenant_name = opt[:tenant_name]
             restore_tables_v3(opt)
             Fixturing.migrate(tenant_name, origin: opt[:version])
+            # Custom ODT print templates become Liquid HTML
+            DocumentTemplate.where(managed: false).where.not(file_extension: 'html').find_each(&:convert_to_html!)
           end
         end
 
