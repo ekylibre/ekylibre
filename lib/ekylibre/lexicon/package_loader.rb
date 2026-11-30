@@ -13,7 +13,8 @@ module Ekylibre
     # The datasources of config/lexicon.yml `local` (and `members` with an API
     # key) are downloaded in db/lexicon/packages/<name>/<version>, checked
     # against their sha256, loaded in a new schema, completed with the tables
-    # and columns the application expects, then swapped with `lexicon` in one
+    # and columns the application expects (db/lexicon_structure.sql), then
+    # swapped with `lexicon` (created when missing) in one
     # transaction: the tenants never see a half-loaded lexicon. Nothing
     # outside the lexicon schema depends on its tables, so the swap is safe.
     class PackageLoader
@@ -23,6 +24,8 @@ module Ekylibre
       PUBLIC_REPOSITORY = 'https://lexicon-packages.osfarm.org'
       PUBLIC_API = 'https://lexicon.osfarm.org'
       NEXT_SCHEMA = 'lexicon__next'
+      EXPECTED_SCHEMA = 'lexicon__expected'
+      EXPECTED_STRUCTURE = Rails.root.join('db', 'lexicon_structure.sql')
       PREVIOUS_SCHEMA = 'lexicon__previous'
       ATTEMPTS = 5
 
@@ -144,8 +147,8 @@ module Ekylibre
         end
 
         def build(manifests)
-          expected = expected_tables
           connection.transaction do
+            expected = expected_tables
             connection.execute("DROP SCHEMA IF EXISTS #{NEXT_SCHEMA} CASCADE")
             connection.execute("CREATE SCHEMA #{NEXT_SCHEMA}")
             connection.execute("SET LOCAL search_path TO #{NEXT_SCHEMA}, postgis")
@@ -178,16 +181,24 @@ module Ekylibre
           end
         end
 
-        # Tables and columns of the lexicon schema in db/structure.sql: the
-        # ones the application reads (models, joins)
+        # Tables and columns the application reads (db/lexicon_structure.sql),
+        # read back from a scratch schema of the current transaction
         def expected_tables
+          sql = EXPECTED_STRUCTURE.read
+                                  .gsub(/\bSCHEMA IF NOT EXISTS lexicon;/, "SCHEMA #{EXPECTED_SCHEMA};")
+                                  .gsub(/\blexicon\./, "#{EXPECTED_SCHEMA}.")
+          connection.execute("DROP SCHEMA IF EXISTS #{EXPECTED_SCHEMA} CASCADE")
+          connection.execute("SET LOCAL search_path TO #{EXPECTED_SCHEMA}, postgis")
+          connection.execute(sql)
           rows = connection.select_rows(<<~SQL)
-            SELECT c.table_name, c.column_name, format_type(a.atttypid, a.atttypmod)
-              FROM information_schema.columns c
-              JOIN pg_attribute a ON a.attrelid = format('%I.%I', c.table_schema, c.table_name)::regclass AND a.attname = c.column_name
-             WHERE c.table_schema = 'lexicon'
-             ORDER BY c.table_name, c.ordinal_position
+            SELECT c.relname, a.attname, format_type(a.atttypid, a.atttypmod)
+              FROM pg_attribute a
+              JOIN pg_class c ON c.oid = a.attrelid AND c.relkind = 'r'
+              JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = '#{EXPECTED_SCHEMA}'
+             WHERE a.attnum > 0 AND NOT a.attisdropped
+             ORDER BY c.relname, a.attnum
           SQL
+          connection.execute("DROP SCHEMA #{EXPECTED_SCHEMA} CASCADE")
           rows.group_by(&:first).transform_values { |columns| columns.map { |_table, name, type| [name, type] } }
         end
 

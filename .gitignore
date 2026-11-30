@@ -28,6 +28,7 @@ db/first_runs
 
 # Ignore lexicon data
 db/lexicon/*.*
+db/lexicon/packages/
 
 # Ignore all logfiles and tempfiles.
 /log/*
