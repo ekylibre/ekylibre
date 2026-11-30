@@ -25,6 +25,7 @@ module JavascriptsHelper
 
   def javascript_tags
     safe_join([
+      here_api_key_tag,
       javascript_asset_paths_tag,
       javascript_importmap_tags('application'),
       javascript_import_module_tag('legacy_globals'),
@@ -32,6 +33,13 @@ module JavascriptsHelper
       stimulus_controllers_tag,
       (javascript_include_tag(*Ekylibre::Plugin.javascripts, defer: true) if Ekylibre::Plugin.javascripts.any?)
     ], "\n")
+  end
+
+  # Key of the HERE geocoding API (address inputs), read by
+  # services/GeocodingService: given at runtime now that no bundler
+  # replaces process.env.HERE_API_KEY
+  def here_api_key_tag
+    tag.meta(name: 'here-api-key', content: ENV['HERE_API_KEY']) if ENV['HERE_API_KEY'].present?
   end
 
   # Registers the Stimulus controllers with static imports once the legacy

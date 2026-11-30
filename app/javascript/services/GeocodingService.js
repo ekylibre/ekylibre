@@ -38,17 +38,27 @@ class HereGeocoder {
     }
 }
 
+// Key of the HERE API given by the layout (meta here-api-key, from the
+// HERE_API_KEY environment variable of the server)
+function hereApiKey() {
+    const meta = document.querySelector('meta[name="here-api-key"]');
+    return meta ? meta.content : null;
+}
+
 export class GeocodingService {
     constructor() {
-        const hereApiKey = process.env.HERE_API_KEY;
-        this.hereGeocoder = new HereGeocoder({ apiKey: hereApiKey });
+        const apiKey = hereApiKey();
+        this.hereGeocoder = apiKey ? new HereGeocoder({ apiKey }) : null;
     }
 
+    // No suggestion without key or when the API fails
     suggest(address, country) {
-        return this.hereGeocoder.suggest(address, country).then((suggestions) => suggestions.map((suggestion) => suggestion.address.label));
+        if (!this.hereGeocoder) return Promise.resolve([]);
+        return this.hereGeocoder.suggest(address, country).then((suggestions) => (suggestions || []).map((suggestion) => suggestion.address.label));
     }
 
     geocode(address) {
-        return this.hereGeocoder.geocode(address).then((suggestions) => suggestions.map((suggestion) => suggestion.position)[0]);
+        if (!this.hereGeocoder) return Promise.resolve(undefined);
+        return this.hereGeocoder.geocode(address).then((suggestions) => (suggestions || []).map((suggestion) => suggestion.position)[0]);
     }
 }
