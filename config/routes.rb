@@ -355,7 +355,7 @@ Rails.application.routes.draw do
       resources :activity_production_creations, only: %i[new create]
     end
 
-    resources :activity_seasons, concerns: [:unroll]
+    resources :activity_seasons, concerns: %i[list unroll]
 
     # resources :affairs, concerns: [:affairs, :list], only: [:show, :index]
     resources :affairs, only: [], concerns: [:unroll]
@@ -1634,7 +1634,11 @@ Rails.application.routes.draw do
     post 'invitations', to: 'invitations#create'
 
     resources :registrations, only: %i[index edit update destroy], concerns: [:list]
-    resources :gaps, only: %i[index show destroy]
+    resources :gaps, only: %i[index show destroy], concerns: [:list] do
+      member do
+        get :list_items
+      end
+    end
 
     resources :varieties, only: [] do
       collection do

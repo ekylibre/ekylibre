@@ -1024,7 +1024,7 @@ eng:
     backend/purchase_gaps:
       first_run_or_backend: "First run or backend purchase gap: %{name}"
       index: "Purchase gaps"
-      show: "Purchase gap: %{name}"
+      show: "Purchase gap: %{number}"
     backend/purchase_invoices:
       edit: "Edit invoice: %{number}"
       first_run_or_backend: "First run or backend purchase invoice: %{name}"
@@ -1155,7 +1155,7 @@ eng:
     backend/sale_gaps:
       first_run_or_backend: "First run or backend sale gap: %{name}"
       index: "Sale gaps"
-      show: "Sale gap: %{name}"
+      show: "Sale gap: %{number}"
     backend/sale_natures:
       edit: "Edit sale type: %{name}"
       first_run_or_backend: "First run or backend sale nature: %{name}"

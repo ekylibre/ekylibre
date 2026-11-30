@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # pg_dump writes `CREATE SCHEMA public|postgis|lexicon;` and, since 13.22,
-# `\restrict`/`\unrestrict` lines that older psql clients reject. The
+# `\restrict`/`\unrestrict` lines that older psql clients reject; pg_dump 17
+# writes `SET transaction_timeout`, unknown to PostgreSQL 13. The
 # kartoza/postgis databases already hold the public and postgis schemas, so
 # db:prepare could not load db/structure.sql on a new database, nor on an
 # empty one (db:prepare does not run db:extensions). The dumps are cleaned
@@ -22,6 +23,7 @@ namespace :db do
         sql = File.read(path)
         cleaned = sql.gsub(/^CREATE SCHEMA (\w+);$/, 'CREATE SCHEMA IF NOT EXISTS \1;')
                      .gsub(/^\\(un)?restrict .*\n/, '')
+                     .gsub(/^SET transaction_timeout = 0;\n/, '')
         unless cleaned.include?(DB_STRUCTURE_EXTENSIONS.lines.first)
           cleaned = cleaned.sub("CREATE SCHEMA IF NOT EXISTS postgis;\n", "CREATE SCHEMA IF NOT EXISTS postgis;\n\n#{DB_STRUCTURE_EXTENSIONS}")
         end
