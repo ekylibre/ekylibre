@@ -164,7 +164,7 @@ GEM
     bootstrap (5.3.8)
       popper_js (>= 2.11.8, < 3)
     builder (3.3.0)
-    bullet (7.2.0)
+    bullet (8.3.1)
       activesupport (>= 3.0.0)
       uniform_notifier (~> 1.11)
     caxlsx (4.5.0)
@@ -237,7 +237,6 @@ GEM
     exception_notification (4.6.0)
       actionmailer (>= 5.2, < 9)
       activesupport (>= 5.2, < 9)
-      json (>= 2)
     factory_bot (4.11.1)
       activesupport (>= 3.0.0)
     faraday (2.15.1)
@@ -729,7 +728,7 @@ DEPENDENCIES
   bigdecimal
   bootsnap (>= 1.1.0)
   bootstrap (~> 5.3)
-  bullet (~> 7.0)
+  bullet (~> 8.0)
   caxlsx
   charlock_holmes (~> 0.7.7)
   combine_pdf (~> 1.0)

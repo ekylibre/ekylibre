@@ -101,7 +101,7 @@ module Ekylibre
       # Migrate tenant to wanted version
       def migrate(name, options = {})
         switch(name) do
-          ActiveRecord::Migrator.migrate(ActiveRecord::Migrator.migrations_paths, options[:to])
+          ActiveRecord::Base.connection_pool.migration_context.migrate(options[:to])
         end
       end
 
@@ -349,7 +349,7 @@ module Ekylibre
           )"
         )
 
-        ActiveRecord::Migrator.migrate 'db/migrate'
+        ActiveRecord::Base.connection_pool.migration_context.migrate
 
         load!
       end

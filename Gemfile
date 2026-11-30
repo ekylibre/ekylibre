@@ -163,7 +163,7 @@ gem 'rss'
 gem 'puma', '~> 6.4'
 
 group :development do
-  gem 'bullet', '~> 7.0'
+  gem 'bullet', '~> 8.0'
 
   gem 'better_errors', '~> 2.9'
   gem 'rack-mini-profiler'
