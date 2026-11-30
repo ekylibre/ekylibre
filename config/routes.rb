@@ -172,7 +172,7 @@ Rails.application.routes.draw do
   # Streams shared agricultural pictures (variety/production icons) stored
   # as BYTEA in the lexicon schema. Replaces filesystem assets under
   # app/assets/images/{varieties,productions,activity_families}.
-  get 'lexicon/pictures/:domain/:name', to: 'lexicon_pictures#show',
+  get 'lexicon/pictures/:picture_domain/:name', to: 'lexicon_pictures#show',
                                         as: :lexicon_picture,
                                         constraints: { name: %r{[^/]+} }
 

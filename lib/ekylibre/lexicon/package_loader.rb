@@ -159,6 +159,8 @@ module Ekylibre
               connection.execute(directory.join('indexes.sql').read)
             end
             complete_tables(expected)
+            merge_translations
+            connection.execute("DROP SCHEMA #{EXPECTED_SCHEMA} CASCADE")
             write_meta(manifests)
             connection.execute('SET LOCAL search_path TO DEFAULT')
             connection.execute("DROP SCHEMA IF EXISTS #{PREVIOUS_SCHEMA} CASCADE")
@@ -182,7 +184,8 @@ module Ekylibre
         end
 
         # Tables and columns the application reads (db/lexicon_structure.sql),
-        # read back from a scratch schema of the current transaction
+        # read back from a scratch schema of the current transaction, kept
+        # until the build is done (missing tables are copied from it)
         def expected_tables
           sql = EXPECTED_STRUCTURE.read
                                   .gsub(/\bSCHEMA IF NOT EXISTS lexicon;/, "SCHEMA #{EXPECTED_SCHEMA};")
@@ -198,12 +201,12 @@ module Ekylibre
              WHERE a.attnum > 0 AND NOT a.attisdropped
              ORDER BY c.relname, a.attnum
           SQL
-          connection.execute("DROP SCHEMA #{EXPECTED_SCHEMA} CASCADE")
           rows.group_by(&:first).transform_values { |columns| columns.map { |_table, name, type| [name, type] } }
         end
 
         # Remote datasets, reserved datasets without key and columns renamed
-        # by Lexicon: the application expects them, they are created empty
+        # by Lexicon: the application expects them, they are created empty,
+        # with their primary keys and indexes (models need the primary key)
         def complete_tables(expected)
           expected.each do |table, columns|
             next if %w[version packages datasource_credits].include?(table)
@@ -214,10 +217,29 @@ module Ekylibre
                 connection.execute(%(ALTER TABLE #{NEXT_SCHEMA}."#{table}" ADD COLUMN "#{name}" #{type}))
               end
             else
-              definition = columns.map { |name, type| %("#{name}" #{type}) }.join(', ')
-              connection.execute(%(CREATE TABLE #{NEXT_SCHEMA}."#{table}" (#{definition})))
+              connection.execute(%(CREATE TABLE #{NEXT_SCHEMA}."#{table}" (LIKE #{EXPECTED_SCHEMA}."#{table}" INCLUDING CONSTRAINTS INCLUDING INDEXES)))
             end
           end
+        end
+
+        # The packages split the former master_translations by datasource
+        # (variants__translations, units__translations…): the models still
+        # read master_translations (belongs_to :translation)
+        def merge_translations
+          sources = connection.select_values(<<~SQL)
+            SELECT c.table_name FROM information_schema.columns c
+             WHERE c.table_schema = '#{NEXT_SCHEMA}' AND c.table_name LIKE '%\\_\\_translations'
+             GROUP BY c.table_name
+            HAVING array_agg(c.column_name::text) @> ARRAY['id', 'fra', 'eng']
+          SQL
+          return if sources.empty?
+
+          union = sources.map { |table| %(SELECT id, fra, eng FROM #{NEXT_SCHEMA}."#{table}") }.join(' UNION ALL ')
+          connection.execute(<<~SQL)
+            INSERT INTO #{NEXT_SCHEMA}.master_translations (id, fra, eng)
+            SELECT DISTINCT ON (id) id, fra, eng FROM (#{union}) translations
+            ON CONFLICT DO NOTHING
+          SQL
         end
 
         def write_meta(manifests)

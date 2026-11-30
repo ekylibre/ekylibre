@@ -44,7 +44,7 @@ class Location < ApplicationRecord
   validates :locality, :localizable_type, length: { maximum: 500 }, allow_blank: true
   # ]VALIDATORS]
 
-  delegate :city_name, to: :registered_postal_zone
+  delegate :city_name, to: :registered_postal_zone, allow_nil: true
 
   # Lexicon datasets read from the Lexicon API (config/lexicon.yml): the
   # association would query the empty local table
