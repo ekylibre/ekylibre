@@ -17,10 +17,23 @@ ActiveSupport.on_load(:active_storage_blob) do
     ].join('/')
   end
 
-  # Path of the blob content on the local file system: the stored file with a
-  # disk service, a temporary copy otherwise (kept while the blob is in memory)
+  # Path of the blob content on the local file system, ending with the
+  # extension of its filename (readers like Roo choose the format from it): a
+  # link to the stored file with a disk service (stored files have no
+  # extension), a temporary copy otherwise (kept while the blob is in memory)
   def local_path
-    return service.path_for(key) if service.respond_to?(:path_for)
+    if service.respond_to?(:path_for)
+      stored = service.path_for(key)
+      extension = filename.extension_with_delimiter
+      return stored if extension.blank? || stored.end_with?(extension)
+
+      link = Rails.root.join('tmp', 'blobs', "#{key}#{extension}")
+      unless link.exist?
+        FileUtils.mkdir_p(link.dirname)
+        FileUtils.ln_sf(stored, link)
+      end
+      return link.to_s
+    end
 
     @local_copy ||= Tempfile.new(['blob', filename.extension_with_delimiter], binmode: true).tap do |file|
       download { |chunk| file.write(chunk) }
