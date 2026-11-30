@@ -6,7 +6,7 @@ module Backend
     unroll
 
     def self.rides_conditions
-      search_conditions(rides: [:equipment])
+      search_conditions(rides: %i[number nature])
     end
 
     list(conditions: rides_conditions, order: { started_at: :desc }) do |t|

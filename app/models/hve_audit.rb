@@ -48,7 +48,8 @@ class HveAudit < ApplicationRecord
   end
 
   def threshold
-    EkylibreHve::CERTIFICATION_THRESHOLD
+    # Points needed in each axis (the plugin ekylibre-hve may change it)
+    defined?(EkylibreHve::CERTIFICATION_THRESHOLD) ? EkylibreHve::CERTIFICATION_THRESHOLD : 10
   end
 
   def scores

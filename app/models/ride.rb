@@ -60,6 +60,7 @@ class Ride < ApplicationRecord
   has_many :crumbs, dependent: :destroy
 
   belongs_to :cultivable_zone
+  belongs_to :equipment, class_name: 'Product', foreign_key: :product_id, optional: true
 
   # [VALIDATORS[ Do not edit these lines directly. Use `rake clean:validations`.
   validates :area_smart, :area_with_overlap, :area_without_overlap, :distance_km, :gasoline, numericality: true, allow_blank: true

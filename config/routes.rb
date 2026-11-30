@@ -825,7 +825,7 @@ Rails.application.routes.draw do
     resources :integrations, except: %i[show destroy] do
       collection do
         get ':nature/check', action: :check
-        get ':nature', action: :new
+        get ':nature', action: :new, constraints: { nature: /(?!new\z)[^\/]+/ }
         delete ':nature', action: :destroy
       end
     end
@@ -1646,15 +1646,17 @@ Rails.application.routes.draw do
       end
     end
 
-    # HVE3 audit (plugin ekylibre-hve)
-    resources :hve_audits, concerns: [:list] do
-      member do
-        get  :biodiversity
-        post :recompute_biodiversity
-        post :clone_from_previous
+    # HVE3 audit: the controllers are in the plugin ekylibre-hve
+    if defined?(EkylibreHve)
+      resources :hve_audits, concerns: [:list] do
+        member do
+          get  :biodiversity
+          post :recompute_biodiversity
+          post :clone_from_previous
+        end
+        resources :biodiversity_items, controller: 'hve_biodiversity_items',
+                                       except: %i[show index]
       end
-      resources :biodiversity_items, controller: 'hve_biodiversity_items',
-                                     except: %i[show index]
     end
   end
 

@@ -98,11 +98,22 @@ module Ekylibre
 
       # Generate a stylesheet by theme to add addons import.
       # This way permit to use natural sprocket cache approach without ERB filtering
+      # Stylesheets of gem plugins by theme ('*': every theme), see
+      # Ekylibre::Extension.insert_css_file
+      def extension_stylesheets
+        @extension_stylesheets ||= {}
+      end
+
       def generate_themes_stylesheets
         base_dir = Rails.root.join('tmp', 'plugins', 'theme-addons')
-        Rails.application.config.assets.paths << base_dir.to_s
+        Rails.application.config.assets.paths << base_dir.to_s unless Rails.application.config.assets.paths.include?(base_dir.to_s)
         Ekylibre.themes.each do |theme|
           stylesheet = "// This files contains #{theme} theme addons from plugins\n\n"
+          extension_stylesheets.each do |name, files|
+            next unless name == '*' || name == theme.to_s
+
+            files.each { |file| stylesheet << "@import \"#{file}\";\n" }
+          end
           each do |plugin|
             plugin.themes_assets.each do |name, addons|
               next unless name == theme || name == '*' || (name.respond_to?(:match) && theme.match(name))

@@ -20,7 +20,7 @@ class HveCmrProduct < ApplicationRecord
 
   # Look up a product by its AMM number for a given year (defaults to
   # the snapshot year shipped with the plugin).
-  def self.classify(amm_code, year: EkylibreHve::CMR_SNAPSHOT_YEAR)
+  def self.classify(amm_code, year: (defined?(EkylibreHve::CMR_SNAPSHOT_YEAR) ? EkylibreHve::CMR_SNAPSHOT_YEAR : 2025))
     return nil if amm_code.blank?
     where(amm_code: amm_code.to_s.strip, snapshot_year: year).limit(1).pluck(:cmr_class).first
   end
