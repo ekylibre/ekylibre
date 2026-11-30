@@ -1,4 +1,3 @@
-\restrict SzPa8TnftQvyvap1v1RrZ9LpiKtiCTt57QozYgl4PYCfAVkzKaoMYU4MyT4ixP7
 
 -- Dumped from database version 13.4 (Debian 13.4-1.pgdg110+1)
 -- Dumped by pg_dump version 13.23 (Debian 13.23-2.pgdg11+1)
@@ -18,7 +17,7 @@ SET row_security = off;
 -- Name: public; Type: SCHEMA; Schema: -; Owner: -
 --
 
-CREATE SCHEMA public;
+CREATE SCHEMA IF NOT EXISTS public;
 
 
 --
@@ -32,14 +31,19 @@ COMMENT ON SCHEMA public IS 'standard public schema';
 -- Name: lexicon; Type: SCHEMA; Schema: -; Owner: -
 --
 
-CREATE SCHEMA lexicon;
+CREATE SCHEMA IF NOT EXISTS lexicon;
 
 
 --
 -- Name: postgis; Type: SCHEMA; Schema: -; Owner: -
 --
 
-CREATE SCHEMA postgis;
+CREATE SCHEMA IF NOT EXISTS postgis;
+
+CREATE EXTENSION IF NOT EXISTS postgis SCHEMA postgis;
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp" SCHEMA postgis;
+CREATE EXTENSION IF NOT EXISTS unaccent SCHEMA postgis;
+CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA postgis;
 
 
 --
@@ -30946,7 +30950,6 @@ ALTER TABLE ONLY public.projects
 -- PostgreSQL database dump complete
 --
 
-\unrestrict SzPa8TnftQvyvap1v1RrZ9LpiKtiCTt57QozYgl4PYCfAVkzKaoMYU4MyT4ixP7
 
 SET search_path TO public,postgis,lexicon;
 

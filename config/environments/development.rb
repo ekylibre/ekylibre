@@ -6,6 +6,10 @@ Rails.application.configure do
   # since you don't have to restart the web server when you make code changes.
   config.cache_classes = false
 
+  # Tenants are subdomains of HOST_DOMAIN_NAME (charmocort.ekylibre.localhost):
+  # the default `.localhost` entry only accepts one level of subdomain
+  config.hosts << ".#{ENV.fetch('HOST_DOMAIN_NAME', 'ekylibre.localhost')}"
+
   # Do not eager load code on boot.
   config.eager_load = true
 

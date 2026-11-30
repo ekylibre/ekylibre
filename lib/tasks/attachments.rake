@@ -19,6 +19,13 @@ namespace :attachments do
 
   desc 'Copies the Paperclip files of all tenants (or TENANT) into Active Storage'
   task migrate_to_active_storage: :environment do
+    # Attaching enqueues the analysis of the blobs in Solid Queue
+    begin
+      SolidQueue::Job.connection.verify!
+    rescue ActiveRecord::ActiveRecordError => e
+      abort "The Solid Queue database is needed to analyze the copied files (run bin/rails db:prepare first): #{e.message}"
+    end
+
     tenants = ENV['TENANT'] ? [ENV['TENANT']] : Ekylibre::Tenant.list
     tenants.each do |tenant|
       Ekylibre::Tenant.switch(tenant) do
@@ -30,7 +37,13 @@ namespace :attachments do
           copied = missing = 0
           scope.find_each do |record|
             file_name = record["#{name}_file_name"]
-            path = root.join(paperclip_paths[name].call(record, File.extname(file_name)))
+            # Paperclip named the directory after the STI class or its base
+            # class, and stored files without extension as `original.`
+            candidates = [record, record.becomes(record.class.base_class)].uniq(&:class).flat_map do |owner|
+              path = root.join(paperclip_paths[name].call(owner, File.extname(file_name)))
+              File.extname(file_name).empty? ? [path, Pathname.new("#{path}.")] : [path]
+            end
+            path = candidates.find(&:exist?) || candidates.first
             unless path.exist?
               missing += 1
               next

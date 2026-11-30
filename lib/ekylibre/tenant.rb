@@ -483,6 +483,7 @@ module Ekylibre
             if files_path.exist?
               puts 'Restoring files...' if verbose
               FileUtils.rm_rf private_directory
+              FileUtils.mkdir_p private_directory.dirname
               FileUtils.mv files_path, private_directory
             else
               puts 'No files to restore' if verbose
