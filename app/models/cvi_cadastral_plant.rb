@@ -97,4 +97,18 @@ class CviCadastralPlant < ApplicationRecord
   def updated?
     created_at != updated_at
   end
+
+  # Lexicon datasets read from the Lexicon API (config/lexicon.yml): the
+  # association would query the empty local table
+  def land_parcel
+    return super unless RegisteredCadastralParcel.remote?
+
+    land_parcel_id && RegisteredCadastralParcel.find_by(id: land_parcel_id)
+  end
+
+  def designation_of_origin
+    return super unless RegisteredQualityAndOriginSign.remote?
+
+    designation_of_origin_id && RegisteredQualityAndOriginSign.find_by(id: designation_of_origin_id)
+  end
 end

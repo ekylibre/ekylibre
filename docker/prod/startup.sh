@@ -14,19 +14,11 @@ bundle exec rake db:prepare
 
 DB_URI="postgres://${DB_USERNAME}:${DB_PASSWORD}@${DB_HOST}/${DB_PROD_NAME}"
 
-LEXICON_LOADED=$(psql -qtAX -d "$DB_URI" -c "SELECT EXISTS (SELECT 1 FROM information_schema.schemata WHERE schema_name='lexicon');")
-
-if [ "$LEXICON_LOADED" = "f" ]; then
-  echo "==LOAD LEXICON (premier demarrage — peut prendre 5-10 min)=="
-  bundle exec rake lexicon:load
-else
-  LOADED_VER=$(psql -qtAX -d "$DB_URI" -c "SELECT version FROM lexicon.version;")
-  WANTED_VER=$(cat .lexicon-version)
-  if [ "$LOADED_VER" != "$WANTED_VER" ]; then
-    echo "==UPDATE LEXICON ($LOADED_VER -> $WANTED_VER)=="
-    bundle exec rake lexicon:load
-  fi
-fi
+# Reference data: the small datasets of config/lexicon.yml are loaded from the
+# Lexicon package repository, again only when it designates new versions; the
+# big geographic ones are read from the Lexicon API (LEXICON_API_URL).
+echo "==LEXICON=="
+bundle exec rake lexicon:update || echo "Lexicon could not be updated, the loaded data is kept"
 
 echo "==START PUMA=="
 rm -f tmp/pids/server.pid

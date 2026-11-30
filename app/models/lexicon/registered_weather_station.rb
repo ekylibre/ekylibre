@@ -35,6 +35,7 @@
 #
 class RegisteredWeatherStation < LexiconRecord
   include Lexiconable
+  include Ekylibre::Lexicon::Remote::Dataset
   include Ekylibre::Record::HasShape
 
   has_geometry :centroid, type: :point
@@ -62,4 +63,6 @@ class RegisteredWeatherStation < LexiconRecord
     "#{reference_name} - #{station_name}"
   end
 
+  # Read from the Lexicon API while the table is empty (config/lexicon.yml)
+  remote_dataset!
 end

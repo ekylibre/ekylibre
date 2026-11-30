@@ -32,6 +32,10 @@
 #
 class RegisteredGraphicParcel < LexiconRecord
   include Lexiconable
+  include Ekylibre::Lexicon::Remote::Dataset
 
   has_geometry :shape
+
+  # Read from the Lexicon API while the table is empty (config/lexicon.yml)
+  remote_dataset!
 end

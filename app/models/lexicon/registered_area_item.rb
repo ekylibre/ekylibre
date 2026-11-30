@@ -34,6 +34,7 @@
 #
 class RegisteredAreaItem < LexiconRecord
   include Lexiconable
+  include Ekylibre::Lexicon::Remote::Dataset
   include Ekylibre::Record::HasShape
 
   has_geometry :shape
@@ -68,4 +69,7 @@ class RegisteredAreaItem < LexiconRecord
   def geometry
     shape || lines || point
   end
+
+  # Read from the Lexicon API while the table is empty (config/lexicon.yml)
+  remote_dataset!
 end

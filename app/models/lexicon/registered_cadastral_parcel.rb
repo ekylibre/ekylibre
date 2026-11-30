@@ -36,6 +36,7 @@
 #
 class RegisteredCadastralParcel < LexiconRecord
   include Lexiconable
+  include Ekylibre::Lexicon::Remote::Dataset
   include Ekylibre::Record::HasShape
   has_many :cadastral_prices, class_name: 'RegisteredCadastralPrice', foreign_key: :cadastral_parcel_id, dependent: :restrict_with_exception
   has_many :cvi_cadastral_plants, foreign_key: :land_parcel_id, inverse_of: :land_parcel
@@ -69,4 +70,6 @@ class RegisteredCadastralParcel < LexiconRecord
     end
   end
 
+  # Read from the Lexicon API while the table is empty (config/lexicon.yml)
+  remote_dataset!
 end

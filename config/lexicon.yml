@@ -1,0 +1,58 @@
+# Lexicon reference data (https://lexicon.osfarm.org)
+#
+# `local` datasources are loaded in the `lexicon` schema by `rake lexicon:load`
+# from the package repository (LEXICON_PACKAGES_URL, by default the public one).
+# They are small and read in joins all over the application.
+#
+# `remote` datasources are never loaded: the models of their tables ask the
+# Lexicon API (LEXICON_API_URL) for the few records a page needs (see
+# Lexicon::Remote). Loading one of them anyway (bundle `around`, or listing it
+# under `local`) makes its models read the local table again.
+#
+# `members` datasources are reserved to the members of OSFarm: they are loaded
+# only with an API key (LEXICON_API_KEY) giving access to the bundle named by
+# LEXICON_BUNDLE (default `ekylibre`); without key they are skipped.
+local:
+  - administrative_areas
+  - agricultural_pictures
+  - budgets
+  - chart_of_accounts
+  - enterprise_classifications
+  - eu_market_prices
+  - intervention_models
+  - legal_positions
+  - phenological_stages
+  - phytosanitary
+  - prices
+  - production_documentations
+  - productions
+  - protected_water_zones
+  - seed_varieties
+  - soil
+  - taxonomy
+  - technical_workflow_sequences
+  - technical_workflows
+  - units
+  - user_roles
+  - variants
+
+members:
+  - agroedi
+  - fertilizers
+  - phytosanitary_prices
+  - seeds
+  - vine_varieties
+
+remote:
+  - cadastral_prices
+  - cadastre
+  - cap_beneficiaries
+  - enterprises
+  - graphic_parcels
+  - hydrography
+  - msa_populations
+  - postal_codes
+  - protected_natural_zones
+  - quality_and_origin_signs
+  - rica
+  - weather

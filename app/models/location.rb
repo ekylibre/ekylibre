@@ -45,4 +45,12 @@ class Location < ApplicationRecord
   # ]VALIDATORS]
 
   delegate :city_name, to: :registered_postal_zone
+
+  # Lexicon datasets read from the Lexicon API (config/lexicon.yml): the
+  # association would query the empty local table
+  def registered_postal_zone
+    return super unless RegisteredPostalCode.remote?
+
+    registered_postal_zone_id && RegisteredPostalCode.find_by(id: registered_postal_zone_id)
+  end
 end

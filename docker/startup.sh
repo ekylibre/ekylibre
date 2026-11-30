@@ -25,20 +25,11 @@ fi
 
 DB_URI="postgres://${DB_USERNAME}:${DB_PASSWORD}@${DB_HOST}/${DB_NAME}"
 
-LEXICON_LOADED=$(psql -qtAX -d $DB_URI -c "SELECT EXISTS (SELECT 1 FROM information_schema.schemata WHERE schema_name = 'lexicon');")
-
-if [ $LEXICON_LOADED == 'f' ]; then
-    echo "==LOAD LEXICON=="
-    bundle exec rake lexicon:load
-else
-    LEXICON_LOADED_VERSION=$(psql -qtAX -d $DB_URI -c "SELECT version FROM lexicon.version;")
-    LEXICON_VERSION=$(cat .lexicon-version)
-
-    if [ $LEXICON_LOADED_VERSION != $LEXICON_VERSION ]; then
-        echo "==LOAD LEXICON=="
-        bundle exec rake lexicon:load
-    fi
-fi
+# Reference data: the small datasets of config/lexicon.yml are loaded from the
+# Lexicon package repository, again only when it designates new versions; the
+# big geographic ones are read from the Lexicon API (LEXICON_API_URL).
+echo "==LEXICON=="
+bundle exec rake lexicon:update || echo "Lexicon could not be updated, the loaded data is kept"
 
 if [ $RAILS_ENV == "production" ]; then
    echo "==START PUMA=="
