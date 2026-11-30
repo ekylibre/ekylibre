@@ -4,6 +4,8 @@ import { selectorFor } from 'lib/selector';
 import http from 'lib/http';
 import { mapEditorFor } from 'lib/map_editor';
 import _ from 'lodash';
+import { MasterProductionService } from 'services/masterProductionService';
+import { CultivableZoneService } from 'services/cultivableZoneService';
 
 // Activity production form: the support shape follows the cultivable zone,
 // the usage follows the production nature, the period follows the campaign,
@@ -52,7 +54,7 @@ export default class extends Controller {
     }
 
     setUsage(referenceName) {
-        new window.ekylibre.MasterProductionService().get(referenceName).then((production) => {
+        new MasterProductionService().get(referenceName).then((production) => {
             if (production.usage !== undefined) this.element.querySelector('#activity_production_usage').value = production.usage;
         });
     }
@@ -71,7 +73,7 @@ export default class extends Controller {
 
     editOnMap(zoneId) {
         const editor = mapEditorFor(this.element.querySelector('#activity_production_support_shape'));
-        new window.ekylibre.CultivableZoneService().get(zoneId).then((zone) => editor && editor.edit(zone.shape, true));
+        new CultivableZoneService().get(zoneId).then((zone) => editor && editor.edit(zone.shape, true));
     }
 
     showLoader() {

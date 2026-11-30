@@ -110,15 +110,21 @@ export function submitDialogForm(target) {
     const frameId = form.getAttribute('data-dialog');
     const frame = document.getElementById(frameId);
     const settings = settingsOf.get(frame) || { header: 'X-Return-Code' };
-    // Fields without the files, like the former jQuery serialize()
-    const body = serializeForm(form);
-    body.set('dialog', frameId);
     const method = (form.getAttribute('method') || 'POST').toUpperCase();
     // HTML expected (an XHR Accept listing JSON first would be served JSON)
     const headers = { Accept: 'text/html, */*; q=0.01' };
-    const request = method === 'GET'
-        ? http.request({ method, url: `${form.action}${form.action.includes('?') ? '&' : '?'}${body}`, headers })
-        : http.request({ method, url: form.action, data: body, headers });
+    let request;
+    if (method === 'GET') {
+        // Query string without the files
+        const params = serializeForm(form);
+        params.set('dialog', frameId);
+        request = http.request({ method, url: `${form.action}${form.action.includes('?') ? '&' : '?'}${params}`, headers });
+    } else {
+        // Multipart body: file fields are sent too
+        const body = new FormData(form);
+        body.set('dialog', frameId);
+        request = http.request({ method, url: form.action, data: body, headers });
+    }
     request.then((response) => {
         const xhr = { status: response.status, headers: response.headers, responseText: typeof response.data === 'string' ? response.data : JSON.stringify(response.data), getResponseHeader: (name) => response.headers[name.toLowerCase()] };
         const returnCode = xhr.getResponseHeader(settings.header);

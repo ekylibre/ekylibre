@@ -10,7 +10,7 @@ module Backend
       return render(json: { error: 'unauthorized' }, status: :unauthorized) unless current_user
 
       user = current_user
-      tenant = Apartment::Tenant.current
+      tenant = Ekylibre::Tenant.current
 
       render json: {
         ws_url: duke_ws_url,

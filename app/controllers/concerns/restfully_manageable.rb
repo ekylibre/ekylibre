@@ -80,13 +80,27 @@ module RestfullyManageable
     end
 
     # Resolves a redirection option (:show, :index, Symbol method, Hash, Proc)
-    def restfully_url(value, record)
+    #
+    # With deferred: true (record not saved yet), Procs receiving the record
+    # are wrapped to be called by save_and_redirect with the saved record.
+    def restfully_url(value, record, deferred: false)
       case value
       when :show then { action: :show, id: ->(saved) { saved.id } }
       when :index then { action: :index }
       when :back then :back
       when Symbol then send(value)
-      else restfully_value(value, record)
+      else deferred ? restfully_deferred_value(value) : restfully_value(value, record)
+      end
+    end
+
+    def restfully_deferred_value(value)
+      case value
+      when Proc
+        value.arity.zero? ? instance_exec(&value) : ->(saved) { instance_exec(saved, &value) }
+      when Hash
+        value.transform_values { |v| restfully_deferred_value(v) }
+      else
+        value
       end
     end
 
@@ -222,7 +236,7 @@ module RestfullyManageable
           url = if params[:create_and_continue]
                   { action: :new, continue: true }.merge(continue_attributes.map { |attr| [attr, record.public_send(attr)] }.to_h)
                 else
-                  params[:redirect] || restfully_url(config.after_save_url, record)
+                  params[:redirect] || restfully_url(config.after_save_url, record, deferred: true)
                 end
           notify = if config.notify_after_save
                      :record_x_created

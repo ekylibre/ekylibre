@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { openDialog } from 'components/dialog';
 
 // "Notify accountant" action of the financial year exchanges lists: opens the
 // notification dialog of the exchange of the row (former
@@ -8,6 +9,6 @@ export default class extends Controller {
         event.preventDefault();
         const row = event.target.closest('tr');
         const exchangeId = row ? row.dataset.id : undefined;
-        window.ekylibre.Dialog.open(`/backend/financial-year-exchanges/${exchangeId}/notify_accountant_modal`);
+        openDialog(`/backend/financial-year-exchanges/${exchangeId}/notify_accountant_modal`);
     }
 }

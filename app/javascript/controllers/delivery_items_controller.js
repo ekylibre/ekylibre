@@ -17,11 +17,11 @@ export default class extends Controller {
     connect() {
         this.unbinds = Object.entries(MODES).map(([selector, block]) => {
             all(this.element, selector).forEach((input) => this.showMode(input, selector, block));
-            return on(this.element, 'click', selector, (_event, input) => this.showMode(input, selector, block));
+            return on(document, 'click', selector, (_event, input) => this.showMode(input, selector, block));
         });
         this.unbinds.push(
-            on(this.element, 'selector:set', '*[data-product-of-delivery-item]', (event, element) => this.productChanged(element, selectorDetail(event).wasInitializing)),
-            on(this.element, 'click', '.item-parted', (_event, parted) => {
+            on(document, 'selector:set', '*[data-product-of-delivery-item]', (event, element) => this.productChanged(element, selectorDetail(event).wasInitializing)),
+            on(document, 'click', '.item-parted', (_event, parted) => {
                 all(parted.closest('.delivery-item'), '.item-quantifier').forEach((quantifier) => quantifier.classList.toggle('hidden', !parted.checked));
             }),
         );

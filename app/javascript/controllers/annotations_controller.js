@@ -5,7 +5,7 @@ import { hide, on, query, show } from 'lib/dom';
 // looked for in the closest data-use-closest element (former backend/trade.js)
 export default class extends Controller {
     connect() {
-        this.unbind = on(this.element, 'click', 'a[data-annotate]', (event, link) => {
+        this.unbind = on(document, 'click', 'a[data-annotate]', (event, link) => {
             event.preventDefault();
             event.stopPropagation();
             const scope = link.dataset.useClosest ? link.closest(link.dataset.useClosest) : document.documentElement;

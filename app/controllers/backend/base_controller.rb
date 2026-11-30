@@ -159,6 +159,7 @@ module Backend
             record = record.becomes(record.type.constantize)
           end
           record.reload
+          url = url.call(record) if url.is_a?(Proc)
           if url.is_a? Hash
             url.each do |k, v|
               url[k] = (v.is_a?(Proc) ? (v.arity.zero? ? record.instance_exec(&v) : v.call(record)) : v)

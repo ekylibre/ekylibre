@@ -19,6 +19,35 @@ module Ekylibre
       assert_not Ekylibre::Tenant.exist?('foobarbaz')
     end
 
+    def test_reserved_names
+      assert_raises(Ekylibre::TenantError) { Ekylibre::Tenant.create('storage') }
+      assert_not Ekylibre::Tenant.exist?('storage')
+    end
+
+    def test_attachments_follow_the_tenant
+      Ekylibre::Tenant.create('foobar')
+      blob = Ekylibre::Tenant.switch('foobar') do
+        ActiveStorage::Blob.create_and_upload!(io: StringIO.new('content'), filename: 'note.txt')
+      end
+      assert blob.key.start_with?('foobar/')
+      assert Ekylibre::Tenant.storage_directory('foobar').exist?
+
+      Ekylibre::Tenant.rename('foobar', 'foobaz')
+      Ekylibre::Tenant.switch('foobaz') do
+        renamed = ActiveStorage::Blob.find(blob.id)
+        assert renamed.key.start_with?('foobaz/'), "Key must follow the tenant: #{renamed.key}"
+        assert_equal 'content', renamed.download
+      end
+      assert_not Ekylibre::Tenant.storage_directory('foobar').exist?
+
+      Ekylibre::Tenant.drop('foobaz')
+      assert_not Ekylibre::Tenant.storage_directory('foobaz').exist?, 'Attachments must be dropped with the tenant'
+    ensure
+      Ekylibre::Tenant.drop('foobar') if Ekylibre::Tenant.exist?('foobar')
+      Ekylibre::Tenant.drop('foobaz') if Ekylibre::Tenant.exist?('foobaz')
+      Ekylibre::Tenant.switch!('test')
+    end
+
     def test_backup_v3
       # We use public schema because outside dump is not possible outside
       # of a transaction. So we backup an existing schema

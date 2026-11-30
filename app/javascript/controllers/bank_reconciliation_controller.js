@@ -1,18 +1,18 @@
 import { Controller } from '@hotwired/stimulus';
 import { on } from 'lib/dom';
 import { eventDetail } from 'lib/ujs';
-import { BankReconciliation } from 'lib/bank_reconciliation';
+import { BankReconciliation, currentReconciliation, setCurrentReconciliation } from 'lib/bank_reconciliation';
 import moment from 'moment';
 
 // Bank reconciliation list: lines are selected, lettered, completed or
 // removed, the list scrolls to the item given by scroll_to (former
-// backend/bank_statements.js). The reconciliation stays available as
-// ekylibre.bankReconciliation for the new line date pickers.
+// backend/bank_statements.js). The reconciliation is the current one of the
+// page for the new line date pickers (currentReconciliation).
 export default class extends Controller {
     connect() {
         const reconciliation = new BankReconciliation(parseInt(this.element.dataset.currencyPrecision, 10));
         this.reconciliation = reconciliation;
-        window.ekylibre.bankReconciliation = reconciliation;
+        setCurrentReconciliation(reconciliation);
         const bind = (events, selector, handler) => on(this.element, events, selector, handler);
         const lineAction = (method) => (event, link) => {
             event.preventDefault();
@@ -50,7 +50,7 @@ export default class extends Controller {
 
     disconnect() {
         this.unbinds.forEach((unbind) => unbind());
-        if (window.ekylibre.bankReconciliation === this.reconciliation) window.ekylibre.bankReconciliation = null;
+        if (currentReconciliation() === this.reconciliation) setCurrentReconciliation(null);
     }
 
     setPeriod(value) {

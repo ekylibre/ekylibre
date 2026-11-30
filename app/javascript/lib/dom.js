@@ -194,14 +194,25 @@ export function parseElements(html) {
 // Elements matching a selector given by the markup (data attributes), which
 // can use the jQuery :visible and :hidden pseudo-classes
 const PSEUDOS = /:(visible|hidden)(?![\w-])/g;
+const HAS_PSEUDO = new RegExp(PSEUDOS.source);
 
 export function cssSelector(selector) {
     return String(selector).replace(PSEUDOS, '');
 }
 
+// Document order of two elements, for Array#sort
+const byDocumentOrder = (a, b) => {
+    if (a === b) return 0;
+    // eslint-disable-next-line no-bitwise
+    return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+};
+
 export function query(selector, root = document) {
     if (!selector) return [];
-    const parts = String(selector).split(',').map((part) => part.trim()).filter(Boolean);
+    const text = String(selector);
+    // Native selector (already in document order) without the pseudo-classes
+    if (!HAS_PSEUDO.test(text)) return [...root.querySelectorAll(text)];
+    const parts = text.split(',').map((part) => part.trim()).filter(Boolean);
     const found = new Set();
     parts.forEach((part) => {
         const pseudos = [...part.matchAll(PSEUDOS)].map((match) => match[1]);
@@ -210,7 +221,8 @@ export function query(selector, root = document) {
         if (pseudos.includes('hidden')) matches = matches.filter((element) => !isVisible(element));
         matches.forEach((element) => found.add(element));
     });
-    return [...(root === document ? document.querySelectorAll('*') : root.querySelectorAll('*'))].filter((element) => found.has(element));
+    // A single part is already in document order
+    return parts.length === 1 ? [...found] : [...found].sort(byDocumentOrder);
 }
 
 // Deep merge of plain objects and arrays into the target (jQuery

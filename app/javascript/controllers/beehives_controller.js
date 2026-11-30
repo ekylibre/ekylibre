@@ -9,7 +9,7 @@ import http from 'lib/http';
 // new boxes and cells, reset (former backend/beehive.js)
 export default class extends Controller {
     connect() {
-        const task = (name, action) => on(this.element, 'click', `a[href][data-beehive-task='${name}']`, (event, link) => {
+        const task = (name, action) => on(document, 'click', `a[href][data-beehive-task='${name}']`, (event, link) => {
             event.preventDefault();
             event.stopPropagation();
             const beehive = document.querySelector(link.getAttribute('href'));
@@ -21,7 +21,7 @@ export default class extends Controller {
             task('new-box', (beehive) => this.addBox(beehive)),
             task('new-cell', (beehive) => this.addCell(beehive)),
             task('reset', (beehive) => this.reset(beehive)),
-            on(this.element, 'click', "*[data-beehive-cell] a[href][data-beehive-remove='cell']", (event, link) => {
+            on(document, 'click', "*[data-beehive-cell] a[href][data-beehive-remove='cell']", (event, link) => {
                 event.preventDefault();
                 event.stopPropagation();
                 link.closest('*[data-beehive-cell]').remove();

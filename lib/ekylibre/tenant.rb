@@ -10,6 +10,9 @@ module Ekylibre
   class Tenant
     AGGREGATION_NAME = '__all__'.freeze
     AGG_TABLES_NAME = %w[activities activity_productions pfi_campaigns_activities_interventions interventions intervention_parameters products product_nature_variants].freeze
+    # Names which cannot be given to a tenant: subdomains of other services
+    # and directories of private/ (storage holds the Active Storage files)
+    RESERVED_NAMES = %w[admin duke traccar ekylibre storage public].freeze
 
     class << self
       # Tests existence of a tenant
@@ -34,6 +37,17 @@ module Ekylibre
         name
       end
 
+      # Returns the name of the current tenant (the default schema name
+      # outside of any tenant), nil if none
+      def current_name
+        Apartment::Tenant.current.presence
+      end
+
+      # Tests if the name is the default schema (no tenant selected)
+      def default?(name)
+        name.to_s == Apartment.default_tenant.to_s
+      end
+
       def host
         "#{current}.#{ENV['HOST_DOMAIN_NAME'] || 'example.org'}"
       end
@@ -44,11 +58,25 @@ module Ekylibre
         Ekylibre.root.join('private', name || current)
       end
 
+      # Returns the directory of the Active Storage files of the tenant (see
+      # ActiveStorage::Service::TenantDiskService), nil with another service
+      def storage_directory(name = nil)
+        service = ActiveStorage::Blob.service
+        return nil unless defined?(ActiveStorage::Service::TenantDiskService) && service.is_a?(ActiveStorage::Service::TenantDiskService)
+
+        Pathname.new(service.root).expand_path(Rails.root).join(name || current)
+      end
+
+      def reserved?(name)
+        RESERVED_NAMES.include?(name.to_s)
+      end
+
       # Create a new tenant with tables and co
       def create(name)
         name = name.to_s
         check!(name)
         raise TenantError.new('Already existing tenant') if exist?(name)
+        raise TenantError.new("Reserved tenant name: #{name}") if reserved?(name)
 
         add(name)
         Apartment::Tenant.create(name)
@@ -93,7 +121,10 @@ module Ekylibre
         raise TenantError.new("Unexistent tenant: #{name}") unless exist?(name)
 
         Apartment::Tenant.drop(name) if Apartment.connection.schema_exists? name
-        FileUtils.rm_rf private_directory(name) unless options[:keep_files]
+        unless options[:keep_files]
+          FileUtils.rm_rf private_directory(name)
+          FileUtils.rm_rf storage_directory(name) if storage_directory(name)
+        end
         @list[env].delete(name)
         write
       end
@@ -111,15 +142,19 @@ module Ekylibre
         check!(old)
         raise TenantError.new("Unexistent tenant: #{old}") unless Apartment.connection.schema_exists?(old)
         raise TenantError.new("Tenant already exists: #{new}") if Apartment.connection.schema_exists?(new)
+        raise TenantError.new("Reserved tenant name: #{new}") if reserved?(new)
 
         ActiveRecord::Base.connection.execute("ALTER SCHEMA #{old.to_s.inspect} RENAME TO #{new.to_s.inspect};")
-        if private_directory(old).exist?
-          FileUtils.rm_rf(private_directory(new))
-          FileUtils.mv(private_directory(old), private_directory(new))
+        [private_directory(old), storage_directory(old)].zip([private_directory(new), storage_directory(new)]).each do |from, to|
+          next unless from&.exist?
+
+          FileUtils.rm_rf(to)
+          FileUtils.mv(from, to)
         end
         @list[env].delete(old.to_s)
         @list[env] << new.to_s
         write
+        switch(new.to_s) { rekey_blobs!(old.to_s, new.to_s) }
       end
 
       # Dump database and files data to a zip archive with specific places
@@ -148,7 +183,7 @@ module Ekylibre
 
         puts "Decompressing #{archive_file.basename} to #{archive_path.basename}..." if verbose
 
-        system "unzip -d #{archive_path} #{archive_file} > /dev/null"
+        system('unzip', '-q', '-d', archive_path.to_s, archive_file.to_s, exception: true)
 
         puts 'Checking archive...' if verbose
         if !archive_path.join('manifest.yml').exist?
@@ -444,6 +479,7 @@ module Ekylibre
             archive_path = destination_path.join("#{name}-dump")
             tables_path = archive_path.join('tables')
             files_path = archive_path.join('files')
+            storage_path = archive_path.join('storage')
 
             FileUtils.rm_rf(archive_path)
             FileUtils.mkdir_p(archive_path)
@@ -454,6 +490,7 @@ module Ekylibre
             version = yield(dump_options)
 
             dump_files(files_path)
+            dump_storage(storage_path)
             dump_mimetype(archive_path)
             dump_manifest(archive_path, version, name, options)
 
@@ -468,6 +505,7 @@ module Ekylibre
 
           tables_path = archive_path.join('tables')
           files_path = archive_path.join('files')
+          storage_path = archive_path.join('storage')
 
           manifest = YAML.safe_load_file(archive_path.join('manifest.yml'), permitted_classes: [Date, Time, Symbol, ActiveSupport::TimeWithZone, ActiveSupport::TimeZone], aliases: true).symbolize_keys
 
@@ -490,6 +528,12 @@ module Ekylibre
             else
               puts 'No files to restore' if verbose
             end
+            if storage_path.exist? && storage_directory
+              puts 'Restoring attachments...' if verbose
+              FileUtils.rm_rf storage_directory
+              FileUtils.mkdir_p storage_directory.dirname
+              FileUtils.mv storage_path, storage_directory
+            end
 
             puts 'Restoring database and migrating...' if verbose
             restore_options = options.merge(
@@ -499,6 +543,9 @@ module Ekylibre
               verbose: verbose
             )
             yield(restore_options)
+            # Blob keys start with the name of the dumped tenant
+            original = manifest[:tenant].to_s
+            rekey_blobs!(original, name) if original.present? && original != name
             puts 'Restored!' if verbose
           end
 
@@ -530,6 +577,24 @@ module Ekylibre
 
           FileUtils.mkdir_p(files_path.dirname)
           FileUtils.cp_r(private_directory.to_s, files_path.to_s)
+        end
+
+        # Active Storage files of the current tenant
+        def dump_storage(storage_path)
+          directory = storage_directory
+          return unless directory&.exist?
+
+          FileUtils.cp_r(directory.to_s, storage_path.to_s)
+        end
+
+        # Blob keys are prefixed by the tenant name ("<tenant>/<token>"), the
+        # files are found with it: keys follow the renamed or restored tenant
+        def rekey_blobs!(from, to)
+          return unless ActiveRecord::Base.connection.table_exists?('active_storage_blobs')
+
+          prefix = ActiveRecord::Base.sanitize_sql_like("#{from}/")
+          ActiveStorage::Blob.where('key LIKE ?', "#{prefix}%")
+                             .update_all(['key = ? || substring(key FROM ?)', "#{to}/", from.length + 2])
         end
 
         def dump_tables_v2(options)

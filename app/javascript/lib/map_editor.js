@@ -1,5 +1,5 @@
 import { defineWidget, setUpWidget, widgetFor } from 'lib/widget';
-import { eventDetail } from 'lib/ujs';
+import { eventDetail, handleRemote } from 'lib/ujs';
 import { data, dispatch, extend, hide, isVisible, on, show, toggle } from 'lib/dom';
 import http from 'lib/http';
 import L from 'leaflet';
@@ -67,11 +67,18 @@ export function setUpMapEditor(element, options) {
     }
   };
 
-  // allow to inject jquery objects and interpolate
+  // Replaces the content of the modal body with a node or HTML. HTML is
+  // parsed out of the document: the map may be inside a form, where the
+  // parser would drop a nested form (the importer form)
   L.Map.Modal.prototype.reloadContent = function(content) {
     this._getInnerContentContainer().querySelectorAll('.modal-body').forEach((body) => {
-      body.replaceChildren();
-      if (content instanceof Node) { body.append(content); } else { body.insertAdjacentHTML('beforeend', content); }
+      if (content instanceof Node) {
+        body.replaceChildren(content);
+      } else {
+        const template = document.createElement('template');
+        template.innerHTML = content;
+        body.replaceChildren(template.content);
+      }
     });
     return this.update();
   };
@@ -1121,6 +1128,8 @@ export function setUpMapEditor(element, options) {
               modal.reloadContent(this.options.controls.importers.content);
 
               const container = modal._container;
+              // Listeners of a previous opening are removed first
+              (this.importerUnbinds || []).forEach((unbind) => unbind());
               this.importerUnbinds = [
                 on(container, 'click', '*[data-editor-submit]', (e) => {
                   e.preventDefault();
@@ -1130,12 +1139,16 @@ export function setUpMapEditor(element, options) {
                   e.preventDefault();
                   modal.hide();
                 }),
-                on(container, 'submit', 'form[data-importer-form]', (_e, form) => {
+                // Sent here: the map can be inside a form, the submit event
+                // of the nested importer form does not reach lib/ujs then
+                on(container, 'submit', 'form[data-importer-form]', (e, form) => {
+                  e.preventDefault();
                   form.querySelectorAll('[data-importer-spinner]').forEach((spinner) => spinner.classList.add('active'));
+                  handleRemote(form);
                 }),
               ];
 
-              return on(container, 'ajax:complete', 'form[data-importer-form]', (e) => {
+              this.importerUnbinds.push(on(container, 'ajax:complete', 'form[data-importer-form]', (e) => {
                 const [data] = eventDetail(e);
                 const parser = new DOMParser();
                 const kml = parser.parseFromString(data.responseText.trim(), 'text/xml');
@@ -1151,13 +1164,11 @@ export function setUpMapEditor(element, options) {
 
 
                 return this.navigateToLayer(this.edition);
-              });
+              }));
             },
 
-            onHide(evt) {
-              const {
-                modal
-              } = evt;
+            // Arrow function: Leaflet calls it with the map as this
+            onHide: () => {
               (this.importerUnbinds || []).forEach((unbind) => unbind());
               this.importerUnbinds = [];
               return true;

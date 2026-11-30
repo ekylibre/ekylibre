@@ -22,19 +22,19 @@ function stripDecimals(input, digits) {
 export default class extends Controller {
     connect() {
         this.unbinds = [
-            on(this.element, 'keyup', '[data-trade-component=amount], [data-trade-component=pretax_amount], [data-trade-component=unit_pretax_amount]', (_event, input) => {
+            on(document, 'keyup', '[data-trade-component=amount], [data-trade-component=pretax_amount], [data-trade-component=unit_pretax_amount]', (_event, input) => {
                 const digits = DECIMALS[input.dataset.tradeComponent];
                 if (digits) stripDecimals(input, digits);
             }),
-            on(this.element, 'keyup change', 'form *[data-trade-item] *[data-trade-component]', (_event, component) => {
+            on(document, 'keyup change', 'form *[data-trade-item] *[data-trade-component]', (_event, component) => {
                 const item = component.closest('*[data-trade-item]');
                 compute(item.dataset.tradeItem, item, component);
             }),
-            on(this.element, 'change', '*[data-compute-from]', (_event, element) => {
+            on(document, 'change', '*[data-compute-from]', (_event, element) => {
                 const item = element.closest('*[data-trade-item]');
                 if (item) item.querySelectorAll('*[data-compute-from-updater]').forEach((updater) => { updater.value = element.dataset.computeFrom; });
             }),
-            on(this.element, 'selector:change', '*[data-variant-of-deal-item]', (event, element) => updateValues(element, selectorDetail(event).wasInitializing)),
+            on(document, 'selector:change', '*[data-variant-of-deal-item]', (event, element) => updateValues(element, selectorDetail(event).wasInitializing)),
         ];
     }
 

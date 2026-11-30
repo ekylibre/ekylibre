@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { on } from 'lib/dom';
 import { visualizationFor } from 'lib/visualization';
+import { openDialog } from 'components/dialog';
 
 // Rides of a ride set: the intervention buttons get the selected rides,
 // affected rides cannot be selected, and the rides get the color of their map
@@ -81,7 +82,7 @@ export default class extends Controller {
 
     openDialog(event) {
         event.preventDefault();
-        window.ekylibre.Dialog.open(this.requestButton.href, {
+        openDialog(this.requestButton.href, {
             title: this.requestButton.dataset.modalTitle,
             success: (response) => {
                 // The server redirects (see XhrRedirection), followed by lib/http

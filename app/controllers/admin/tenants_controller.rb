@@ -1,6 +1,4 @@
 class Admin::TenantsController < Admin::BaseController
-  RESERVED_TENANT_NAMES = %w[admin duke traccar ekylibre].freeze
-
   def index
     Ekylibre::Tenant.load!
     @tenants = Ekylibre::Tenant.list
@@ -39,7 +37,7 @@ class Admin::TenantsController < Admin::BaseController
       return
     end
 
-    if RESERVED_TENANT_NAMES.include?(name)
+    if Ekylibre::Tenant.reserved?(name)
       render json: { error: "Le nom '#{name}' est réservé et ne peut pas être utilisé." }, status: :unprocessable_entity
       return
     end
@@ -204,9 +202,9 @@ class Admin::TenantsController < Admin::BaseController
     end
 
     def tenant_files_size(name)
-      dir = Ekylibre::Tenant.private_directory(name)
-      return '0 KB' unless dir.exist?
-      bytes = Dir[dir.join('**', '*')].select { |f| File.file?(f) }.sum { |f| File.size(f) }
+      dirs = [Ekylibre::Tenant.private_directory(name), Ekylibre::Tenant.storage_directory(name)].compact.select(&:exist?)
+      return '0 KB' if dirs.empty?
+      bytes = dirs.sum { |dir| Dir[dir.join('**', '*')].select { |f| File.file?(f) }.sum { |f| File.size(f) } }
       format_tenant_size(bytes)
     rescue
       'N/A'

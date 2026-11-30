@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import flatpickr from 'flatpickr';
 import moment from 'moment';
 import { I18n } from 'services/i18n';
+import { currentReconciliation } from 'lib/bank_reconciliation';
 
 // "New line" button of the bank reconciliation: opens a date picker limited
 // to the bank statements periods (data-bank-statement-dates-ranges), the
@@ -14,7 +15,7 @@ export default class extends Controller {
             enable: ranges.map((range) => ({ from: range.start, to: range.end })),
             locale: I18n.locale.slice(0, 2),
             defaultDate: moment.min(ranges.map((range) => moment(range.start))).toDate(),
-            onChange: (selectedDates) => window.ekylibre.bankReconciliation.createBankStatementItem(selectedDates[0]),
+            onChange: (selectedDates) => currentReconciliation()?.createBankStatementItem(selectedDates[0]),
             clickOpens: false,
         });
     }

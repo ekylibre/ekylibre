@@ -11,7 +11,7 @@ import http from 'lib/http';
 // backend/purchase_process/conditioning.js)
 export default class extends Controller {
     connect() {
-        this.unbind = on(this.element, 'selector:change', '[data-conditioning-data-url], [data-variant-selector]', (event, selector) => {
+        this.unbind = on(document, 'selector:change', '[data-conditioning-data-url], [data-variant-selector]', (event, selector) => {
             const { wasInitializing: isInitialization, options = {} } = selectorDetail(event);
             if (selector.dataset.conditioningDataUrl) this.fetchConditioningData(selector);
             if (options.manuallyTriggered || !selector.dataset.variantSelector) return;

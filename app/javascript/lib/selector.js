@@ -14,6 +14,7 @@
 import { closeDialog, dialogSettings, openDialog, setDialogContent } from 'lib/dialog';
 import http from 'lib/http';
 import { query } from 'lib/dom';
+import { openDialog as openFormDialog } from 'components/dialog';
 
 const instances = new WeakMap();
 const elementOf = (target) => target;
@@ -306,7 +307,7 @@ export class Selector {
         if (selected.matches('[data-item-label][data-item-id]')) {
             this.select(selected.dataset.itemId, selected.dataset.itemLabel, true, selected);
         } else if (selected.matches('[data-new-item]')) {
-            window.ekylibre.Dialog.open(this.element.dataset.selectorNewItem, {
+            openFormDialog(this.element.dataset.selectorNewItem, {
                 success: (response) => this.set(response.headers['x-saved-record-id'], true),
                 error: (response) => console.error('Selector dialog error', response),
             });

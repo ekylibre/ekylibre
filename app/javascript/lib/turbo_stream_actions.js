@@ -6,7 +6,7 @@ import { dispatch } from 'lib/dom';
 const { StreamActions } = Turbo;
 
 // Shows the Bootstrap modal of the target
-StreamActions.show_modal = function showModal() {
+StreamActions.show_modal = function showModalAction() {
     this.targetElements.forEach((element) => showModal(element));
 };
 

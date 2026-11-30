@@ -23,6 +23,17 @@ function formParams(params) {
     return body;
 }
 
+// Reconciliation of the page (set by the bank-reconciliation controller)
+let current = null;
+
+export function currentReconciliation() {
+    return current;
+}
+
+export function setCurrentReconciliation(reconciliation) {
+    current = reconciliation;
+}
+
 export class BankReconciliation {
     constructor(precision) {
         this.precision = precision;

@@ -1,6 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
 import { selectorDetail } from 'lib/selector';
 import { data, dispatch, hide, on, show } from 'lib/dom';
+import { MasterProductionService } from 'services/masterProductionService';
+import { VarietyService } from 'services/varietyService';
+import { CampaignService } from 'services/campaignService';
 
 // Activity form: the production nature sets the period, cycle, varieties and
 // start states, the campaign selector of the heading toolbar sets the campaign
@@ -109,7 +112,7 @@ export default class extends Controller {
         this.resetPerennialInputs();
         this.setProductionPeriod();
         this.setLifeDuration();
-        new window.ekylibre.MasterProductionService().get(referenceName).then((nature) => {
+        new MasterProductionService().get(referenceName).then((nature) => {
             if (nature.started_on_year != null && nature.stopped_on_year != null && nature.started_on && nature.stopped_on) {
                 this.setProductionPeriod(nature.started_on, nature.stopped_on, nature.started_on_year, nature.stopped_on_year);
             }
@@ -140,7 +143,7 @@ export default class extends Controller {
     }
 
     updateVarieties(family) {
-        new window.ekylibre.VarietyService().selection(family).then((varieties) => {
+        new VarietyService().selection(family).then((varieties) => {
             if (varieties.length >= 1) {
                 this.setSelectOptions('select#activity_cultivation_variety', optionsForSelect(varieties, { label: (e) => e.label, value: (e) => e.referenceName }));
             }
@@ -213,7 +216,7 @@ export default class extends Controller {
             const year = parseInt(current.innerText, 10) + step;
             selector.querySelector('#campaign_name').value = year;
             current.innerText = year;
-            new window.ekylibre.CampaignService().getByName(year).then((campaign) => {
+            new CampaignService().getByName(year).then((campaign) => {
                 this.setTacticCampaign(campaign.id);
                 current.dataset.campaignId = campaign.id;
             });

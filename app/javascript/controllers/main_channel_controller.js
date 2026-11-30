@@ -1,6 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 import { cable } from 'lib/cable';
 import { hide, toggle } from 'lib/dom';
+import { notify, setup as setupNotifications } from 'services/notification';
+import { ajax } from 'services/ajax';
 
 // Main channel of the user (data-main-channel-account-value): ends the update
 // jobs spinners and refreshes the notifications menu, with a browser
@@ -36,7 +38,7 @@ export default class extends Controller {
     connect() {
         if (!notificationsSetUp) {
             notificationsSetUp = true;
-            window.ekylibre.notification.setup({ icon: window.EkylibreAssets['icon/ipad.png'] }).catch(() => {});
+            setupNotifications({ icon: window.EkylibreAssets['icon/ipad.png'] }).catch(() => {});
         }
         const { consumer, subscriptions } = cable();
         if (subscriptions.MainChannel || subscriptions.MainChannelPending) return;
@@ -57,7 +59,7 @@ export default class extends Controller {
     }
 
     updateNotifications() {
-        window.ekylibre.ajax.json({ url: '/backend/notifications/unread' }).then((data) => {
+        ajax.json({ url: '/backend/notifications/unread' }).then((data) => {
             const counters = document.querySelectorAll('.notifications-btn__counter');
             const placeholders = document.querySelectorAll('.notifications-menu__placeholder');
             counters.forEach((counter) => {
@@ -72,7 +74,7 @@ export default class extends Controller {
                 window.setTimeout(() => counters.forEach((counter) => counter.classList.remove('notifications-btn__counter--animated')), 2500);
             }
             document.querySelectorAll('.notifications-menu__item').forEach((item) => item.remove());
-            data.unread_notifs.forEach((notification) => window.ekylibre.notification.notify(notification));
+            data.unread_notifs.forEach((notification) => notify(notification));
             placeholders.forEach((placeholder) => placeholder.after(...data.unread_notifs.map(template).reverse()));
         }).catch(() => console.log('unable to display latest notification'));
     }

@@ -16,4 +16,19 @@ class ConfigTest < Ekylibre::Testing::ApplicationTestCase::WithFixtures
   ensure
     blob&.purge
   end
+
+  test 'local paths of attachments are links to absolute paths made once' do
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new('a;b'), filename: 'sheet.ods')
+    paths = Array.new(4) { Thread.new { blob.local_path } }.map(&:value)
+    assert_equal 1, paths.uniq.size
+    link = paths.first
+    assert File.symlink?(link)
+    assert Pathname.new(File.readlink(link)).absolute?, 'The link target must be absolute'
+    assert_equal 'a;b', File.read(blob.local_path)
+    assert_empty Dir.glob("#{link}.*.tmp"), 'No temporary link must be left'
+    blob.purge
+    assert_not File.symlink?(link), 'The link must be removed with the file'
+  ensure
+    blob&.purge if blob&.persisted?
+  end
 end

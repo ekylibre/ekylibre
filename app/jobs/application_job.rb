@@ -7,7 +7,7 @@ class ApplicationJob < ActiveJob::Base
   attr_writer :tenant
 
   def tenant
-    @tenant ||= Apartment::Tenant.current
+    @tenant ||= Ekylibre::Tenant.current_name
   end
 
   def serialize
@@ -20,7 +20,7 @@ class ApplicationJob < ActiveJob::Base
   end
 
   around_perform do |job, block|
-    if job.tenant.blank? || job.tenant == Apartment.default_tenant.to_s
+    if job.tenant.blank? || Ekylibre::Tenant.default?(job.tenant)
       block.call
     else
       Ekylibre::Tenant.switch(job.tenant) { block.call }
