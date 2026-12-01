@@ -11,9 +11,8 @@ namespace :duke_reader do
     )
     abort "Role #{role.inspect} does not exist. Run db/setup/duke_reader.sql first." unless exists
 
-    # Iterate over the tenant schemas Apartment knows about. We do not use
-    # Apartment::Tenant.switch! here because we only need the schema names.
-    tenant_schemas = Apartment.tenant_names.compact.uniq
+    # Iterate over the tenant schemas (only their names are needed, no switch)
+    tenant_schemas = Ekylibre::Tenant.list.compact.uniq
     abort "No tenants configured." if tenant_schemas.empty?
 
     quoted_role = conn.quote_column_name(role)

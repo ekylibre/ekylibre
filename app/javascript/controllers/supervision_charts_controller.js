@@ -41,7 +41,7 @@ export default class extends Controller {
 
     disconnect() {
         window.removeEventListener('resize', this.resize);
-        window.echarts.disconnect(this.group);
+        echarts.disconnect(this.group);
         this.charts.forEach((chart) => chart.dispose());
     }
 

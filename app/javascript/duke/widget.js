@@ -9,6 +9,7 @@
 //       .duke-panel__composer
 
 import { DukeClient } from 'duke/client';
+import http from 'lib/http';
 
 const I18N = {
   title: 'Duke',
@@ -370,20 +371,13 @@ export class DukeWidget {
       const ext = blob.type.includes('ogg') ? 'ogg' : 'webm';
       form.append('audio', blob, `clip.${ext}`);
 
-      const resp = await fetch(this.sttUrl, {
-        method: 'POST',
+      const { data } = await http.post(this.sttUrl, form, {
         headers: {
+          Accept: 'application/json',
           Authorization: `simple-token ${this._auth.email} ${this._auth.token}`,
           'X-Tenant': this._auth.tenant,
         },
-        body: form,
       });
-
-      if (!resp.ok) {
-        this._appendSystem(I18N.micError);
-        return;
-      }
-      const data = await resp.json();
       const text = (data?.text || '').trim();
       if (!text) {
         this._appendSystem(I18N.micNoSpeech);
@@ -443,12 +437,7 @@ export class DukeWidget {
 
     let cfg;
     try {
-      const resp = await fetch(this.configUrl, {
-        credentials: 'same-origin',
-        headers: { Accept: 'application/json' },
-      });
-      if (!resp.ok) throw new Error(`config ${resp.status}`);
-      cfg = await resp.json();
+      ({ data: cfg } = await http.get(this.configUrl, { headers: { Accept: 'application/json' } }));
     } catch (e) {
       this._appendError(I18N.connectionError);
       this.connecting = false;

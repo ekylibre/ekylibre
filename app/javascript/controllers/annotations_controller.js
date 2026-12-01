@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import autosize from 'autosize';
 import { hide, on, query, show } from 'lib/dom';
 
 // Links of the page showing the annotation field given by data-annotate,
@@ -14,7 +15,7 @@ export default class extends Controller {
             show(annotations);
             annotations.forEach((annotation) => annotation.querySelectorAll('textarea').forEach((textarea) => {
                 textarea.focus();
-                window.autosize(textarea);
+                autosize(textarea);
             }));
         });
     }

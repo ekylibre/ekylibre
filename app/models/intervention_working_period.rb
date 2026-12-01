@@ -155,11 +155,11 @@ class InterventionWorkingPeriod < ApplicationRecord
   end
 
   def hours_gap
-    (gap[:day] * 24) + gap[:hour]
+    gap_seconds / 3600
   end
 
   def minutes_gap
-    gap[:minute]
+    (gap_seconds % 3600) / 60
   end
 
   def previous_period
@@ -204,8 +204,8 @@ class InterventionWorkingPeriod < ApplicationRecord
 
   private
 
-    def gap
-      Time.diff(stopped_at, started_at)
+    def gap_seconds
+      (stopped_at - started_at).abs.to_i
     end
 
     def first?

@@ -2,7 +2,9 @@ module Ekylibre
   module Record
     module Acts
       # Picture attached with Active Storage, with thumb (64px), identity
-      # (180px) and contact (720px) JPEG variants
+      # (180px) and contact (720px) JPEG variants. The metadata columns of the
+      # former Paperclip attachment (picture_file_name, …) are kept up to date
+      # like the ones of has_file (Attachable)
       module Picturable
         def self.included(base)
           base.extend(ClassMethods)
@@ -16,6 +18,9 @@ module Ekylibre
               attachable.variant :contact, resize_to_fill: [720, 720], format: :jpg
             end
             validates :picture, attachment_content_type: { with: /\Aimage/ }
+            before_save(if: -> { attachment_changes['picture'].present? }) do
+              store_attachment_metadata('picture')
+            end
             include PictureMethods
           end
         end

@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { Turbo } from '@hotwired/turbo-rails';
 import Sortable from 'sortablejs';
 import { dispatch, on, parseElements } from 'lib/dom';
 import http from 'lib/http';
@@ -76,7 +77,7 @@ export default class extends Controller {
     }
 
     reset(beehive) {
-        http.post(beehive.dataset.beehiveResetUrl).then(() => window.Turbo.visit(window.location.href));
+        http.post(beehive.dataset.beehiveResetUrl).then(() => Turbo.visit(window.location.href));
     }
 
     // Cells are moved by their title between the boxes (SortableJS)

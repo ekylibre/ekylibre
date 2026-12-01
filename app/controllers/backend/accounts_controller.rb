@@ -34,7 +34,7 @@ module Backend
         c[0] += ' AND number LIKE ?'
         c << params[:prefix].to_s+'%'
         end
-        unless params[:period].blank? or params[:period]='all'
+        unless params[:period].blank? || params[:period] == 'all'
           c[0] += " AND id IN (SELECT account_id FROM #{JournalEntryItem.table_name} AS jel JOIN #{JournalEntry.table_name} AS je ON (entry_id=je.id) WHERE "+JournalEntry.period_condition(params[:period], params[:started_on], params[:stopped_on], 'je')+')'
         end
         if params[:state] == 'active'
@@ -88,7 +88,7 @@ module Backend
     end
 
     def self.account_moves_conditions(_options = {})
-      search1 = search_conditions({ journal_entry_item: %i[name debit credit real_debit real_credit], journal_entry: [:number], product_nature_variant: [:name] }, conditions: 'c', variable: -> { params[:b] })
+      search1 = search_conditions({ journal_entry_item: %i[name debit credit real_debit real_credit], journal_entry: [:number], product_nature_variant: [:name] }, conditions: 'c', variable: :b)
       crit2 = journal_period_crit('params')
       crit3 = journal_letter_crit('params')
       crit4 = journal_entries_states_crit('params')

@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import autosize from 'autosize';
 import { Tooltip } from 'bootstrap';
 import { isVisible, on } from 'lib/dom';
 
@@ -53,7 +54,7 @@ export default class extends Controller {
             const inner = document.querySelector('.inner');
             if (inner && localStorage.scrollTop) inner.scrollTop = localStorage.scrollTop;
         } catch (_error) { /* no storage */ }
-        window.autosize(document.querySelectorAll('textarea'));
+        autosize(document.querySelectorAll('textarea'));
         document.querySelectorAll('.fieldset .fieldset-fields').forEach((fields) => {
             if (!fields.querySelector('.error')) return;
             let parent = fields.parentElement;

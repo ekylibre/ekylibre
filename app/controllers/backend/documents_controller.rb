@@ -68,10 +68,12 @@ module Backend
 
     def create
       if params[:document][:file]&.content_type&.match(/image/) || (params[:document][:file]&.size || 0) > 600_000
-        file_params = { path: permitted_params[:file].tempfile.path, filename: permitted_params[:file].original_filename, content_type: permitted_params[:file].content_type }
-        File.open(permitted_params[:file].tempfile.path)
+        # The uploaded file is removed at the end of the request: it is stored
+        # as a blob for the job
+        upload = permitted_params[:file]
+        blob = ActiveStorage::Blob.create_and_upload!(io: upload.tempfile, filename: upload.original_filename, content_type: upload.content_type)
         document_params = permitted_params.to_h.except(:file)
-        ImageDocumentCreationJob.perform_later(document_params, file_params, current_user.id)
+        ImageDocumentCreationJob.perform_later(document_params, blob.signed_id, current_user.id)
         notify_success(:document_in_preparation)
         redirect_to backend_documents_path
       else

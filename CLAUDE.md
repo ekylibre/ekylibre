@@ -63,7 +63,8 @@ TENANT=myfarmer rake tenant:init EMAIL=admin@example.com PASSWORD=secret
 # Drop a tenant
 TENANT=myfarmer rake tenant:drop
 
-# Admin UI (HTTP Basic auth via ADMIN_USERNAME/ADMIN_PASSWORD env vars)
+# Admin UI (HTTP Basic auth via ADMIN_USERNAME/ADMIN_PASSWORD env vars;
+# without them the admin is closed, admin/admin in development and test)
 http://localhost:3000/admin
 ```
 
@@ -177,7 +178,7 @@ Templates use **HAML**. The backend layout (`app/views/layouts/backend.html.haml
 
 ## Attachments
 
-Active Storage (`has_picture` and `has_file`, see `lib/ekylibre/record/acts/{picturable,attachable}.rb`). Blob keys are prefixed by the tenant and the `TenantDisk` service stores files in `private/storage/<tenant>/` (`STORAGE_PATH`, `Ekylibre::Tenant.storage_directory`): tenant dumps (`storage/` in the archive), restores, renames and drops include them, blob keys are rewritten when a tenant is renamed or restored under another name. `storage` and `public` are reserved tenant names (`Ekylibre::Tenant::RESERVED_NAMES`). Former Paperclip files are copied with `rake attachments:migrate_to_active_storage`. Document text and pages count are read with poppler/tesseract.
+Active Storage (`has_picture` and `has_file`, see `lib/ekylibre/record/acts/{picturable,attachable}.rb`). Blob keys are prefixed by the tenant and the `TenantDisk` service stores files in `private/storage/<tenant>/` (`STORAGE_PATH`, `Ekylibre::Tenant.storage_directory`): tenant dumps (`storage/` in the archive), restores, renames and drops include them, blob keys are rewritten when a tenant is renamed or restored under another name. `storage` and `public` are reserved tenant names (`Ekylibre::Tenant::RESERVED_NAMES`). Signed blob ids include the tenant in their purpose (blob ids restart in every schema). The former Paperclip metadata columns (`<name>_file_name`, `_content_type`…) are kept up to date by both `has_file` and `has_picture`. Former Paperclip files are copied with `rake attachments:migrate_to_active_storage`. Document text and pages count are read with poppler/tesseract.
 
 ## Charts
 
@@ -231,7 +232,7 @@ The DeepL script protects `%{...}` and `{{...}}` placeholders, escapes XML chars
 
 ## Background Jobs
 
-**Solid Queue** (`bin/jobs`), with its own `queue` database (Solid Cache and Solid Cable also have their own `cache`/`cable` databases, see `config/database.yml`): their connections are not affected by tenant switching. `ApplicationJob` serializes the current tenant and switches to it around `perform`. Recurring jobs are in `config/recurring.yml`; `ScheduleJob` subclasses run on every tenant. Progress of admin tasks (tenant creation, dumps…) is shared between processes with `Ekylibre::TaskStatus` (Solid Cache). Inspect jobs with `rake job:status`.
+**Solid Queue** (`bin/jobs`), with its own `queue` database (Solid Cache and Solid Cable also have their own `cache`/`cable` databases, see `config/database.yml`): their connections are not affected by tenant switching. Every job (`ActiveJob::Base`, so Active Storage and mailer jobs too, see `config/initializers/active_job_tenant.rb`) serializes the current tenant and switches to it around `perform`. Recurring jobs are in `config/recurring.yml`; `ScheduleJob` subclasses run on every tenant. Progress of admin tasks (tenant creation, dumps…) is shared between processes with `Ekylibre::TaskStatus` (Solid Cache). Inspect jobs with `rake job:status`.
 
 ## Performance Hotspots (known issues)
 

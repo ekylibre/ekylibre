@@ -24,6 +24,17 @@ module Upgrade
       assert_equal 'image/jpeg', Marcel::MimeType.for(StringIO.new(response.body))
     end
 
+    test 'picture metadata columns follow the attachment' do
+      @variant.picture.attach(io: File.open(fixture_file('logo.png')), filename: 'logo.png', content_type: 'image/png')
+      @variant.reload
+      assert_equal 'logo.png', @variant.picture_file_name
+      assert_equal 'image/png', @variant.picture_content_type
+      assert_equal File.size(fixture_file('logo.png')), @variant.picture_file_size
+
+      @variant.update!(picture: nil)
+      assert_nil @variant.reload.picture_file_name
+    end
+
     test 'missing picture is not found' do
       @variant.picture.purge if @variant.picture.attached?
       get :picture, params: { id: @variant.id }

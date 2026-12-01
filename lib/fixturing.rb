@@ -35,10 +35,10 @@ module Fixturing
       path = options[:path] || directory
       version = options[:version] || current_version
       verbose = !options[:verbose].is_a?(FalseClass)
-      Apartment.connection.execute("DROP SCHEMA IF EXISTS \"#{tenant}\" CASCADE")
-      Apartment.connection.execute("CREATE SCHEMA \"#{tenant}\"")
+      ActiveRecord::Base.connection.execute("DROP SCHEMA IF EXISTS \"#{tenant}\" CASCADE")
+      ActiveRecord::Base.connection.execute("CREATE SCHEMA \"#{tenant}\"")
       Ekylibre::Tenant.add(tenant)
-      Apartment.connection.execute("SET search_path TO '#{tenant}', postgis")
+      ActiveRecord::Base.connection.execute("SET search_path TO '#{tenant}', postgis")
       Ekylibre::Tenant.migrate(tenant, to: version)
       table_names = tables_from_files(path: path)
       say 'Load fixtures' if verbose

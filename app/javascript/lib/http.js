@@ -4,6 +4,8 @@
 // Same origin requests are XHR for Rails (X-Requested-With): their Turbo
 // Stream responses are rendered (turboStream option asks for them) and the
 // redirections of their non-GET requests are followed (see XhrRedirection).
+import { Turbo } from '@hotwired/turbo-rails';
+
 export const TURBO_STREAM = 'text/vnd.turbo-stream.html';
 
 function csrfToken() {
@@ -52,13 +54,13 @@ export function isSameOrigin(url) {
 
 // Renders a Turbo Stream response, follows a redirection given in headers
 export function handleResponse(response, text) {
-    if ((response.headers.get('content-type') || '').includes(TURBO_STREAM) && window.Turbo) {
-        window.Turbo.renderStreamMessage(text);
+    if ((response.headers.get('content-type') || '').includes(TURBO_STREAM)) {
+        Turbo.renderStreamMessage(text);
     }
     const location = response.headers.get('X-Xhr-Redirect');
-    if (location && window.Turbo) {
-        window.Turbo.cache.clear();
-        window.Turbo.visit(location, { action: response.headers.get('X-Xhr-Redirect-Action') || 'replace' });
+    if (location) {
+        Turbo.cache.clear();
+        Turbo.visit(location, { action: response.headers.get('X-Xhr-Redirect-Action') || 'replace' });
     }
 }
 

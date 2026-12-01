@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { Turbo } from '@hotwired/turbo-rails';
 import { Dropdown } from 'bootstrap';
 import { closeDialog, openDialog, setDialogContent } from 'lib/dialog';
 import { data, on } from 'lib/dom';
@@ -235,7 +236,7 @@ export default class extends Controller {
         openDialog(this.actionUrl(params), {
             returns: {
                 success: (frame) => {
-                    window.Turbo.visit(window.location.href, { action: 'replace' });
+                    Turbo.visit(window.location.href, { action: 'replace' });
                     closeDialog(frame);
                 },
                 invalid(frame, _data, _status, request) {

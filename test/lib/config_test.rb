@@ -31,4 +31,24 @@ class ConfigTest < Ekylibre::Testing::ApplicationTestCase::WithFixtures
   ensure
     blob&.purge if blob&.persisted?
   end
+
+  test 'signed ids of blobs are bound to the tenant' do
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new('x'), filename: 'x.txt')
+    signed = blob.signed_id
+    assert_equal blob, ActiveStorage::Blob.find_signed(signed)
+    assert_equal 'blob_id/test', ActiveStorage::Blob.combine_signed_id_purposes(:blob_id)
+    Ekylibre::Tenant.stub(:current, 'other') do
+      assert_nil ActiveStorage::Blob.find_signed(signed), 'A signed id must not be valid in another tenant'
+    end
+  ensure
+    blob&.purge
+  end
+
+  test 'every job carries the current tenant' do
+    job = ActiveStorage::PurgeJob.new
+    assert_equal 'test', job.serialize['tenant']
+    copy = ActiveStorage::PurgeJob.new
+    copy.deserialize(job.serialize)
+    assert_equal 'test', copy.tenant
+  end
 end

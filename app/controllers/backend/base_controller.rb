@@ -26,6 +26,11 @@ module Backend
 
     layout :dialog_or_not
 
+    # A protected record refusing a destroy (directly or through a dependent
+    # cascade) or an update is reported instead of answering an error page
+    rescue_from Ekylibre::Record::RecordNotDestroyable, with: :record_not_destroyable
+    rescue_from Ekylibre::Record::RecordNotUpdateable, with: :record_not_updateable
+
     before_action :authenticate_user!
     before_action :authorize_user!
     before_action :set_versioner
@@ -295,6 +300,16 @@ module Backend
         else
           redirect_to(root_path)
         end
+      end
+
+      def record_not_destroyable(_exception)
+        notify_error(:record_cannot_be_removed)
+        redirect_to_back(fallback_location: { action: :index })
+      end
+
+      def record_not_updateable(_exception)
+        notify_error(:record_cannot_be_saved)
+        redirect_to_back(fallback_location: { action: :index })
       end
 
       def redirect_to_current(options = {})

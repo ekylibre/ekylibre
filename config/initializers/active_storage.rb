@@ -17,6 +17,13 @@ ActiveSupport.on_load(:active_storage_blob) do
     ].join('/')
   end
 
+  # Blob ids restart in every tenant schema: signed ids (blob URLs, direct
+  # uploads, attaching a signed id) include the tenant in their purpose so a
+  # signed id of a tenant does not designate a blob of another one
+  def self.combine_signed_id_purposes(purpose)
+    "#{purpose}/#{Ekylibre::Tenant.current.presence || 'public'}"
+  end
+
   # Path of the blob content on the local file system, ending with the
   # extension of its filename (readers like Roo choose the format from it): a
   # link to the stored file with a disk service (stored files have no

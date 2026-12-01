@@ -64,12 +64,11 @@ module Ekylibre
         private
 
           def store_attachment_metadata(name)
+            # A removed attachment clears the columns
             blob = public_send(name).blob
-            return unless blob
-
             METADATA.each do |field, value|
               column = "#{name}_#{field}"
-              self[column] = value.call(blob) if has_attribute?(column)
+              self[column] = (blob ? value.call(blob) : nil) if has_attribute?(column)
             end
           end
       end

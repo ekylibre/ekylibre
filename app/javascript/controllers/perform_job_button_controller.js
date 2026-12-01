@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { Turbo } from '@hotwired/turbo-rails';
 import { cable as getCable } from 'lib/cable';
 
 // Buttons enqueuing a job (link_to_async_action): disabled with a spinner
@@ -20,7 +21,7 @@ export default class extends Controller {
                     button.setAttribute('disabled', true);
                     button.querySelector('span.spinner').classList.add('active');
                 } else if (data.status === 'over') {
-                    window.Turbo.visit(window.location.href);
+                    Turbo.visit(window.location.href);
                     button.removeAttribute('disabled');
                     button.querySelector('span.spinner').classList.remove('active');
                 }
