@@ -7,6 +7,8 @@
 /* eslint-disable */
 import { data, elements, extend } from 'lib/dom';
 import * as echarts from 'echarts';
+// Look of ECharts 5 (colors, legend at the top…): ECharts 6 changed the default theme
+import 'echarts/theme/v5';
 import { I18n } from 'services/i18n';
 
 
@@ -228,7 +230,7 @@ export function createChart(element) {
   applyDefaultToolbox(opts);
   applyDefaultFormatters(opts);
 
-  const chart = echarts.init(element);
+  const chart = echarts.init(element, 'v5');
   chart.setOption(opts);
   instances.set(element, chart);
   if (drilldownSpec != null) { installDrilldown(chart, drilldownSpec, opts); }

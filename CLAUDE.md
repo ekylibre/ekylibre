@@ -48,7 +48,7 @@ Tests use **Minitest**. The test tenant is always named `test` and is switched v
 
 Every routed controller has a test under `test/controllers` (mirroring `app/controllers`). `test_restfully_all_actions` (`test/test_helper.rb`) generates the tests of the actions from their names; it reads fixtures (`fixture:`/`fixture_options:` params) or, for models without fixtures, records built by its `records: -> { [first, second] }` option. `assert_lexicon_import(model)` plays the `pick`/`incorporate` actions of `importable_from_lexicon` controllers. Upgrade regressions (lists, Turbo Streams, attachments, layout…) are tested in `test/controllers/upgrade`. Without `GPG_EMAIL`, the test helper makes a throwaway GPG key so that printed documents are signed. It also sets a default `MAILER_SENDER` (Devise and registration mails need a sender, set it in production too). Tests calling live APIs are skipped without their keys (`INSEE_SIRENE_API_KEY`).
 
-GitHub Actions (`.github/workflows/tests.yml`) runs the tests in 4 shards (`ruby:4.0-trixie` container, PostGIS 13 service, database loaded by `rake db:test:load_postgis_structure`), then merges their coverage (`test/ci/merge_coverage.rb`, profile of `.simplecov`: HTML and Cobertura reports as artifact, summary per group in the run summary). The test lexicon is the package of `test/fixture-files/lexicon` (`6.0.2-test`): records used by tests must exist in its CSV files, and `lexicon.sum` holds their SHA-256.
+GitHub Actions (`.github/workflows/tests.yml`) audits the gems (`bundle-audit`) and the import map packages (`importmap audit`), runs the tests in 4 shards (`ruby:4.0-trixie` container, PostGIS 13 service, database loaded by `rake db:test:load_postgis_structure`), then merges their coverage (`test/ci/merge_coverage.rb`, profile of `.simplecov`: HTML and Cobertura reports as artifact, summary per group in the run summary). The test lexicon is the package of `test/fixture-files/lexicon` (`6.0.2-test`): records used by tests must exist in its CSV files, and `lexicon.sum` holds their SHA-256.
 
 ## Tenant Management
 
@@ -187,7 +187,7 @@ Active Storage (`has_picture` and `has_file`, see `lib/ekylibre/record/acts/{pic
 
 ## Charts
 
-`ChartsHelper` `<type>_chart(series, options)` (`column_chart`, `pie_chart`, `line_chart`…) renders ECharts (`data-echarts`, `echart` Stimulus controller); the options keep the Highcharts vocabulary of the former charts (`x_axis`, `y_axis`, `plot_options`, `tooltip: { point_format: }`…) and are translated by the helper. `<type>_highcharts` are deprecated aliases.
+`ChartsHelper` `<type>_chart(series, options)` (`column_chart`, `pie_chart`, `line_chart`…) renders ECharts 6 (`data-echarts`, `echart` Stimulus controller, `v5` theme of `echarts/theme/v5` to keep the look of ECharts 5); the options keep the Highcharts vocabulary of the former charts (`x_axis`, `y_axis`, `plot_options`, `tooltip: { point_format: }`…) and are translated by the helper. `<type>_highcharts` are deprecated aliases.
 
 ## Printing
 

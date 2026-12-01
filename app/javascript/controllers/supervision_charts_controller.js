@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import * as echarts from 'echarts';
+import 'echarts/theme/v5';
 
 // Charts of a supervision (data-sync-chart: name, unit, series of [time,
 // value]) drawn with ECharts, connected for the zoom and the tooltip; the
@@ -13,7 +14,7 @@ export default class extends Controller {
         this.charts = [...this.element.querySelectorAll('*[data-sync-chart]')].map((element) => {
             const dataset = JSON.parse(element.dataset.syncChart);
             element.style.height = '250px';
-            const chart = echarts.init(element);
+            const chart = echarts.init(element, 'v5');
             chart.group = this.group;
             chart.setOption({
                 grid: { left: 40, right: 20, top: 30, bottom: 50 },

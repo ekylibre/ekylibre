@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   audit:
-    name: Gems audit
+    name: Dependencies audit
     runs-on: ubuntu-latest
     container: ruby:4.0-trixie
     steps:
@@ -30,6 +30,12 @@ jobs:
         run: |
           gem install --no-document bundler-audit
           bundle-audit check --update
+
+      - name: Check the JavaScript packages of the import map against the npm advisories
+        # Version of Gemfile.lock; reads config/importmap.rb without booting the application
+        run: |
+          gem install --no-document importmap-rails:2.2.3
+          ruby -e 'require "rails"; require "importmap-rails"; require "importmap/commands"' audit
 
   test:
     name: Tests (shard ${{ matrix.shard }}/4)
