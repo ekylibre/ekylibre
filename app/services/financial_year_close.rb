@@ -688,7 +688,7 @@ class FinancialYearClose
       zip_path = Ekylibre::Tenant.private_directory.join('attachments', 'documents', 'financial_year_closures', @year.id.to_s, "#{@year.id}_#{timing}.zip")
       file_path = Ekylibre::Tenant.private_directory.join('attachments', 'documents', 'financial_year_closures', @year.id.to_s)
       begin
-        Zip::File.open(zip_path, Zip::File::CREATE) do |zip|
+        Zip::File.open(zip_path, create: true) do |zip|
           Dir[File.join(file_path, "#{timing}/**/**")].each do |file|
             zip.add(file.sub("#{file_path}/", ''), file)
           end

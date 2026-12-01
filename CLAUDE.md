@@ -48,6 +48,8 @@ Tests use **Minitest**. The test tenant is always named `test` and is switched v
 
 Every routed controller has a test under `test/controllers` (mirroring `app/controllers`). `test_restfully_all_actions` (`test/test_helper.rb`) generates the tests of the actions from their names; it reads fixtures (`fixture:`/`fixture_options:` params) or, for models without fixtures, records built by its `records: -> { [first, second] }` option. `assert_lexicon_import(model)` plays the `pick`/`incorporate` actions of `importable_from_lexicon` controllers. Upgrade regressions (lists, Turbo Streams, attachments, layout…) are tested in `test/controllers/upgrade`. Without `GPG_EMAIL`, the test helper makes a throwaway GPG key so that printed documents are signed. It also sets a default `MAILER_SENDER` (Devise and registration mails need a sender, set it in production too). Tests calling live APIs are skipped without their keys (`INSEE_SIRENE_API_KEY`).
 
+GitHub Actions (`.github/workflows/tests.yml`) runs the tests in 4 shards (`ruby:4.0-trixie` container, PostGIS 13 service, database loaded by `rake db:test:load_postgis_structure`), then merges their coverage (`test/ci/merge_coverage.rb`, profile of `.simplecov`: HTML and Cobertura reports as artifact, summary per group in the run summary). The test lexicon is the package of `test/fixture-files/lexicon` (`6.0.2-test`): records used by tests must exist in its CSV files, and `lexicon.sum` holds their SHA-256.
+
 ## Tenant Management
 
 ```bash
@@ -124,7 +126,7 @@ The `lexicon` PostgreSQL schema is shared across all tenants (persistent schema)
 
 ### Plugins
 
-Plugins are Rails engines loaded via `Gemfile.local` or `Gemfile.plugins`. They follow the same conventions as the main app. The HVE models (`Hve*`) live in the core and work without the `ekylibre-hve` plugin (default threshold and CMR snapshot year, overridden by `EkylibreHve` constants); its routes are drawn and its scoring tests run only when the plugin is loaded. The `TENANT` env var and SSH keys are available in the dev container.
+Plugins are Rails engines loaded via `Gemfile.local` or `Gemfile.plugins`. They follow the same conventions as the main app. The HVE models (`Hve*`) live in the core and work without the `ekylibre-hve` plugin (default threshold and CMR snapshot year, overridden by `EkylibreHve` constants); its routes are drawn only when the plugin is loaded, its scoring tests live in the plugin. The `TENANT` env var and SSH keys are available in the dev container.
 
 ## Database
 

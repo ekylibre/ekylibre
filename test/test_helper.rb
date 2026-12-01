@@ -27,19 +27,10 @@ if ENV['COVERAGE']
     SimpleCov.formatter = SimpleCov::Formatter::CoberturaFormatter
   end
 
-  SimpleCov.start('rails') do
-    add_group 'Concepts', 'app/concepts'
-    add_group 'Decorators', 'app/decorators'
-    add_group 'Integrations', 'app/integrations'
-    add_group 'Interactors', 'app/interactors'
-    add_group 'Queries', 'app/queries'
-    add_group 'Services', 'app/services'
-    add_group 'Exchangers', 'app/exchangers'
-    add_group 'Validators', 'app/validators'
-    add_filter do |source_file|
-      source_file.lines.count < 7
-    end
-  end
+  # Profile defined in .simplecov. Each CI shard has its own name: the
+  # results of the shards are merged
+  SimpleCov.command_name("Minitest #{ENV['TEST_SHARD']}".strip)
+  SimpleCov.start('ekylibre')
 
   SimpleCov.at_exit do
     # SimpleCov.minimum_coverage 43

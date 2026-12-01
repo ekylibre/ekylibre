@@ -62,7 +62,7 @@ module Ekylibre
       # Open zip and check manifest.yml
       Zip::File.open(file.to_s) do |zile|
         zile.each do |entry|
-          entry.extract(path.join(entry.name))
+          entry.extract(destination_directory: path.to_s, create_parent_directories: true)
         end
       end
       infos = YAML.safe_load_file(path.join('manifest.yml'), permitted_classes: [Date, Time, Symbol, ActiveSupport::TimeWithZone, ActiveSupport::TimeZone], aliases: true)

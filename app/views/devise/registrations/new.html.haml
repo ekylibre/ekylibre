@@ -2,7 +2,7 @@
   = t('.sign_up', :default => "Sign up")
 
 = form_for(resource, as: resource_name, url: user_registration_path) do |f|
-  = devise_error_messages!
+  = render 'devise/shared/error_messages', resource: resource
 
   .field
     = f.label :first_name

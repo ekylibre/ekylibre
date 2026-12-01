@@ -651,7 +651,7 @@ module Ekylibre
         end
 
         def zip_up(archive_path, into:)
-          Zip::File.open(into, Zip::File::CREATE) do |zile|
+          Zip::File.open(into, create: true) do |zile|
             Dir.chdir archive_path do
               Dir.glob('**/*').each do |path|
                 zile.add(path, archive_path.join(path))

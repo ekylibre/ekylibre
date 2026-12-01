@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'kramdown'
-require 'gitlab_kramdown'
+require 'kramdown-parser-gfm'
 
 class KramdownToHtmlService
   def self.call(...)
@@ -17,14 +17,20 @@ class KramdownToHtmlService
   end
 
   def call
-    Kramdown::Document.new(content, input: 'GitlabKramdown').to_html.html_safe
+    document.to_html.html_safe
   end
 
   def pdf
-    Kramdown::Document.new(content, input: 'GitlabKramdown').to_pdf
+    document.to_pdf
   end
 
   private
 
     attr_reader :content
+
+    # GitHub flavoured Markdown with the kramdown extensions of the help
+    # files ({:.alert}...), lines of a paragraph are not broken
+    def document
+      Kramdown::Document.new(content, input: 'GFM', hard_wrap: false)
+    end
 end

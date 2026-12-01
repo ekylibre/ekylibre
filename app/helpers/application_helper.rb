@@ -20,6 +20,11 @@
 module ApplicationHelper
   delegate :current_theme, to: :controller
 
+  # Removed by Devise 5 but still called by the templates of devise-i18n-views
+  def devise_error_messages!
+    render('devise/shared/error_messages', resource: resource)
+  end
+
   delegate :current_user, to: :controller
 
   # Helper which check authorization of an action

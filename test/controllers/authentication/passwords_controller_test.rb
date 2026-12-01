@@ -24,7 +24,8 @@ module Authentication
 
     test 'update changes the password with the reset token' do
       user = users(:users_001)
-      token = user.send_reset_password_instructions
+      # Token made without mail: the mailer host is only set by a request
+      token = user.send(:set_reset_password_token)
       put :update, params: { user: { reset_password_token: token, password: 'new-password-42', password_confirmation: 'new-password-42' } }
       assert_response :redirect
       assert user.reload.valid_password?('new-password-42')

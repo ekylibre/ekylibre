@@ -45,7 +45,7 @@ class FinancialYearExchangeExportJob < ApplicationJob
 
   private def build_zip(exchange, format, transmit_isacompta_analytic_codes)
     Tempfile.create do |tempzip|
-      Zip::File.open(tempzip, Zip::File::CREATE) do |zipfile|
+      Zip::File.open(tempzip, create: true) do |zipfile|
         get_export(format) do |export|
           export.generate_file(exchange, transmit_isacompta_analytic_codes) do |file_path|
             zipfile.add(export.filename(exchange), file_path)

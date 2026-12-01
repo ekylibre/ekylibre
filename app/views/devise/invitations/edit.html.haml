@@ -2,7 +2,7 @@
   = t('devise.invitations.edit.header')
 
 = form_for resource, as: resource_name, url: user_invitation_path, method: :put do |f|
-  = devise_error_messages!
+  = render 'devise/shared/error_messages', resource: resource
   = f.hidden_field :invitation_token
 
   .field

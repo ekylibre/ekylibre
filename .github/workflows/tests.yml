@@ -1,0 +1,150 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - main
+      - 5.0-beta
+      - 6.0-alpha
+      - upgrade/rails-8
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Gems audit
+    runs-on: ubuntu-latest
+    container: ruby:4.0-trixie
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check the gems against the Ruby advisory database
+        run: |
+          gem install --no-document bundler-audit
+          bundle-audit check --update
+
+  test:
+    name: Tests (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Same system as docker/test/Dockerfile (Ruby 4, Debian trixie)
+    container: ruby:4.0-trixie
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+
+    services:
+      postgres:
+        image: postgis/postgis:13-3.4
+        env:
+          POSTGRES_USER: ekylibre
+          POSTGRES_PASSWORD: ekylibre
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd "pg_isready -U ekylibre"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      RAILS_ENV: test
+      DB_HOST: postgres
+      DB_USERNAME: ekylibre
+      DB_PASSWORD: ekylibre
+      DB_TEST_NAME: ekylibre_test
+      BUNDLE_PATH: vendor/bundle
+      BUNDLE_WITHOUT: development
+      SHARDS: 4
+      TEST_SHARD: ${{ matrix.shard }}
+      COVERAGE: true
+
+    steps:
+      - name: Install system packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            libgeos-dev libproj-dev proj-data \
+            libpq-dev postgresql-client \
+            imagemagick ghostscript poppler-utils tesseract-ocr tesseract-ocr-fra \
+            gnupg libgpgme-dev libxml2-dev libxslt1-dev libyaml-dev \
+            weasyprint python3-pymupdf
+          # PDF thumbnails of documents are made by ImageMagick
+          sed -i 's/rights="none" pattern="PDF"/rights="read|write" pattern="PDF"/' /etc/ImageMagick-*/policy.xml
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache gems
+        uses: actions/cache@v4
+        with:
+          path: vendor/bundle
+          key: gems-ruby4.0-trixie-${{ hashFiles('Gemfile.lock') }}
+          restore-keys: gems-ruby4.0-trixie-
+
+      - name: Install gems
+        run: bundle install --jobs 4
+
+      - name: Build the theme stylesheets
+        run: bin/rails dartsass:build
+
+      - name: Load the test database
+        # Creates the PostGIS extensions, then loads db/structure.sql
+        run: bin/rails db:test:load_postgis_structure
+
+      - name: Run the tests
+        # The test lexicon and the test tenants are loaded by the test helper.
+        # System tests need a browser and are not run.
+        run: |
+          files=$(find test -name '*_test.rb' -not -path 'test/system/*' | sort | awk -v n="$SHARDS" -v i="${{ matrix.shard }}" 'NR % n == i % n')
+          bin/rails test $files
+
+      - name: Keep the coverage of the shard
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.shard }}
+          path: coverage/.resultset.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+  coverage:
+    name: Coverage
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    container: ruby:4.0-trixie
+    steps:
+      # Same path as the shards: the results name the files by their path
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get the coverage of the shards
+        uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          path: shards
+
+      - name: Merge the coverage
+        # Versions of Gemfile.lock; profile of .simplecov. The summary per
+        # group is written in the summary of the run
+        run: |
+          gem install --no-document simplecov:0.21.2 simplecov-html:0.13.2 simplecov_json_formatter:0.1.4 simplecov-cobertura:3.2.0
+          ruby test/ci/merge_coverage.rb
+
+      - name: Keep the coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage
+          include-hidden-files: true
+          retention-days: 14

@@ -101,9 +101,9 @@ gem 'state_machines', '< 0.100'
 gem 'uuidtools', '~> 2.2'
 
 # Authentication & Authorization
-gem 'devise', '~> 4.8'
+gem 'devise', '~> 5.0'
 gem 'devise-i18n-views', '~> 0.3.7'
-gem 'devise_invitable', '~> 2.0'
+gem 'devise_invitable', '~> 2.0', '>= 2.0.14'
 gem 'omniauth', '~> 2.1'
 gem 'omniauth-rails_csrf_protection', '~> 1.0'
 gem 'omniauth-oauth2', '~> 1.8'
@@ -130,22 +130,23 @@ gem 'gpgme', '~> 2.0'
 gem 'holidays' # Deal with statutory and other holidays
 gem 'luhn', '~> 1.0'
 gem 'marcel', '~> 1.0'
-gem 'nokogiri', '~> 1.8'
+gem 'nokogiri', '~> 1.19', '>= 1.19.5'
 gem 'prawn', '~> 2.4'
 gem 'prawn-table'
 gem 'rodf', '~> 1.0'
-gem 'roo', '~> 2.8'
-gem 'rubyzip', '~> 2.3'
+gem 'roo', '~> 3.0'
+gem 'rubyzip', '~> 3.4'
 gem 'sepa_king', '~> 0.12.0'
 gem 'xml_errors_parser', github: 'ekylibre/xsd_errors_parser', branch: 'main'
 
 # Web services
 gem 'faraday', '~> 2.5'
-gem 'savon', '2.12'
+gem 'savon', '~> 2.18'
 gem 'stripe'
 
 # Used to convert markdown to html
-gem 'gitlab_kramdown', '~> 0.6'
+gem 'kramdown', '~> 2.4'
+gem 'kramdown-parser-gfm', '~> 1.1'
 
 # for loading lexicon 5 in test mode
 gem 'lexicon-common', '~> 0.2.0'
@@ -160,7 +161,7 @@ gem 'ostruct'
 gem 'rss'
 
 # Application server
-gem 'puma', '~> 6.4'
+gem 'puma', '~> 8.1'
 
 group :development do
   gem 'bullet', '~> 8.0'
@@ -211,7 +212,7 @@ group :test do
   gem 'factory_bot', '< 5'
 
   gem 'simplecov', '~> 0.21.2'
-  gem 'simplecov-cobertura', '~> 2.1.0'
+  gem 'simplecov-cobertura', '~> 3.2'
 
   gem 'rails-controller-testing', '~> 1.0'
 

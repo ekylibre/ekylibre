@@ -13,7 +13,7 @@ module Isagri
         Zip::File.open(file) do |zile|
           zile.each do |entry|
             path_to_get = entry.name.split('.').first
-            entry.extract(dir.join(entry.name))
+            entry.extract(destination_directory: dir.to_s, create_parent_directories: true)
           end
         end
 

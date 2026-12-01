@@ -170,7 +170,7 @@ module Ekylibre
             files['mimetype'] = mimefile
           end
           begin
-            Zip::File.open(target_path, Zip::File::CREATE) do |zile|
+            Zip::File.open(target_path, create: true) do |zile|
               files.each do |dest, source|
                 zile.add(dest, source)
               end
