@@ -126,7 +126,7 @@ The `lexicon` PostgreSQL schema is shared across all tenants (persistent schema)
 
 ### Plugins
 
-Plugins are Rails engines loaded via `Gemfile.local` or `Gemfile.plugins`. They follow the same conventions as the main app. The HVE models (`Hve*`) live in the core and work without the `ekylibre-hve` plugin (default threshold and CMR snapshot year, overridden by `EkylibreHve` constants); its routes are drawn only when the plugin is loaded, its scoring tests live in the plugin. The `TENANT` env var and SSH keys are available in the dev container.
+Plugins are Rails engines (gems) loaded via `Gemfile.local`, `Gemfile.plugins` or `CUSTOM_PLUGIN_GEMFILE` (`docker/prod/Gemfile.prod` for the production image). They follow the same conventions as the main app and plug themselves from their engine initializers through the API listed in `lib/ekylibre/plugin.rb`: `Ekylibre::Extension.insert_css_file`/`insert_js_file`, `Ekylibre::View::Addon.add`, `Ekylibre::Navigation.tree`, `Ekylibre::Access.load_file`, `Ekylibre::Hook.subscribe`, and objects answering `themes` in `Ekylibre::Application.instance.plugins`. Keep these names and signatures: the plugin repositories (`github.com/ekylibre/ekylibre-*`, branch `5.0-final`) rely on them. The former `Plugfile` loader (`plugins/` folder) is gone; `Ekylibre::Plugin.gems` lists the gems declared outside the main `Gemfile`. The HVE models (`Hve*`) live in the core and work without the `ekylibre-hve` plugin (default threshold and CMR snapshot year, overridden by `EkylibreHve` constants); its routes are drawn only when the plugin is loaded, its scoring tests live in the plugin. The `TENANT` env var and SSH keys are available in the dev container.
 
 ## Database
 

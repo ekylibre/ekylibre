@@ -57,11 +57,9 @@ private/*
 /public/assets
 /public/system/*
 
-# Ignore plugins
+# Former plugins folder (plugins are gems now, see Gemfile.local)
 /plugins
 /plugins-*
-/plugins/*
-!/plugins/.keep
 
 # Ignore docker initialization
 /docker/db/.initialized

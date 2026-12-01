@@ -51,8 +51,8 @@ require 'open_weather_map' if Onoma[:indicators]
 
 Ekylibre.load_integrations
 
-Ekylibre::Plugin.load unless ENV['PLUGIN'] == 'false' || ENV['RAILS_ENV'] == 'test'
-Ekylibre::Plugin.plug
+# Theme addons of the plugins (written again by each Ekylibre::Extension.insert_css_file)
+Ekylibre::Plugin.generate_themes_stylesheets
 
 
 # Map and co

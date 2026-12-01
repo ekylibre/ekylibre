@@ -176,9 +176,6 @@ Rails.application.routes.draw do
                                         as: :lexicon_picture,
                                         constraints: { name: %r{[^/]+} }
 
-  # Plugins can override backend routes but only complete API ones
-  plugins
-
   # Backend
   namespace :backend do
 

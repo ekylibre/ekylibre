@@ -2,14 +2,9 @@
 
 module Ekylibre
   class Plugin
+    # Object registered in Ekylibre::Application.instance.plugins by a plugin
+    # (any object answering +themes+ will do)
     class Base
-      # @return [String]
-      def name
-        *start, _last = self.class.name.lower.split('::')
-
-        start.join('::')
-      end
-
       # @return [Array<String>]
       def themes
         []

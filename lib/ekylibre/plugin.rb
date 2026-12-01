@@ -1,381 +1,79 @@
-# Inspired from Redmine and Discourse
-# http://www.redmine.org/projects/redmine/repository/entry/trunk/lib/redmine/plugin.rb
+# frozen_string_literal: true
+
 module Ekylibre
-  class PluginRequirementError < StandardError
-  end
-
+  # Registry of what the plugins add to the application.
+  #
+  # Plugins are Rails engines (gems declared in Gemfile.local, Gemfile.prod or
+  # CUSTOM_PLUGIN_GEMFILE). From their engine initializers they use:
+  #
+  # - Ekylibre::Extension.insert_css_file / insert_js_file: stylesheets added
+  #   to the themes, scripts loaded after the application ones;
+  # - Ekylibre::View::Addon.add: partials rendered in the toolbars, cobblers
+  #   and extensions places (+extensions_tag+);
+  # - Ekylibre::Navigation.tree: menus;
+  # - Ekylibre::Access.load_file: rights;
+  # - Ekylibre::Hook.subscribe: application events (+every_hour+…);
+  # - Ekylibre::Application.instance.plugins: objects listing the themes of
+  #   the plugin (see Ekylibre::Plugin::Base).
   class Plugin
-    @registered_plugins = {}
-
-    cattr_accessor :directory, :mirrored_assets_directory
-    self.directory = Rails.root.join('plugins')
-    # Where the plugins assets are gathered for asset pipeline
-    self.mirrored_assets_directory = Rails.root.join('tmp', 'plugins', 'assets')
-
-    # Returns a type (stylesheets, fonts...) directory for all plugins
-    def self.type_assets_directory(type)
-      mirrored_assets_directory.join(type)
-    end
+    THEME_ADDONS_DIRECTORY = Rails.root.join('tmp', 'plugins', 'theme-addons')
 
     class << self
-      attr_accessor :registered_plugins
-
-      def field_accessor(*names)
-        class_eval do
-          names.each do |name|
-            define_method(name) do |*args|
-              args.empty? ? instance_variable_get("@#{name}") : instance_variable_set("@#{name}", *args)
-            end
-          end
-        end
-      end
-
-      # Load all plugins
-      def load
-        Dir.glob(File.join(directory, '*')).sort.each do |directory|
-          next unless File.directory?(directory)
-
-          load_plugin(directory)
-        end
-      end
-
-      # Load a given plugin
-      def load_plugin(path)
-        plugfile = File.join(path, 'Plugfile')
-        if File.file?(plugfile)
-          plugin = new(plugfile)
-          registered_plugins[plugin.name] = plugin
-          Rails.logger.info "Load #{plugin.name} plugin"
-        else
-          Rails.logger.warn "No Plugfile found in #{path}"
-        end
-      end
-
-      def load_integrations
-        Dir.glob(File.join(directory, '*')).sort.each do |directory|
-          next unless File.directory?(directory)
-
-          Dir.glob(File.join(directory, 'app', 'integrations', '**', '*.rb')).sort.each do |integration|
-            require integration
-          end
-        end
-      end
-
-      # Adds hooks for plugins
-      # Must be done after load
-      def plug
-        # Adds helper 'plugins' for routes
-        require 'ekylibre/plugin/routing'
-        # Generate themes files
-        generate_themes_stylesheets
-        # Generate JS file
-        generate_javascript_index
-        # Load initializers
-        run_initializers
-      end
-
-      def each
-        registered_plugins.each do |_key, plugin|
-          yield plugin
-        end
-      end
-
-      # JavaScript files (asset logical paths) added by plugins and extensions,
-      # loaded after the application ones (see ApplicationHelper#legacy_javascript_tags)
+      # JavaScript files (asset logical paths) added by plugins, loaded after
+      # the application ones (see JavascriptsHelper#javascript_tags)
       def javascripts
         @javascripts ||= []
       end
 
-      def generate_javascript_index
-        each do |plugin|
-          plugin.javascripts.each do |path|
-            path = path.to_s
-            path += '.js' unless path.end_with?('.js')
-            javascripts << path unless javascripts.include?(path)
-          end
+      # Stylesheets added by plugins by theme ('*': every theme)
+      def stylesheets
+        @stylesheets ||= {}
+      end
+
+      def add_javascript(path)
+        path = path.to_s
+        path += '.js' unless path.end_with?('.js')
+        javascripts << path unless javascripts.include?(path)
+      end
+
+      def add_stylesheet(path, themes: '*')
+        Array(themes).each do |theme|
+          files = stylesheets[theme.to_s] ||= []
+          files << path.to_s unless files.include?(path.to_s)
         end
+        generate_themes_stylesheets
       end
 
-      # Generate a stylesheet by theme to add addons import.
-      # This way permit to use natural sprocket cache approach without ERB filtering
-      # Stylesheets of gem plugins by theme ('*': every theme), see
-      # Ekylibre::Extension.insert_css_file
-      def extension_stylesheets
-        @extension_stylesheets ||= {}
-      end
-
+      # Writes tmp/plugins/theme-addons/themes/<theme>/plugins.scss, imported
+      # by the theme (Dart Sass load path, see config/initializers/dartsass.rb)
       def generate_themes_stylesheets
-        base_dir = Rails.root.join('tmp', 'plugins', 'theme-addons')
-        Rails.application.config.assets.paths << base_dir.to_s unless Rails.application.config.assets.paths.include?(base_dir.to_s)
         Ekylibre.themes.each do |theme|
-          stylesheet = "// This files contains #{theme} theme addons from plugins\n\n"
-          extension_stylesheets.each do |name, files|
+          stylesheet = +"// This files contains #{theme} theme addons from plugins\n\n"
+          stylesheets.each do |name, files|
             next unless name == '*' || name == theme.to_s
 
             files.each { |file| stylesheet << "@import \"#{file}\";\n" }
           end
-          each do |plugin|
-            plugin.themes_assets.each do |name, addons|
-              next unless name == theme || name == '*' || (name.respond_to?(:match) && theme.match(name))
-
-              stylesheet << "// #{plugin.name}\n"
-              next unless addons[:stylesheets]
-
-              addons[:stylesheets].each do |file|
-                stylesheet << "@import \"#{file}\";\n"
-              end
-            end
-          end
-          # <base_dir>/themes/<theme>/plugins.scss
-          file = base_dir.join('themes', theme.to_s, 'plugins.scss')
+          file = THEME_ADDONS_DIRECTORY.join('themes', theme.to_s, 'plugins.scss')
           FileUtils.mkdir_p file.dirname
           File.write(file, stylesheet)
         end
       end
 
-      # Run all initializers of plugins
-      def run_initializers
-        each do |plugin|
-          plugin.initializers.each do |name, block|
-            if block.is_a?(Pathname)
-              Rails.logger.info "Require initializer #{name}"
-              require block
-            else
-              Rails.logger.info "Run initialize #{name}"
-              block.call(Rails.application)
-            end
-          end
-        end
+      # Names of the gems declared outside the main Gemfile (plugins and
+      # their dependencies)
+      def gems
+        Bundler.definition.dependencies
+               .reject { |dependency| File.basename(dependency.gemfile.to_s) == 'Gemfile' }
+               .select { |dependency| Gem.loaded_specs.key?(dependency.name) }
+               .map(&:name)
+      rescue StandardError
+        []
       end
 
-      def after_login_plugin
-        registered_plugins.values.detect(&:redirect_after_login?)
-      end
-      alias redirect_after_login? after_login_plugin
-
-      # Call after_login_path on 'after login' plugin
-      def after_login_path(resource)
-        after_login_plugin.name.to_s.camelize.constantize.after_login_path(resource)
+      def any?
+        gems.any?
       end
     end
-
-    attr_reader :root, :themes_assets, :routes, :javascripts, :initializers
-    field_accessor :name, :summary, :description, :url, :author, :author_url, :version
-
-    # Links plugin into app
-    def initialize(plugfile_path)
-      @root = Pathname.new(plugfile_path).dirname
-      @view_path = @root.join('app', 'views')
-      @themes_assets = {}.with_indifferent_access
-      @javascripts = []
-      @initializers = {}
-
-      lib = @root.join('lib')
-      $LOAD_PATH.unshift lib if File.directory?(lib)
-
-      instance_eval(File.read(plugfile_path), plugfile_path, 1)
-
-      if @name
-        @name = @name.to_sym
-      else
-        raise "Need a name for plugin #{plugfile_path}"
-      end
-      raise "Plugin name cannot be #{@name}." if [:ekylibre].include?(@name)
-
-      # Adds lib
-      @lib_dir = @root.join('lib')
-      if @lib_dir.exist?
-        $LOAD_PATH.unshift(@lib_dir.to_s)
-        require @name.to_s unless @required.is_a?(FalseClass)
-      end
-
-      # Adds rights
-      @right_file = root.join('config', 'rights.yml')
-      Ekylibre::Access.load_file(@right_file) if @right_file.exist?
-
-      # Aggregators are Ruby classes registered by the plugin (Aggeratio.register)
-      if @root.join('config', 'aggregators').exist?
-        Rails.logger.warn "Plugin #{plugfile_path}: XML aggregators are not supported anymore, register Aggeratio::Aggregator classes"
-      end
-
-      # Adds initializers
-      @initializers_path = @root.join('config', 'initializers')
-      if @initializers_path.exist?
-        Dir.glob(@initializers_path.join('**', '*.rb')).each do |file|
-          path = Pathname.new(file)
-          @initializers[path.relative_path_from(@initializers_path).to_s] = path
-        end
-      end
-
-      # Adds locales (translation and reporting)
-      @locales_path = @root.join('config', 'locales')
-      if @locales_path.exist?
-        Rails.application.config.i18n.load_path += Dir.glob(@locales_path.join('**', '*.{rb,yml}'))
-        DocumentTemplate.load_path << @locales_path
-      end
-
-      # Adds view path
-      if @view_path.directory?
-        ActionController::Base.prepend_view_path(@view_path)
-        ActionMailer::Base.prepend_view_path(@view_path)
-      end
-
-      # The app/ directories of the plugin are autoloaded (see config/application.rb)
-      # and its exchangers are registered lazily by ActiveExchanger::Base
-
-      # Load helpers
-      helpers_path = @root.join('app', 'helpers')
-      Dir.glob File.expand_path(helpers_path.join('**', '*.rb')) do |dir|
-        helper_module = Pathname.new(dir).relative_path_from(helpers_path).to_s.gsub(/\.rb$/, '').camelcase
-        initializer "include helper #{helper_module}" do
-          ::ActionView::Base.send(:include, helper_module.constantize)
-        end
-      end
-
-      # Adds assets
-      if assets_directory.exist?
-        # Emulate "subdir by plugin" config
-        # plugins/<plugin>/app/assets/*/ => tmp/plugins/assets/*/plugins/<plugin>/
-        Dir.chdir(assets_directory) do
-          Dir.glob('*') do |type|
-            unless Rails.application.config.assets.paths.include?(assets_directory.join(type).to_s)
-              Rails.application.config.assets.paths << assets_directory.join(type).to_s
-            end
-            unless %w[javascript stylesheets].include? type
-              files_to_compile = Dir[type + '/**/*'].select { |f| File.file? f }.map do |f|
-                Pathname.new(f).relative_path_from(Pathname.new(type)).to_s unless f == type
-              end
-              Rails.application.config.assets.precompile += files_to_compile
-            end
-          end
-        end
-      end
-    end
-
-    # Accessors
-    def redirect_after_login?
-      @redirect_after_login
-    end
-
-    # TODO: externalize all following methods in a DSL module
-
-    def app_version
-      Ekylibre.version
-    end
-
-    # def gem
-    # end
-
-    # def plugin
-    # end
-
-    # Require app version, used for compatibility
-    # app '1.0.0'
-    # app '~> 1.0.0'
-    # app '> 1.0.0'
-    # app '>= 1.0.0', '< 2.0'
-    def app(*requirements)
-      options = requirements.extract_options!
-      requirements.each do |requirement|
-        unless requirement =~ /\A((~>|>=|>|<|<=)\s+)?\d+.\d+(\.[a-z0-9]+)*\z/
-          raise PluginRequirementError.new("Invalid version requirement expression: #{requirement}")
-        end
-      end
-
-      version = Ekylibre.version
-      version = version.split(' - ').first if version.include?('-')
-
-      unless Gem::Requirement.new(*requirements) =~ Gem::Version.create(version)
-        raise PluginRequirementError.new("Plugin (#{@name}) is incompatible with current version of app (#{Ekylibre.version} not #{requirements.inspect})")
-      end
-
-      true
-    end
-
-    # Adds a snippet in app (for side or help places)
-    def snippet(name, options = {})
-      Ekylibre::Snippet.add("#{@name}-#{name}", snippets_directory.join(name.to_s), options)
-    end
-
-    # Require a JS file from application.js
-    def require_javascript(path)
-      @javascripts << path
-    end
-
-    # Adds a snippet in app (for side or help places)
-    def add_stylesheet(name)
-      Rails.application.config.assets.precompile << "plugins/#{@name}/#{name}"
-    end
-
-    # Adds a stylesheet inside a given theme
-    def add_theme_stylesheet(theme, file)
-      add_theme_asset(theme, file, :stylesheets)
-    end
-
-    # Adds routes to access controllers
-    def add_routes(&block)
-      @routes = block
-    end
-
-    def add_toolbar_addon(partial_path, options = {})
-      # Config main toolbar by default because with current tools, no way to specify
-      # which toolbar use when many in the same page.
-      Ekylibre::View::Addon.add(:main_toolbar, partial_path, options)
-    end
-
-    def add_cobble_addon(partial_path, options = {})
-      Ekylibre::View::Addon.add(:cobbler, partial_path, options)
-    end
-
-    # Adds menus with DSL in Ekylibre backend nav
-    def extend_navigation(&block)
-      Ekylibre::Navigation.exec_dsl(&block)
-    end
-
-    def initializer(name, &block)
-      @initializers[name] = block
-    end
-
-    def register_manure_management_method(name, class_name)
-      Calculus::ManureManagementPlan.register_method(name, class_name)
-    end
-
-    def subscribe(message, proc = nil, &block)
-      Ekylibre::Hook.subscribe(message, proc, &block)
-    end
-
-    # Will call method MyPlugin.after_login_path to get url to redirect to
-    # CAUTION: Only one plugin can use it. Only first plugin will be called
-    # if many are using this directive.
-    def redirect_after_login
-      @redirect_after_login = true
-    end
-
-    # TODO: Add other callback for plugin integration
-    # def add_cell
-    # end
-
-    # def add_theme(name)
-    # end
-
-    private
-
-      def snippets_directory
-        @view_path.join('snippets')
-      end
-
-      def assets_directory
-        @root.join('app', 'assets')
-      end
-
-      def themes_directory
-        @root.join('app', 'themes')
-      end
-
-      def add_theme_asset(theme, file, type)
-        @themes_assets[theme] ||= {}
-        @themes_assets[theme][type] ||= []
-        @themes_assets[theme][type] << file
-      end
   end
 end
