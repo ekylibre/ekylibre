@@ -99,7 +99,7 @@ module Ekylibre
       Rails.root.join('lib', 'active_storage'),
       # Monkey patches, required explicitly (config/initializers/20-start.rb)
       Rails.root.join('lib', 'state_machine'),
-      Rails.root.join('lib', 'reporting.rb'),
+      Rails.root.join('lib', 'pdf_renderer.rb'),
       Rails.root.join('lib', 'safe_string.rb'),
       # Required before autoloading is set up (see above)
       Rails.root.join('lib', 'possibly.rb'),

@@ -45,6 +45,9 @@
 
 # Sources are stored in :private/reporting/:id/content.xml
 class DocumentTemplate < ApplicationRecord
+  # Formats of the printed documents, the first one is the default
+  FORMATS = %w[pdf].freeze
+
   has_enum :archiving, in: %i[none_of_template first_of_template last_of_template none first last], default: :none, predicates: { prefix: true }
   # html: Liquid HTML template rendered by WeasyPrint
   # odt, xml: legacy odf-report and Jasper templates (no longer printable)
@@ -92,7 +95,7 @@ class DocumentTemplate < ApplicationRecord
     # Check that given formats are all known
     unless formats.empty?
       self.formats = formats.to_s.downcase.strip.split(/[\s\,]+/).delete_if do |f|
-        !Ekylibre::Reporting.formats.include?(f)
+        !FORMATS.include?(f)
       end.join(', ')
     end
   end
@@ -170,7 +173,7 @@ class DocumentTemplate < ApplicationRecord
 
   # Returns the list of formats of the templates
   def formats
-    (self['formats'].blank? ? Ekylibre::Reporting.formats : self['formats'].strip.split(/[\s\,]+/))
+    (self['formats'].blank? ? FORMATS : self['formats'].strip.split(/[\s\,]+/))
   end
 
   def formats=(value)

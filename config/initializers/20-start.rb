@@ -1,32 +1,22 @@
-# Load all libs contained in lib/
+# Libraries of lib/ extending Ruby, Rails or the application at boot
+# (the other ones are autoloaded, see config/application.rb)
 require 'userstamp'
 require 'migration_helper'
+require 'safe_string'
+require 'pdf_renderer'
+require 'state_machine/i18n'
 
-# Data types and core ext
 require 'delay'
 ActiveRecord::Base.send(:extend, Delay::Validation::ClassMethods)
 
-require 'safe_string'
-
-# ActionIntegration
-
-# ActiveThing
-
-# App-specific libs
 require 'ekylibre'
 Rails.application.deprecators[:ekylibre] = Ekylibre.deprecator
 require 'clients'
-
 require 'working_set'
 
-# XML definitions
-autoload :Onoma,     'onoma'
-# autoload :Procedo,   'procedo'
-# require 'nomen'
-# require 'aggeratio'
-# require 'procedo'
+autoload :Onoma, 'onoma'
 
-# Measure
+# 12.in_kilogram, 12.in(:kilogram)…
 require 'measure'
 class ::Numeric
   Measure.units.each do |unit|
@@ -40,22 +30,13 @@ class ::Numeric
   end
 end
 
-# autoload :Calculus, 'calculus'
-
-# Other things...
-require 'reporting'
-require 'state_machine/i18n'
-
 require 'open_weather_map' if Onoma[:indicators]
-
 
 Ekylibre.load_integrations
 
 # Theme addons of the plugins (written again by each Ekylibre::Extension.insert_css_file)
 Ekylibre::Plugin.generate_themes_stylesheets
 
-
-# Map and co
 Map::Layer.load
 
 Zip.write_zip64_support = true
