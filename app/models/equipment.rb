@@ -109,7 +109,8 @@ class Equipment < Matter
 
   validates_length_of :isacompta_analytic_code, is: 2, if: :isacompta_analytic_code?
 
-  before_destroy :delete_samsys_machine, if: proc { |equipment| equipment.provider? && equipment.provider_vendor == 'samsys' && equipment.provider_data[:id].present? }
+  # Plugins of the provider (Samsys…) remove the machine on their side
+  after_destroy_commit :publish_destroy, if: :provider?
 
   scope :tractors, -> { of_variety(:tractor) }
 
@@ -121,11 +122,8 @@ class Equipment < Matter
     variety == :self_prepelled_equipment
   end
 
-  # Call job to delete equipment in Samsys, if Samsys plugin is defined
-  def delete_samsys_machine
-    if defined?(EkylibreSamsys) && self.provider_data[:id].present?
-      SamsysDeleteEquipmentJob.perform_later(equipment_id: self.provider_data[:id])
-    end
+  def publish_destroy
+    Ekylibre::Hook.publish(:equipment_destroy, equipment_id: id, provider: provider)
   end
 
   ##################################################

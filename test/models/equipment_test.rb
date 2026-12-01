@@ -97,5 +97,20 @@ require 'test_helper'
 
 class EquipmentTest < Ekylibre::Testing::ApplicationTestCase::WithFixtures
   test_model_actions
-  # Add tests here...
+
+  test 'destroying an equipment of a provider publishes it for the plugins' do
+    equipment = create(:equipment, provider: { vendor: 'samsys', name: 'machine', id: '12', data: { id: 'abc' } })
+    received = []
+    subscriber = Ekylibre::Hook.subscribe(:equipment_destroy) { |data| received << data }
+    begin
+      equipment.destroy!
+    ensure
+      Ekylibre::Hook.unsubscribe(:equipment_destroy, subscriber)
+    end
+
+    assert_equal 1, received.size
+    assert_equal equipment.id, received.first[:equipment_id]
+    assert_equal 'samsys', received.first[:provider][:vendor]
+    assert_equal 'abc', received.first[:provider][:data].with_indifferent_access[:id]
+  end
 end

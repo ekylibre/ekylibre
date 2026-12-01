@@ -1468,17 +1468,4 @@ namespace :backend do
       get :selection
     end
   end
-
-  # HVE3 audit: the controllers come with the ekylibre-hve plugin
-  if defined?(EkylibreHve)
-    resources :hve_audits, concerns: [:list] do
-      member do
-        get  :biodiversity
-        post :recompute_biodiversity
-        post :clone_from_previous
-      end
-      resources :biodiversity_items, controller: 'hve_biodiversity_items',
-                                     except: %i[show index]
-    end
-  end
 end
