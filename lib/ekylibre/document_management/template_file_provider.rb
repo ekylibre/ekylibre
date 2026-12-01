@@ -32,7 +32,10 @@ module Ekylibre
       # @param [DocumentTemplate] template
       # @return [Pathname, nil]
       def find_by_template(template)
-        template&.printable_source_path(self)
+        return if template.nil?
+        return find_by_nature(template.nature) if template.managed?
+
+        template.printable_source_path(self)
       end
 
       private

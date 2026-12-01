@@ -86,7 +86,16 @@ module Ekylibre
 
         add(name)
         Apartment::Tenant.create(name)
+        populate_materialized_views(name)
         grant_read_only_access(name)
+      end
+
+      # The schemas are cloned from db/structure.sql, where the materialized
+      # views have no data: they cannot be read before a first refresh
+      def populate_materialized_views(name)
+        connection = ActiveRecord::Base.connection
+        views = connection.select_values("SELECT matviewname FROM pg_matviews WHERE schemaname = #{connection.quote(name)} AND NOT ispopulated")
+        views.each { |view| connection.execute(%(REFRESH MATERIALIZED VIEW "#{name}"."#{view}")) }
       end
 
       # Grant SELECT on the new tenant schema to the read-only role (if configured)
