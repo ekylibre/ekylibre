@@ -54,15 +54,20 @@ module Upgrade
       EmailTemplate.load_defaults
     end
 
-    test 'email template body is edited with the self-hosted TinyMCE' do
+    test 'email template body is edited with TinyMCE loaded on demand' do
       template = EmailTemplate.first
       skip 'No default email template' unless template
 
       get :edit, params: { id: template.id }
       assert_response :success
-      assert_select 'script[src="/vendor/tinymce/tinymce.js"]'
-      assert_includes response.body, "tinymce.init("
-      assert File.exist?(Rails.root.join('public', 'vendor', 'tinymce', 'tinymce.js'))
+      assert_select 'textarea.tinymce[data-controller="rich-text-editor"]'
+      imports = JSON.parse(css_select('script[type="importmap"]').first.text)['imports']
+      %w[tinymce tinymce/models/dom/model.js tinymce/themes/silver/theme.js tinymce/icons/default/icons.js
+         tinymce/plugins/link/plugin.js tinymce/plugins/image/plugin.js tinymce/skins/ui/oxide/skin.js
+         tinymce/skins/ui/oxide/content.js tinymce/skins/content/default/content.js tinymce-i18n/langs8/fr-FR.js].each do |name|
+        assert imports[name], "#{name} is pinned"
+      end
+      assert_select 'link[rel="modulepreload"][href*="tinymce"]', false, 'TinyMCE is not preloaded'
     end
   end
 
