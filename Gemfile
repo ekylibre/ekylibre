@@ -172,10 +172,9 @@ group :development do
   gem 'ruby-prof', '~> 1.4'
 
   # Code metrics
-  gem 'haml_lint', '0.40.0', require: false
+  gem 'haml_lint', require: false
   gem 'rails_best_practices', '~> 1.20', require: false
-  gem 'rubocop', '1.11.0', require: false
-  gem 'rubocop-ast', '1.15.0', require: false
+  gem 'rubocop', '~> 1.93', require: false
 
   # Access an IRB console on exception pages or by using <%= console %> in views
   gem 'web-console', '~> 4.2'

@@ -29,7 +29,7 @@ module Ekylibre
       # Subscribe to a given event/message, returns the subscriber
       def subscribe(message, proc = nil, &block)
         subscriber = proc.respond_to?(:call) ? proc : block
-        raise ArgumentError, 'Need block or proc' unless subscriber
+        raise ArgumentError.new('Need block or proc') unless subscriber
 
         (@subscriptions[message] ||= []) << subscriber
         subscriber

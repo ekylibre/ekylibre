@@ -1,9 +1,11 @@
 # This file contains configuration specific for this repository that are different from the default Ekylibre style guide
 
-inherit_from: .rubocop_todo.yml
+inherit_from:
+  - .rubocop_ekylibre.yml
+  - .rubocop_todo.yml
 
 AllCops:
-  TargetRubyVersion: 2.6
+  TargetRubyVersion: 4.0
   Exclude:
     - 'bin/**/*'
     - 'config/**/*'
@@ -14,8 +16,6 @@ AllCops:
     - 'lib/procedo/formula/language.rb'
     - 'lib/working_set/query_language.rb'
     - 'node_modules/**/*'
-    - 'plugins/**/*'
-    - 'plugins-disabled/**/*'
     - 'tmp/**/*'
     - 'vendor/**/*'
 

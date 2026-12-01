@@ -44,6 +44,8 @@ bundle exec ruby -Itest test/models/activity_test.rb -n test_something
 COVERAGE=true bundle exec rake test
 ```
 
+Lint with `bundle exec rubocop` (style of `.rubocop_ekylibre.yml`, former offenses listed in `.rubocop_todo.yml`) and `bundle exec haml-lint` (`.haml-lint_todo.yml`); regenerate the todo files with `rubocop --auto-gen-config --auto-gen-only-exclude --exclude-limit 10000 --no-offense-counts --no-auto-gen-timestamp` and `haml-lint --auto-gen-config --auto-gen-exclude-limit 10000`.
+
 Tests use **Minitest**. The test tenant is always named `test` and is switched via Apartment middleware in test env.
 
 Every routed controller has a test under `test/controllers` (mirroring `app/controllers`). `test_restfully_all_actions` (`test/test_helper.rb`) generates the tests of the actions from their names; it reads fixtures (`fixture:`/`fixture_options:` params) or, for models without fixtures, records built by its `records: -> { [first, second] }` option. `assert_lexicon_import(model)` plays the `pick`/`incorporate` actions of `importable_from_lexicon` controllers. Upgrade regressions (lists, Turbo Streams, attachments, layout…) are tested in `test/controllers/upgrade`. Without `GPG_EMAIL`, the test helper makes a throwaway GPG key so that printed documents are signed. It also sets a default `MAILER_SENDER` (Devise and registration mails need a sender, set it in production too). Tests calling live APIs are skipped without their keys (`INSEE_SIRENE_API_KEY`).

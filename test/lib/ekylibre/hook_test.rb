@@ -47,8 +47,8 @@ module Ekylibre
 
     private
 
-      def subscribe(&block)
-        (@subscribers ||= []) << Hook.subscribe(:hook_test, &block)
+      def subscribe(&)
+        (@subscribers ||= []) << Hook.subscribe(:hook_test, &)
         @subscribers.last
       end
   end

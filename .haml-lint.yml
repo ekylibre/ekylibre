@@ -30,18 +30,12 @@ linters:
       - Lint/Void
       - Lint/InterpolationCheck
       - Naming/FileName
-      - Style/AlignParameters
+      - Layout/ParameterAlignment
       - Style/BlockNesting
-      - Style/ElseAlignment
-      - Style/FileName
-      - Style/FinalNewline
       - Style/FrozenStringLiteralComment
       - Style/IfUnlessModifier
-      - Style/IndentationWidth
       - Style/Next
-      - Style/TrailingWhitespace
       - Style/WhileUntilModifier
-      - Cop/StaticTranslationDefinition
 
       # Too many offenses to enable this for now.
       - Style/For

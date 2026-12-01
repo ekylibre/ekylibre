@@ -48,7 +48,7 @@ module Ekylibre
       # by the theme (Dart Sass load path, see config/initializers/dartsass.rb)
       def generate_themes_stylesheets
         Ekylibre.themes.each do |theme|
-          stylesheet = +"// This files contains #{theme} theme addons from plugins\n\n"
+          stylesheet = "// This files contains #{theme} theme addons from plugins\n\n"
           stylesheets.each do |name, files|
             next unless name == '*' || name == theme.to_s
 
