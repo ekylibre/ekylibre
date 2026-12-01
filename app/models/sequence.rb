@@ -70,11 +70,12 @@ class Sequence < ApplicationRecord
       return sequence if sequence
 
       sequence = new(usage: usage)
+      # The usage names the sequence when its model has no human name
       sequence.name = begin
                         sequence.usage.to_s.classify.constantize.model_name.human
-                      rescue
-                        sequence.usage
-                      end
+                      rescue NameError
+                        nil
+                      end.presence || sequence.usage.text.presence || sequence.usage.to_s.humanize
       sequence.number_format = tc("default.#{usage}", default: sequence.usage.to_s.split(/\_/).map { |w| w[0..0] }.join.upcase + '[number|12]')
       while find_by(number_format: sequence.number_format)
         sequence.number_format = ('A'..'Z').to_a.sample + sequence.number_format

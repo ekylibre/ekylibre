@@ -28,8 +28,13 @@ module Backend
       end
     end
 
+    # Record of the page, named after the controller or after the model of
+    # manage_restfully (model_name option, inherited configuration)
     def resource
-      instance_variable_get('@' + controller_name.singularize)
+      instance_variable_get('@' + controller_name.singularize) || begin
+        config = controller.class.try(:restfully_manageable_config)
+        instance_variable_get('@' + config.record_name) if config
+      end
     end
 
     def resource_model

@@ -225,7 +225,7 @@ module Ekylibre
             }
 
             scope :in_bounding_box, ->(bounding_box){
-              where("#{self.table_name}.#{col} && ST_MakeEnvelope(#{bounding_box})")
+              where("#{self.table_name}.#{col} && #{Geo.envelope_sql(bounding_box)}")
             }
 
             scope 'without_intersected_with_' + col, ->(shape){

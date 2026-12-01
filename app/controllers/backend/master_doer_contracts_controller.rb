@@ -3,7 +3,8 @@ module Backend
     unroll translation: :fra, primary_key: :reference_name
 
     def show
-      return unless @master_doer_contract = MasterDoerContract.find_by(reference_name: params[:reference_name])
+      @master_doer_contract = MasterDoerContract.find_by(reference_name: params[:reference_name])
+      return head(:not_found) unless @master_doer_contract
 
       respond_to do |format|
         format.json

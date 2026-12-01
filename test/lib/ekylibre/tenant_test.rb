@@ -72,5 +72,10 @@ module Ekylibre
       # Ekylibre::Tenant.send(:restore, file, tenant: 'foobarbaz')
       # assert Ekylibre::Tenant.exist?('foobarbaz')
     end
+
+    test 'valid names of tenants' do
+      %w[farm my_farm farm-2 2024].each { |name| assert Ekylibre::Tenant.valid_name?(name), name }
+      ['', 'Farm', '../farm', 'farm/x', 'storage', 'public', 'a b'].each { |name| assert_not Ekylibre::Tenant.valid_name?(name), name }
+    end
   end
 end

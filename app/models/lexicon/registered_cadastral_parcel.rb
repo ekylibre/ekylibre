@@ -43,7 +43,7 @@ class RegisteredCadastralParcel < LexiconRecord
   scope :find_with, ->(postal_code, section, work_number) { where('id LIKE ? and section = ? and work_number =?', "#{postal_code}%", section, work_number)}
 
   scope :in_bounding_box, lambda { |bounding_box|
-    where("#{self.table_name}.shape && ST_MakeEnvelope(#{bounding_box})")
+    where("#{self.table_name}.shape && #{Geo.envelope_sql(bounding_box)}")
   }
 
   has_geometry :shape

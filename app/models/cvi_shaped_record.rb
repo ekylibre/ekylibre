@@ -6,7 +6,7 @@ class CviShapedRecord < ApplicationRecord
   before_save :set_calculated_area, if: :shape_changed?
 
   scope :in_bounding_box, lambda { |bounding_box|
-    where("#{self.table_name}.shape && ST_MakeEnvelope(#{bounding_box})")
+    where("#{self.table_name}.shape && #{Geo.envelope_sql(bounding_box)}")
   }
 
   def shape

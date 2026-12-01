@@ -22,6 +22,18 @@ module Geo
 
 
   class << self
+    # SQL of ST_MakeEnvelope for a bounding box given as "west,south,east,north"
+    # (Leaflet toBBoxString, request parameters) or as an Array, with an
+    # optional SRID: only numbers reach the SQL
+    def envelope_sql(bounding_box)
+      values = bounding_box.is_a?(Array) ? bounding_box : bounding_box.to_s.split(',')
+      raise ArgumentError, "Invalid bounding box: #{bounding_box.inspect}" unless [4, 5].include?(values.size)
+
+      coordinates = values.first(4).map { |value| Float(value.to_s.strip) }
+      coordinates << Integer(values[4].to_s.strip) if values.size == 5
+      "ST_MakeEnvelope(#{coordinates.join(', ')})"
+    end
+
     # Callable receiving (ewkt, error) when an EWKT cannot be parsed into a
     # valid geometry. Must return a fixed EWKT or nil (see ShapeCorrector).
     attr_accessor :invalid_geometry_handler

@@ -1,4 +1,7 @@
 class Admin::TenantsController < Admin::BaseController
+  # The name of a tenant is used in paths (archives): only valid names
+  before_action :check_tenant_name, only: %i[destroy dump dump_status dump_download]
+
   def index
     Ekylibre::Tenant.load!
     @tenants = Ekylibre::Tenant.list
@@ -154,6 +157,10 @@ class Admin::TenantsController < Admin::BaseController
   end
 
   private
+
+    def check_tenant_name
+      head :not_found unless Ekylibre::Tenant.valid_name?(params[:id])
+    end
 
     def dump_status_key(name)
       "ekylibre:admin:dump:#{name}"

@@ -46,7 +46,7 @@ class RegisteredWeatherStation < LexiconRecord
 
   scope :in_bounding_box, lambda { |bounding_box|
     where(<<-SQL)
-      registered_hourly_weathers.centroid && ST_MakeEnvelope(#{bounding_box})
+      registered_hourly_weathers.centroid && #{Geo.envelope_sql(bounding_box)}
     SQL
   }
 

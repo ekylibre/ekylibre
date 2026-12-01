@@ -13,13 +13,17 @@ class Admin::RestoreController < Admin::BaseController
     end
 
     file = params[:archive]
+    filename    = File.basename(file.original_filename)
+    tenant_name = File.basename(filename, '.*')
+    unless Ekylibre::Tenant.valid_name?(tenant_name)
+      render json: { error: "Le nom '#{tenant_name}' n'est pas un nom de tenant valide." }, status: :unprocessable_entity
+      return
+    end
+
     archive_dir = Rails.root.join('tmp', 'archives')
     FileUtils.mkdir_p(archive_dir)
-    filename     = File.basename(file.original_filename)
     archive_path = archive_dir.join(filename)
     File.binwrite(archive_path, file.read)
-
-    tenant_name = File.basename(filename, '.*')
 
     reset!
     bundle_bin = Gem.bin_path('bundler', 'bundle')

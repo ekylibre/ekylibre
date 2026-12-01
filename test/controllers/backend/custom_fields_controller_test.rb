@@ -1,24 +1,34 @@
-# == License
-# Ekylibre - Simple agricultural ERP
-# Copyright (C) 2008-2011 Brice Texier, Thibaud Merigon
-#
-# This program is free software: you can redistribute it and/or modify
-# it under the terms of the GNU Affero General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# any later version.
-#
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU Affero General Public License for more details.
-#
-# You should have received a copy of the GNU Affero General Public License
-# along with this program.  If not, see <http://www.gnu.org/licenses/>.
-#
-
 require 'test_helper'
 module Backend
   class CustomFieldsControllerTest < Ekylibre::Testing::ApplicationControllerTestCase::WithFixtures
-    # test_restfully_all_actions
+    test_restfully_all_actions except: %i[up down sort],
+                               records: -> { %w[alpha beta].map { |n| CustomField.create!(name: "Field #{n}", customized_type: 'Entity', nature: :choice) } }
+
+    setup do
+      @field = CustomField.create!(name: 'Soil type', customized_type: 'Entity', nature: :choice)
+      @second = CustomField.create!(name: 'Soil depth', customized_type: 'Entity', nature: :text)
+      %w[Sand Clay Loam].each { |n| @field.choices.create!(name: n, value: n.downcase) }
+    end
+
+    test 'up and down move the field in the list' do
+      post :down, params: { id: @field.id, redirect: backend_custom_fields_path }
+      assert_response :redirect
+      assert @field.reload.position > @second.reload.position
+      post :up, params: { id: @field.id, redirect: backend_custom_fields_path }
+      assert_response :redirect
+      assert @field.reload.position < @second.reload.position
+    end
+
+    test 'sort orders the choices by name' do
+      post :sort, params: { id: @field.id }
+      assert_redirected_to action: :index
+      assert_equal %w[Clay Loam Sand], @field.choices.reload.map(&:name)
+    end
+
+    test 'list of choices' do
+      get :list_choices, params: { id: @field.id }
+      assert_response :success
+      assert_includes response.body, 'Clay'
+    end
   end
 end

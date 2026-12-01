@@ -35,7 +35,11 @@ module Pickable
 
         success_notification = notify[:success] || :record_has_been_imported
         notify_success success_notification
-        redirect_to edit_url || show_url || :back
+        if edit_url || show_url
+          redirect_to edit_url || show_url
+        else
+          redirect_back(fallback_location: { action: :index })
+        end
       rescue => e
         notify_error :an_error_was_raised_during_import
         if params[:redirect_show_path].present?
@@ -73,10 +77,18 @@ module Pickable
         end
 
         notify_success :record_has_been_imported
-        redirect_to edit_url || show_url || :back
+        if edit_url || show_url
+          redirect_to edit_url || show_url
+        else
+          redirect_back(fallback_location: { action: :index })
+        end
       rescue => e
         notify_error :an_error_was_raised_during_import
-        redirect_to params[:redirect_show_path] || :back
+        if params[:redirect_show_path].present?
+          redirect_to params[:redirect_show_path]
+        else
+          redirect_back(fallback_location: root_path)
+        end
       end
     end
   end

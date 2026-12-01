@@ -21,7 +21,7 @@ module Backend
     manage_restfully
     unroll
 
-    list do |t|
+    list(order: :name) do |t|
       t.action :edit
       t.action :destroy
       t.column :name, url: true

@@ -2,12 +2,12 @@
 
 	= t.export(:purchases_order, target:"_blank")
 	
-	= t.edit resource if resource.updateable? # Redéfinir la condition updateable
+	= t.edit resource if resource.updateable?
 	= t.destroy
 	- if current_user.can?(:write, :incoming_deliveries) && resource.can_generate_parcel?
-		= t.new(resource, params: { controller: :parcels, purchase_id: resource.id, nature: :incoming }, label: :generate_parcel.tl)
+		= t.new(params: { controller: :receptions, purchase_order_ids: resource.id, nature: :incoming, mode: 'prefilled' }, disabled: resource.closed? || resource.fully_reconciled?, label: :generate_parcel.tl)
 
-= main_state_bar(resource)
+= main_state_bar(resource, controller: '/backend/purchase_orders')
 
 = main_informations attachment: true do
 	= attributes_list do |l|

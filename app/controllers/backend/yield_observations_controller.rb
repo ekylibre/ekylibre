@@ -117,8 +117,10 @@ module Backend
       redirect_to(params[:redirect] || { controller: :'backend/yield_observations', action: :index })
     end
 
-    def permitted_params
-      params.require(:yield_observation).permit!
-    end
+    private
+
+      def permitted_params
+        params.require(:yield_observation).permit!
+      end
   end
 end

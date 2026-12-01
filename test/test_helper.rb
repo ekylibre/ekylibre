@@ -3,21 +3,22 @@ require "minitest/reporters"
 Minitest::Reporters.use! Minitest::Reporters::SpecReporter.new
 
 ENV['RAILS_ENV'] ||= 'test'
+# Devise and the registration mailer need a sender to deliver mails
+ENV['MAILER_SENDER'] ||= 'no-reply@ekylibre.org'
 
-require File.expand_path('../../config/environment', __FILE__)
-require 'rails/test_help'
+# Archived documents (printing, closures) are signed with GPG: without a
+# configured key, a throwaway one is made for the tests
+if ENV['GPG_EMAIL'].to_s.empty? && system('gpg --version', out: File::NULL, err: File::NULL)
+  require 'tmpdir'
+  ENV['GNUPGHOME'] = Dir.mktmpdir('ekylibre-gnupg')
+  ENV['GPG_EMAIL'] = 'tests@ekylibre.org'
+  system('gpg', '--batch', '--passphrase', '', '--quick-gen-key', 'Ekylibre Tests <tests@ekylibre.org>', 'default', 'sign', 'never',
+         out: File::NULL, err: File::NULL)
+  at_exit { FileUtils.rm_rf(ENV['GNUPGHOME']) }
+end
 
-# Routes are loaded lazily since Rails 8: Devise mappings (devise_for) must
-# exist before the first sign_in
-Rails.application.reload_routes_unless_loaded
-
-require 'rake'
-require 'minitest/mock'
-require 'database_cleaner/active_record'
-
-helper = Ekylibre::Testing::Helper.new
-helper.setup
-
+# Coverage starts before the application is loaded: files loaded at boot
+# (application controller, concerns, initializers...) are measured too
 if ENV['COVERAGE']
   require 'simplecov'
 
@@ -45,6 +46,20 @@ if ENV['COVERAGE']
     SimpleCov.result.format!
   end
 end
+
+require File.expand_path('../../config/environment', __FILE__)
+require 'rails/test_help'
+
+# Routes are loaded lazily since Rails 8: Devise mappings (devise_for) must
+# exist before the first sign_in
+Rails.application.reload_routes_unless_loaded
+
+require 'rake'
+require 'minitest/mock'
+require 'database_cleaner/active_record'
+
+helper = Ekylibre::Testing::Helper.new
+helper.setup
 
 class Minitest::Result
   def method(name)
@@ -145,6 +160,30 @@ module ActionController
       hash.compact.transform_values { |v| v.is_a?(Hash) ? crush_hash(v) : v }
     end
 
+    # Plays the pages of a controller importing items from the lexicon
+    # (Pickable#importable_from_lexicon): index, list, pick, then incorporates
+    # an item not imported yet, matching the filters of the controller
+    def assert_lexicon_import(model)
+      get :index
+      assert_response :success
+      get :list
+      assert_response :success
+      get :pick
+      assert_response :success
+
+      lexicon_model = assigns(:lexicon_table).to_s.classify.constantize
+      primary_key = assigns(:primary_key)
+      items = assigns(:scopes).reduce(lexicon_model.all) { |scope, (name, args)| scope.public_send(name, *Array(args)) }
+      item = items.where.not(primary_key => assigns(:imported_ids)).first
+      return unless item
+
+      assert_difference -> { model.count } do
+        post :incorporate, params: { reference_id: item.public_send(primary_key) }
+      end
+      assert_response :redirect
+      assert flash[:notifications]['success'].present?, "Import of #{item.reference_name} must succeed: #{flash[:notifications].inspect}"
+    end
+
     class << self
       def connect_with_token
         class_eval do
@@ -184,6 +223,16 @@ module ActionController
 
         teardown do
           sign_out(@user)
+        end
+      end
+
+      # Gives the records built by the records option of
+      # test_restfully_all_actions in the generated code
+      class RecordsRetriever
+        ROLES = %i[first second].freeze
+
+        def retrieve(*roles)
+          "restfully_records[#{ROLES.index(roles.first) || 0}]"
         end
       end
 
@@ -230,6 +279,13 @@ module ActionController
         code = ''
 
         setup_sign_in unless options[:sign_in].is_a?(FalseClass)
+
+        # Records built by a block (models without fixtures): the block
+        # returns the first and second records used by the actions
+        records_builder = options.delete(:records)
+        if records_builder
+          define_method(:restfully_records) { @restfully_records ||= Array(instance_exec(&records_builder)) }
+        end
 
         code << "def beautify(value, back = true)\n"
         code << "  if value.is_a?(Hash)\n"
@@ -284,7 +340,11 @@ module ActionController
           mode ||= choose_mode(action_label)
 
           params.deep_symbolize_keys!
-          fixtures_to_use = Ekylibre::Testing::FixtureRetriever.new(model, params.delete(:fixture), params.delete(:fixture_options))
+          fixtures_to_use = if records_builder
+                              RecordsRetriever.new
+                            else
+                              Ekylibre::Testing::FixtureRetriever.new(model, params.delete(:fixture), params.delete(:fixture_options)&.dup)
+                            end
           test_code = ''
 
           sanitized_params = proc do |p = {}|

@@ -27,7 +27,7 @@ module Backend
     #   :state State search
     #   :period Two dates with "_" separator
     def self.conditions
-      search1 = search_conditions(contracts: %i[pretax_amount number], entities: %i[number full_name])
+      search1 = search_conditions(sale_contracts: %i[name number pretax_amount], entities: %i[number full_name])
       lambda do
         c = instance_exec(&search1)
         if params[:responsible_id].to_i > 0

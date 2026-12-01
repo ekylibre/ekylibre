@@ -52,5 +52,30 @@ module Backend
       post :change_state, params: params
       assert_redirected_to "where_i_came_from"
     end
+
+    test '#validate_harvest_delay and #validate_reentry_delay need a date and targets' do
+      get :validate_harvest_delay, params: { targets: [] }
+      assert_response :bad_request
+      get :validate_reentry_delay, params: { date: '2025-06-01' }
+      assert_response :bad_request
+    end
+
+    test '#validate_harvest_delay tells if the harvest is possible on the targets' do
+      parcel = LandParcel.first
+      get :validate_harvest_delay, params: { date: '2025-06-01T10:00', targets: [parcel.id], ignore_intervention: Intervention.first.id }
+      assert_response :success
+      targets = JSON.parse(response.body)['targets']
+      assert_equal [parcel.id], targets.map { |t| t['id'] }
+      assert_includes [true, false], targets.first['possible']
+    end
+
+    test '#validate_reentry_delay tells if the reentry is possible on the targets' do
+      parcel = LandParcel.first
+      get :validate_reentry_delay, params: { date: '2025-06-01T10:00', date_end: '2025-06-01T12:00', targets: [parcel.id] }
+      assert_response :success
+      targets = JSON.parse(response.body)['targets']
+      assert_equal [parcel.id], targets.map { |t| t['id'] }
+      assert_includes [true, false], targets.first['possible']
+    end
   end
 end

@@ -9,6 +9,7 @@ module Backend
     def kujaku_options
       @labels = Label.joins(:crop_group_labellings).where.not(crop_group_labellings: { crop_group_id: nil }).distinct
     end
+    private :kujaku_options
 
     def self.crop_groups_conditions
       search = search_conditions(crop_groups: %i[name target], labels: %i[name], products: %i[name])

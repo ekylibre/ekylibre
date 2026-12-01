@@ -1,4 +1,23 @@
 eng:
+  exchanger:
+    sage:
+      i_seven:
+        errors:
+          expected_nature_journal: "The expected nature of the journal %{name} should be %{expected_nature}, currently: %{nature}"
+          financial_year_needed: "A financial year ending on %{stopped_on} is needed."
+          incorrect_account_number_length: "The journal entry %{name} could not be saved. Number already used: %{number}. Check the number of characters of the general accounts in Settings."
+          radical_class_number_unauthorized: "The account cannot be created. The given number (%{number}) cannot match a radical class"
+          unreachable_code: "Unreachable code"
+        journals:
+          closing: "Sage - Closing entries"
+          forward: "Sage - Carried forward entries"
+    socleo:
+      incoming_payments:
+        incoming_payment_mode_name: "Socleo"
+      sales:
+        errors:
+          sale_data_missing_tax_information: "The sale with reference %{reference_number} is invalid as it has no information on the applicable VAT."
+        sale_nature_name: "Online sale - Socleo"
   exchangers:
     acom_fec_txt: "FEC import (TXT) - Acomaudit"
     agrigest_fec_txt: "FEC import (TXT) - Agrigest"

@@ -71,6 +71,12 @@ module Ekylibre
         RESERVED_NAMES.include?(name.to_s)
       end
 
+      # Tests if the name can name a tenant: lowercase letters, digits,
+      # underscores and dashes (schema, directory and subdomain), not reserved
+      def valid_name?(name)
+        name.to_s.match?(/\A[a-z0-9_-]+\z/) && !reserved?(name)
+      end
+
       # Create a new tenant with tables and co
       def create(name)
         name = name.to_s
@@ -200,6 +206,7 @@ module Ekylibre
           unless name = options[:tenant] || manifest[:tenant]
             raise 'No given name for the tenant'
           end
+          raise TenantError.new("Invalid tenant name: #{name}") unless valid_name?(name)
 
           format_version = manifest[:format_version].to_s
           if format_version == '3'

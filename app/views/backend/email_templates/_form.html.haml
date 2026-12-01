@@ -28,7 +28,7 @@
     });
 
 = field_set :custom_fields do
-  - f.object.metadata.each do |k, v|
+  - (f.object.metadata || {}).each do |k, v|
     .name= v.to_s
     .nature= "{{" + k.to_s + "}}"
     = "----------------"

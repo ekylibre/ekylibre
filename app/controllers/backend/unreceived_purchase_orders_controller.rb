@@ -46,5 +46,16 @@ module Backend
       t.column :created_at
       t.column :pretax_amount, currency: true, on_select: :sum, hidden: true
     end
+
+    list(:items, model: :purchase_items, order: { id: :asc }, conditions: { purchase_id: -> { params[:id] } }) do |t|
+      t.column :variant, label_method: :name_with_unit, url: { controller: ->(record) { record.variant.class.name.tableize }, namespace: :backend }
+      t.column :conditioning_unit
+      t.column :conditioning_quantity, class: 'right-align'
+      t.column :human_received_quantity, label: :received_quantity, datatype: :decimal, class: 'right-align'
+      t.column :human_quantity_to_receive, label: :quantity_to_receive, datatype: :decimal, class: 'right-align'
+      t.column :unit_pretax_amount, currency: true, class: 'right-align'
+      t.column :pretax_amount, currency: true, class: 'right-align'
+      t.column :amount, currency: true, class: 'right-align'
+    end
   end
 end

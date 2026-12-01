@@ -27,6 +27,7 @@ module Backend
     def kujaku_options
       @labels = Label.joins(:worker_group_labellings).where.not(worker_group_labellings: { worker_group_id: nil }).distinct
     end
+    private :kujaku_options
 
     def self.worker_groups_conditions
       search = search_conditions(products: %i[name])

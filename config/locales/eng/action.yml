@@ -1337,10 +1337,10 @@ eng:
       first_run_or_backend: "First run or backend unit: %{name}"
       show: "Unit: %{name}"
     backend/unreceived_purchase_orders:
-      edit: "Edit unreceived order: %{name}"
+      edit: "Edit unreceived order: %{number}"
       first_run_or_backend: "First run or backend unreceived purchase order: %{name}"
       index: "Unreceived orders"
-      show: "Unreceived order: %{name}"
+      show: "Unreceived order: %{number}"
     backend/user_tickets:
       edit: "Edit user ticket: %{name}"
       first_run_or_backend: "First run or backend user ticket: %{name}"

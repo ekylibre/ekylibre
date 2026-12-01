@@ -46,6 +46,8 @@ COVERAGE=true bundle exec rake test
 
 Tests use **Minitest**. The test tenant is always named `test` and is switched via Apartment middleware in test env.
 
+Every routed controller has a test under `test/controllers` (mirroring `app/controllers`). `test_restfully_all_actions` (`test/test_helper.rb`) generates the tests of the actions from their names; it reads fixtures (`fixture:`/`fixture_options:` params) or, for models without fixtures, records built by its `records: -> { [first, second] }` option. `assert_lexicon_import(model)` plays the `pick`/`incorporate` actions of `importable_from_lexicon` controllers. Upgrade regressions (lists, Turbo Streams, attachments, layout…) are tested in `test/controllers/upgrade`. Without `GPG_EMAIL`, the test helper makes a throwaway GPG key so that printed documents are signed. It also sets a default `MAILER_SENDER` (Devise and registration mails need a sender, set it in production too). Tests calling live APIs are skipped without their keys (`INSEE_SIRENE_API_KEY`).
+
 ## Tenant Management
 
 ```bash
@@ -95,6 +97,7 @@ Three namespaces: `backend` (authenticated ERP), `api/v1` and `api/v2` (token au
 - `lib/ekylibre/record/` contains model mixins: `Autosave`, `Bookkeep`, `HasShape`, `Sums`, etc.
 - Enumerated attributes use `has_enum` (`Ekylibre::Record::HasEnum`): Rails enums of string values with a presentation layer (`record.state.text`, `Model.state.values/options`, `state == :draft`, predicates). Translations stay under `enumerize.*` keys. Nomenclature references (`refers_to`) use an inclusion validation.
 - No `eval` of generated code: use `define_method`/`define_singleton_method`.
+- Bounding boxes reach SQL through `Geo.envelope_sql` (`in_bounding_box` scopes): it only lets numbers through.
 
 ### Exchangers
 
@@ -178,7 +181,7 @@ Templates use **HAML**. The backend layout (`app/views/layouts/backend.html.haml
 
 ## Attachments
 
-Active Storage (`has_picture` and `has_file`, see `lib/ekylibre/record/acts/{picturable,attachable}.rb`). Blob keys are prefixed by the tenant and the `TenantDisk` service stores files in `private/storage/<tenant>/` (`STORAGE_PATH`, `Ekylibre::Tenant.storage_directory`): tenant dumps (`storage/` in the archive), restores, renames and drops include them, blob keys are rewritten when a tenant is renamed or restored under another name. `storage` and `public` are reserved tenant names (`Ekylibre::Tenant::RESERVED_NAMES`). Signed blob ids include the tenant in their purpose (blob ids restart in every schema). The former Paperclip metadata columns (`<name>_file_name`, `_content_type`…) are kept up to date by both `has_file` and `has_picture`. Former Paperclip files are copied with `rake attachments:migrate_to_active_storage`. Document text and pages count are read with poppler/tesseract.
+Active Storage (`has_picture` and `has_file`, see `lib/ekylibre/record/acts/{picturable,attachable}.rb`). Blob keys are prefixed by the tenant and the `TenantDisk` service stores files in `private/storage/<tenant>/` (`STORAGE_PATH`, `Ekylibre::Tenant.storage_directory`): tenant dumps (`storage/` in the archive), restores, renames and drops include them, blob keys are rewritten when a tenant is renamed or restored under another name. `storage` and `public` are reserved tenant names (`Ekylibre::Tenant::RESERVED_NAMES`); `Ekylibre::Tenant.valid_name?` checks names coming from requests or archives (admin, restore). Signed blob ids include the tenant in their purpose (blob ids restart in every schema). The former Paperclip metadata columns (`<name>_file_name`, `_content_type`…) are kept up to date by both `has_file` and `has_picture`. Former Paperclip files are copied with `rake attachments:migrate_to_active_storage`. Document text and pages count are read with poppler/tesseract.
 
 ## Charts
 

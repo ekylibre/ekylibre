@@ -1563,7 +1563,11 @@ Rails.application.routes.draw do
       end
     end
 
-    resources :unreceived_purchase_orders, except: [:new], concerns: [:list]
+    resources :unreceived_purchase_orders, except: [:new], concerns: [:list] do
+      member do
+        get :list_items
+      end
+    end
 
     %i[master_variants master_variant_natures master_variant_categories registered_phytosanitary_products master_user_roles].each do |controller|
       resources controller, only: [], concerns: :unroll
@@ -1608,7 +1612,7 @@ Rails.application.routes.draw do
 
     resources :worker_time_logs, concerns: [:list], path: 'worker-time-logs'
 
-    resources :worker_contracts, concerns: [:list], path: 'worker-contracts' do
+    resources :worker_contracts, concerns: %i[list unroll], path: 'worker-contracts' do
       member do
         get :list_distributions
       end

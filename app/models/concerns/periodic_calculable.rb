@@ -3,7 +3,7 @@
 module PeriodicCalculable
   extend ActiveSupport::Concern
 
-  PARAMETERS = %i[period at name column].freeze
+  PARAMETERS = %i[period at name column joins].freeze
 
   included do
     class_attribute(*(PARAMETERS.map { |p| "default_calculable_#{p}" }))
@@ -42,6 +42,7 @@ module PeriodicCalculable
       options[:period] ||= default_calculable_period
       options[:period] = :doy if options[:period] == :day
       options[:at] ||= default_calculable_at
+      options[:joins] ||= default_calculable_joins
       options[:at] = "#{table_name}.#{options[:at]}" if options[:at].is_a?(Symbol)
       expr = Arel.sql("EXTRACT(YEAR FROM #{options[:at]})*1000 + EXTRACT(#{options[:period]} FROM #{options[:at]})")
       relation = group(expr).reorder(expr)

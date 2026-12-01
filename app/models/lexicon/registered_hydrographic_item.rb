@@ -43,9 +43,9 @@ class RegisteredHydrographicItem < LexiconRecord
 
   scope :in_bounding_box, lambda { |bounding_box|
     where(<<-SQL)
-      registered_hydrographic_items.shape && ST_MakeEnvelope(#{bounding_box})
-      OR registered_hydrographic_items.lines && ST_MakeEnvelope(#{bounding_box})
-      OR registered_hydrographic_items.point && ST_MakeEnvelope(#{bounding_box})
+      registered_hydrographic_items.shape && #{Geo.envelope_sql(bounding_box)}
+      OR registered_hydrographic_items.lines && #{Geo.envelope_sql(bounding_box)}
+      OR registered_hydrographic_items.point && #{Geo.envelope_sql(bounding_box)}
     SQL
   }
 
