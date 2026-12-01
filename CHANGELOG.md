@@ -26,7 +26,7 @@ Major release. 72 commits, ~40 000 insertions across 489 files since `4.35.0`. B
 - Biodiversity scorer delivered (8 sub-scorers, IAE gating). Phyto/fertilisation/irrigation rolled out via plugin (`ekylibre-hve`).
 - Vendored reference data: IAE coefficients (Plan HVE V4.4, Annex 1), Comifer 2013 nitrogen export coefficients, regional IFT scoring tables, annual CMR1/CMR2 AMM snapshots loadable via `rake hve:reference:load`.
 - Migrations: `db/migrate/20260606120001_*` through `20260607090002_*` (7 tables).
-- Docs: `claudedocs/workflow_plugin_ekylibre_hve.md` plus PR2/PR3 specs.
+- Docs: `docs/notes/workflow_plugin_ekylibre_hve.md` plus PR2/PR3 specs.
 
 #### Phytosanitary register 2027 [\#2663](https://github.com/ekylibre/ekylibre/issues/2663)
 
