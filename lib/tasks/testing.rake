@@ -1,6 +1,5 @@
 namespace :test do
   parts = [
-    :concepts,
     :controllers,
     :exchangers,
     :helpers,

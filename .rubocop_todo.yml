@@ -75,7 +75,7 @@ Lint/NonDeterministicRequireOrder:
 # Offense count: 12
 Lint/ParenthesesAsGroupedExpression:
   Exclude:
-    - 'app/concepts/fec/exporter/xml.rb'
+    - 'app/services/fec/exporter/xml.rb'
     - 'app/controllers/backend/journals_controller.rb'
     - 'app/models/plant_counting.rb'
     - 'lib/active_guide/simple_analyzer.rb'
@@ -187,7 +187,7 @@ Lint/UnderscorePrefixedVariableName:
 # Cop supports --auto-correct.
 Lint/UnifiedInteger:
   Exclude:
-    - 'app/concepts/readings_coder.rb'
+    - 'app/services/readings_coder.rb'
 
 # Offense count: 6
 Lint/UnreachableCode:
@@ -333,16 +333,16 @@ Naming/MethodParameterName:
 # Configuration parameters: PreferredName.
 Naming/RescuedExceptionsVariableName:
   Exclude:
-    - 'app/concepts/financial_year_exchange_import.rb'
+    - 'app/services/financial_year_exchange_import.rb'
     - 'app/controllers/backend/financial_year_closure_preparations_controller.rb'
     - 'app/controllers/backend/financial_years_controller.rb'
     - 'app/helpers/application_helper.rb'
-    - 'app/interactors/interventions/build_intervention_interactor.rb'
-    - 'app/interactors/interventions/parameter_amount_interactor.rb'
-    - 'app/interactors/interventions/participations/fill_empty_participations_interactor.rb'
-    - 'app/interactors/naming_formats/land_parcels/build_activity_production_name_interactor.rb'
-    - 'app/interactors/naming_formats/land_parcels/build_example_interactor.rb'
-    - 'app/interactors/naming_formats/land_parcels/change_land_parcels_names_interactor.rb'
+    - 'app/services/interventions/build_intervention_interactor.rb'
+    - 'app/services/interventions/parameter_amount_interactor.rb'
+    - 'app/services/interventions/participations/fill_empty_participations_interactor.rb'
+    - 'app/services/naming_formats/land_parcels/build_activity_production_name_interactor.rb'
+    - 'app/services/naming_formats/land_parcels/build_example_interactor.rb'
+    - 'app/services/naming_formats/land_parcels/change_land_parcels_names_interactor.rb'
     - 'app/jobs/export_job.rb'
     - 'app/jobs/fec_export_job.rb'
     - 'app/jobs/printer_job.rb'
@@ -525,7 +525,7 @@ Style/ClassVars:
 # Cop supports --auto-correct.
 Style/ColonMethodCall:
   Exclude:
-    - 'app/concepts/fec/exporter/csv.rb'
+    - 'app/services/fec/exporter/csv.rb'
     - 'app/controllers/form_objects/backend/registered_phytosanitary_products/get_products_info.rb'
 
 # Offense count: 13
@@ -644,7 +644,7 @@ Style/FormatString:
 # SupportedStyles: annotated, template, unannotated
 Style/FormatStringToken:
   Exclude:
-    - 'app/concepts/fec/exporter/xml.rb'
+    - 'app/services/fec/exporter/xml.rb'
     - 'app/models/outgoing_payment_list.rb'
     - 'app/models/purchase_order.rb'
     - 'app/services/financial_year_close.rb'
@@ -849,7 +849,7 @@ Style/NestedModifier:
 # Offense count: 45
 Style/NestedTernaryOperator:
   Exclude:
-    - 'app/concepts/fec/exporter/xml.rb'
+    - 'app/services/fec/exporter/xml.rb'
     - 'app/controllers/backend/base_controller.rb'
     - 'app/exchangers/ekylibre/budgets_exchanger.rb'
     - 'app/exchangers/synel/inventory_exchanger.rb'
@@ -900,7 +900,7 @@ Style/NumericLiterals:
 # Offense count: 5
 Style/OptionalArguments:
   Exclude:
-    - 'app/concepts/fec/exporter/base.rb'
+    - 'app/services/fec/exporter/base.rb'
     - 'app/helpers/backend/interventions_helper.rb'
     - 'app/models/account.rb'
     - 'plugins/ekylibre-ednotif/lib/ekylibre/ednotif/generator.rb'
@@ -958,7 +958,7 @@ Style/RaiseArgs:
     - 'app/exchangers/ekylibre/equipments_exchanger.rb'
     - 'app/exchangers/panier_local/incoming_payments_exchanger.rb'
     - 'app/exchangers/panier_local/sales_exchanger.rb'
-    - 'app/interactors/interventions/build_intervention_interactor.rb'
+    - 'app/services/interventions/build_intervention_interactor.rb'
     - 'app/models/fixed_asset.rb'
     - 'config/initializers/10-patches.rb'
     - 'plugins/hajimari/app/models/hajimari/telepac_file.rb'

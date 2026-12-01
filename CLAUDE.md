@@ -101,6 +101,13 @@ Three namespaces: `backend` (authenticated ERP), `api/v1` and `api/v2` (token au
 - No `eval` of generated code: use `define_method`/`define_singleton_method`.
 - Bounding boxes reach SQL through `Geo.envelope_sql` (`in_bounding_box` scopes): it only lets numbers through.
 
+### Business code outside models
+
+- `app/services`: service objects (computations, builders, printers, `*Interactor` classes, FEC exports…), namespaced by domain folder (`interventions/`, `accountancy/`…). Add new ones there, not in a new top-level folder.
+- `app/queries`: query objects returning relations (`*Query`).
+- `app/decorators`: Draper presenters of the views.
+- `app/integrations`: `ActionIntegration` clients, required at boot by `Ekylibre.load_integrations`.
+
 ### Exchangers
 
 `app/exchangers/` contains data import/export adapters for 30+ agricultural software formats (Isagri, Telepac, Vinifera, etc.). Each exchanger subclasses `ActiveExchanger::Base` and implements `import` or `export`.

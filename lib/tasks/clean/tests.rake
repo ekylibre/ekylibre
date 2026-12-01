@@ -40,11 +40,6 @@ namespace :clean do
     errors[:services] = Clean::Tests.check_class_test('services', log, verbose)
     Clean::Tests.print_stat :services, errors
 
-    # Check concepts test files
-    print ' - Tests: '
-    errors[:concepts] = Clean::Tests.check_class_test('concepts', log, verbose)
-    Clean::Tests.print_stat :concepts, errors
-
     # Check fixture files
     print ' - Tests: '
     yaml = nil
