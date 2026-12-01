@@ -1650,7 +1650,7 @@ Rails.application.routes.draw do
       end
     end
 
-    # HVE3 audit: the controllers are in the plugin ekylibre-hve
+    # HVE3 audit: the controllers come with the ekylibre-hve plugin
     if defined?(EkylibreHve)
       resources :hve_audits, concerns: [:list] do
         member do

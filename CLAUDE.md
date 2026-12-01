@@ -124,7 +124,7 @@ The `lexicon` PostgreSQL schema is shared across all tenants (persistent schema)
 
 ### Plugins
 
-Plugins are Rails engines loaded via `Gemfile.local` or `Gemfile.plugins`. They follow the same conventions as the main app. The `TENANT` env var and SSH keys are available in the dev container.
+Plugins are Rails engines loaded via `Gemfile.local` or `Gemfile.plugins`. They follow the same conventions as the main app. The HVE models (`Hve*`) live in the core and work without the `ekylibre-hve` plugin (default threshold and CMR snapshot year, overridden by `EkylibreHve` constants); its routes are drawn and its scoring tests run only when the plugin is loaded. The `TENANT` env var and SSH keys are available in the dev container.
 
 ## Database
 
