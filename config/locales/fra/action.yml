@@ -4400,6 +4400,7 @@ fra:
     purchase_ai_convert_with_groq: "Transformer en facture avec Groq"
     purchase_ai_convert_with_mindee: "Transformer en facture avec Mindee"
     purchase_ai_convert_with_mistral: "Transformer en facture avec Mistral AI"
+    purchase_counts: "Achats impayés"
     purchase_invoice_generated_by_ai: "Facture d'achat générée automatiquement"
     purchase_invoice_items: "Facture d'achats"
     purchase_invoice_number: "N° de facture"

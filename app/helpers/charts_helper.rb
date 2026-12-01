@@ -329,12 +329,14 @@ module ChartsHelper
       out.empty? ? nil : out
     end
 
+    # Scrolling legend: on one line, so that a chart with many series
+    # (market prices…) keeps its plot visible under the legend
     def build_legend(legend)
       return nil if legend.nil? || legend == false
-      return { show: true } if legend == true
+      return { show: true, type: 'scroll' } if legend == true
       if legend.is_a?(Hash)
         show = legend.key?(:enabled) ? legend[:enabled] : true
-        out = { show: show ? true : false }
+        out = { show: show ? true : false, type: 'scroll' }
         out[:bottom] = 0 if legend[:align] == 'bottom'
         return out
       end

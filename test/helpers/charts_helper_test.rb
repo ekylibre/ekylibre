@@ -84,10 +84,11 @@ class ChartsHelperTest < ActionView::TestCase
     assert_equal 'group', opts['series'].last['stack']
   end
 
-  test 'legend true is converted to {show: true}' do
+  test 'legend true is converted to a scrolling {show: true}' do
     html = column_chart([{ name: 'A', data: [1] }], legend: true)
     opts = extract_options(html)
     assert_equal true, opts['legend']['show']
+    assert_equal 'scroll', opts['legend']['type']
   end
 
   test 'tooltip point_format converts highcharts placeholders' do
