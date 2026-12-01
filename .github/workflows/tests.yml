@@ -24,7 +24,7 @@ jobs:
     container: ruby:4.0-trixie
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Check the gems against the Ruby advisory database
         run: |
@@ -81,10 +81,10 @@ jobs:
           sed -i 's/rights="none" pattern="PDF"/rights="read|write" pattern="PDF"/' /etc/ImageMagick-*/policy.xml
 
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Cache gems
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: vendor/bundle
           key: gems-ruby4.0-trixie-${{ hashFiles('Gemfile.lock') }}
@@ -109,7 +109,7 @@ jobs:
 
       - name: Keep the coverage of the shard
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-${{ matrix.shard }}
           path: coverage/.resultset.json
@@ -126,10 +126,10 @@ jobs:
     steps:
       # Same path as the shards: the results name the files by their path
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Get the coverage of the shards
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: coverage-*
           path: shards
@@ -142,7 +142,7 @@ jobs:
           ruby test/ci/merge_coverage.rb
 
       - name: Keep the coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-report
           path: coverage
