@@ -8,7 +8,6 @@ export default class extends Controller {
         // the picker is set by the date-pickers controller of the body
         const instance = this.element._flatpickr;
         if (!instance) return;
-        const moment = moment;
         let lastValue;
         instance.set('onOpen', (selectedDates) => {
             lastValue = selectedDates[0];
