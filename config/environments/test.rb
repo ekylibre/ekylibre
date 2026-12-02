@@ -2,6 +2,9 @@
 # before the initializers, since `bin/rails test` without arguments boots the
 # application (test:prepare) before the test helper is loaded
 ENV['MAILER_SENDER'] ||= 'no-reply@ekylibre.org'
+# Integrations (plugins) encrypt their parameters: a fixed throwaway key, only
+# for the tests (32 bytes encoded in base64)
+ENV['INTEGRATION_CIPHER_BASE64_KEY'] ||= 'dGVzdC1rZXktZm9yLWludGVncmF0aW9uLWNpcGhlcjE='
 
 Rails.application.configure do
   # The test database is prepared with `rake db:test:load_postgis_structure` (structure.sql
