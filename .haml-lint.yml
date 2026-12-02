@@ -31,7 +31,7 @@ linters:
       - Lint/InterpolationCheck
       - Naming/FileName
       - Layout/ParameterAlignment
-      - Style/BlockNesting
+      - Metrics/BlockNesting
       - Style/FrozenStringLiteralComment
       - Style/IfUnlessModifier
       - Style/Next

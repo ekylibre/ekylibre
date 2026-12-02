@@ -37,6 +37,29 @@ jobs:
           gem install --no-document importmap-rails:2.2.3
           ruby -e 'require "rails"; require "importmap-rails"; require "importmap/commands"' audit
 
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    container: ruby:4.0-trixie
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install RuboCop and haml-lint
+        # Versions of Gemfile.lock; they need neither the bundle nor the database
+        run: |
+          versions=$(ruby -rbundler -e 'specs = Bundler::LockfileParser.new(File.read("Gemfile.lock")).specs.to_h { |s| [s.name, s.version] }; puts %w[rubocop rubocop-ast haml haml_lint].map { |n| "#{n}:#{specs.fetch(n)}" }.join(" ")')
+          gem install --no-document $versions
+
+      - name: RuboCop
+        # Offenses of the former code are listed in .rubocop_todo.yml
+        run: rubocop --format github --format progress
+
+      - name: haml-lint
+        # Lints of the former views are listed in .haml-lint_todo.yml
+        if: ${{ !cancelled() }}
+        run: haml-lint --reporter github
+
   test:
     name: Tests (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
