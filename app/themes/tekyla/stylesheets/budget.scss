@@ -22,7 +22,7 @@ form {
   }
 
   .production_supports_quantity {
-    .input-append {
+    .input-group {
       @include text-align(right);
     }
   }

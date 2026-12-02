@@ -22,7 +22,7 @@
       = hidden_field_tag(x, params[x])
 
     %span.action-form.btn-group.hidden
-      = link_to :add_compensation_entry.tl, { controller: :journal_entries, action: :new, redirect: request.fullpath }, { class: 'btn btn-default', id: 'new-entry', name: :journal_entry_items_ids, data: { complete_link_with_checked_row_ids: '#mark_journal_entry_items input[type="checkbox"]', show_if_checked: 'two-or-more' } }
+      = link_to :add_compensation_entry.tl, { controller: :journal_entries, action: :new, redirect: request.fullpath }, { class: 'btn btn-secondary', id: 'new-entry', name: :journal_entry_items_ids, data: { complete_link_with_checked_row_ids: '#mark_journal_entry_items input[type="checkbox"]', show_if_checked: 'two-or-more', controller: 'checked-rows-link' } }
 
     .active-list-actions
       - lettered_items_preference = current_user.preference('backend/accounts.mark_journal_entry_items.lettered_items.masked', 'true', :boolean)
@@ -43,10 +43,10 @@
             %th= JournalEntryItem.human_attribute_name(:absolute_credit)
 
         %tfoot
-          %tr#total.valid.total{data: {valid_if_equality_between: "#total-debit, #total-credit", submit_if_valid: "true"}}
+          %tr#total.valid.total{data: { controller: "equality-validation", valid_if_equality_between: "#total-debit, #total-credit", submit_if_valid: "true"}}
             %th{colspan: 5 + (partial_lettering ? 1 : 0)}= :total.tl
-            %td#total-debit{data:  {use: "tr.selected .debit", calculate_round: precision}}=  0
-            %td#total-credit{data: {use: "tr.selected .credit", calculate_round: precision}}= 0
+            %td#total-debit{data: { controller: "calculation", use: "tr.selected .debit", calculate_round: precision}}=  0
+            %td#total-credit{data: { controller: "calculation", use: "tr.selected .credit", calculate_round: precision}}= 0
 
         %tbody
           = render partial: 'mark_items', locals: { items: items, unmark_title: unmark_title, confirm_label: confirm_label, unmark_label: unmark_label, account_id: account_id, currency: currency }

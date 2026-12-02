@@ -43,4 +43,16 @@ class RestfullyManageableTest < Ekylibre::Testing::ApplicationControllerTestCase
     ModelController.send(:manage_restfully, only: :index, model_name: 'RestfullyManageableTest::Model')
     assert controller.respond_to? :index
   end
+
+  test 'redirections using the record are resolved with the saved record' do
+    record = Struct.new(:id).new(nil)
+    url = ModelController.new.send(:restfully_url, ->(r) { { action: :show, id: r.id } }, record, deferred: true)
+    assert_kind_of Proc, url, 'The redirection must wait for the saved record'
+    record.id = 42
+    assert_equal({ action: :show, id: 42 }, url.call(record))
+
+    url = ModelController.new.send(:restfully_url, { controller: :events, id: ->(r) { r.id } }, record, deferred: true)
+    assert_equal :events, url[:controller]
+    assert_equal 42, url[:id].call(record)
+  end
 end

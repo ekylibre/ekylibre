@@ -157,6 +157,7 @@ class PlantDecorator < ProductDecorator
       .l(precision: 2)
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def last_inspection_id
     return nil if last_inspection.nil?
 

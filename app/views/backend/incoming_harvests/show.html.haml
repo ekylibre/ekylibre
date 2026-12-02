@@ -3,7 +3,7 @@
 - main_toolbar do |t|
   = t.edit resource
   - if analysis
-    = link_to :edit_analysis.tl, { controller: :analyses, action: :edit, id: analysis.id } , { class: 'btn btn-default icn btn-edit'}
+    = link_to :edit_analysis.tl, { controller: :analyses, action: :edit, id: analysis.id } , { class: 'btn btn-secondary icn btn-edit'}
 
 = main_informations attachment: true do
   = infos do

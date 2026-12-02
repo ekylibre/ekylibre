@@ -36,13 +36,14 @@
 #
 class RegisteredCadastralParcel < LexiconRecord
   include Lexiconable
+  include Ekylibre::Lexicon::Remote::Dataset
   include Ekylibre::Record::HasShape
   has_many :cadastral_prices, class_name: 'RegisteredCadastralPrice', foreign_key: :cadastral_parcel_id, dependent: :restrict_with_exception
   has_many :cvi_cadastral_plants, foreign_key: :land_parcel_id, inverse_of: :land_parcel
   scope :find_with, ->(postal_code, section, work_number) { where('id LIKE ? and section = ? and work_number =?', "#{postal_code}%", section, work_number)}
 
   scope :in_bounding_box, lambda { |bounding_box|
-    where("#{self.table_name}.shape && ST_MakeEnvelope(#{bounding_box})")
+    where("#{self.table_name}.shape && #{Geo.envelope_sql(bounding_box)}")
   }
 
   has_geometry :shape
@@ -69,4 +70,6 @@ class RegisteredCadastralParcel < LexiconRecord
     end
   end
 
+  # Read from the Lexicon API while the table is empty (config/lexicon.yml)
+  remote_dataset!
 end

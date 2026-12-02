@@ -12,10 +12,10 @@
   = f.input :started_at
   = f.input(:monthly_duration, wrapper: :append) do
     = f.input(:monthly_duration, wrapper: :simplest)
-    = content_tag(:span, 'h', class: 'add-on')
+    = content_tag(:span, 'h', class: 'input-group-text')
   = f.input(:raw_hourly_amount, wrapper: :append) do
     = f.input(:raw_hourly_amount, wrapper: :simplest)
-    = content_tag(:span, '€', class: 'add-on')
+    = content_tag(:span, '€', class: 'input-group-text')
 
 = field_set(:worker_options) do
   = f.input :salaried

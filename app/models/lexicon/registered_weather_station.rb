@@ -35,6 +35,7 @@
 #
 class RegisteredWeatherStation < LexiconRecord
   include Lexiconable
+  include Ekylibre::Lexicon::Remote::Dataset
   include Ekylibre::Record::HasShape
 
   has_geometry :centroid, type: :point
@@ -45,14 +46,14 @@ class RegisteredWeatherStation < LexiconRecord
 
   scope :in_bounding_box, lambda { |bounding_box|
     where(<<-SQL)
-      registered_hourly_weathers.centroid && ST_MakeEnvelope(#{bounding_box})
+      registered_hourly_weathers.centroid && #{Geo.envelope_sql(bounding_box)}
     SQL
   }
 
   # TODO: improve this once PostGIS has been updated to 2.5 as ST_Intersects now supports GEOMETRYCOLLECTION
   scope :buffer_intersecting, lambda { |buffer, *geometries|
     union = geometries.reduce { |geometry, union| union.merge(geometry) }
-    bounding_box = Charta.new_geometry(union).buffer(buffer).bounding_box
+    bounding_box = Geo.new_geometry(union).buffer(buffer).bounding_box
 
     in_bounding_box(bounding_box.to_bbox_string)
       .where("ST_Intersects(ST_Buffer(centroid::geography, #{buffer}), '#{union}')")
@@ -62,4 +63,6 @@ class RegisteredWeatherStation < LexiconRecord
     "#{reference_name} - #{station_name}"
   end
 
+  # Read from the Lexicon API while the table is empty (config/lexicon.yml)
+  remote_dataset!
 end

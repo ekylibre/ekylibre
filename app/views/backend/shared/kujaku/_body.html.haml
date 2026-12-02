@@ -1,5 +1,5 @@
 - if kujaku.visible_feathers.count > 1
-  = link_to(toggle_backend_kujaku_path(kujaku.uid), data: {toggle: "kujaku"}, class:"btn btn-default") do 
+  = link_to(toggle_backend_kujaku_path(kujaku.uid), data: {toggle: "kujaku"}, class:"btn btn-secondary") do 
     %i
     =:filter.tl
 .feathers
@@ -8,12 +8,12 @@
       %div.feather-block
         = feather.to_html
         - if index.zero? && with_actions
-          = button_tag(data: {disable: true}, name: nil, class: "btn btn-default btn-filter") do
+          = button_tag(data: {disable: true}, name: nil, class: "btn btn-secondary btn-filter") do
             %i
             = :search.tl
 
 - if with_actions
   .search-actions
-    = button_tag(data: {disable: true}, name: nil, class: "btn btn-default btn-filter") do
+    = button_tag(data: {disable: true}, name: nil, class: "btn btn-secondary btn-filter") do
       %i
       = :search.tl

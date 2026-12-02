@@ -41,4 +41,4 @@
         series << { type: 'column', name: "enumerize.worker_contract.nature.#{nature}".t, data: serie_data }
       end
 
-    = column_highcharts(series, x_axis: {categories: categories}, y_axis: {title: {text: :global_cost.tl}}, legend: { enabled: true }, stack_labels: {enabled: true, format: "{total} €"}, plot_options: {column: {stacking: 'normal'}, series: {marker: {enabled: true}}})
+    = column_chart(series, x_axis: {categories: categories}, y_axis: {title: {text: :global_cost.tl}}, legend: { enabled: true }, stack_labels: {enabled: true, format: "{total} €"}, plot_options: {column: {stacking: 'normal'}, series: {marker: {enabled: true}}})

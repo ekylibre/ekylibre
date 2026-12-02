@@ -37,7 +37,7 @@ module Backend
 
       return nil unless options[:blank].is_a?(FalseClass) || series.any?
 
-      html = column_highcharts(series, y_axis: { allow_decimals: false, title: { text: :counts.tl } }, x_axis: { categories: categories.map(&:third) }, legend: true)
+      html = column_chart(series, y_axis: { allow_decimals: false, title: { text: :counts.tl } }, x_axis: { categories: categories.map(&:third) }, legend: true)
 
       return html unless options[:cobbler]
 

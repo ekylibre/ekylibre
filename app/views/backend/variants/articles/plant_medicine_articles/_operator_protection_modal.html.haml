@@ -4,10 +4,10 @@
       .modal-content
         .modal-header.modal-header-generic
           %h4.modal-title= RegisteredPhytosanitaryProduct.human_attribute_name(:operator_protection_mentions)
-          %button.close{ type: 'button', 'data-dismiss': 'modal', 'aria-label': 'Close' }
+          %button.close{ type: 'button', 'data-bs-dismiss': 'modal', 'aria-label': 'Close' }
             %span{ 'aria-hidden': 'true' }
               %i.icon.icon-destroy
         .modal-body
           = simple_format phyto.operator_protection_mentions.gsub('_', ';')
         .modal-footer
-          %button.btn.btn-primary.no-icn{ type: 'button', 'data-dismiss': 'modal' }= :close.tl
+          %button.btn.btn-primary.no-icn{ type: 'button', 'data-bs-dismiss': 'modal' }= :close.tl

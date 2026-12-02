@@ -18,6 +18,7 @@
 
 module Backend
   module AttachmentsHelper
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def attachments_of(resource)
       render '/backend/attachments/thumbs', attachments: resource.attachments
     end

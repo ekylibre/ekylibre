@@ -35,7 +35,7 @@
       end
       series << {data: data}
     - if series.any?
-      = bubble_highcharts(series, legend: {enabled: true}, title: {text: ''}, x_axis: { title: {text: :duration.tl}, labels: {format: '{value} mois'}, grid_line_width: 5, padding: 30, plot_lines: [{color: 'red', dash_style: 'dot', width: 10, value: 0, label: {rotation: 0, y: 5}, z_index: 3}]}, y_axis: { title: {text: :state.tl}, labels: {format: '{value}'}, min: -2, max: 7, max_padding: 1.0} , tooltip: {use_html: true, header_format: '<table>', point_format: '<tr><th colspan="2"><h3>{point.name}</h3></th></tr>' + '<tr><th> | </th><td>{point.z} € pondere</td></tr>', footer_format: '</table>'}, plot_options: { series: {data_labels: {enabled: true, format: '{point.name}'}}})
+      = bubble_chart(series, legend: {enabled: true}, title: {text: ''}, x_axis: { title: {text: :duration.tl}, labels: {format: '{value} mois'}, grid_line_width: 5, padding: 30, plot_lines: [{color: 'red', dash_style: 'dot', width: 10, value: 0, label: {rotation: 0, y: 5}, z_index: 3}]}, y_axis: { title: {text: :state.tl}, labels: {format: '{value}'}, min: -2, max: 7, max_padding: 1.0} , tooltip: {use_html: true, header_format: '<table>', point_format: '<tr><th colspan="2"><h3>{point.name}</h3></th></tr>' + '<tr><th> | </th><td>{point.z} € pondere</td></tr>', footer_format: '</table>'}, plot_options: { series: {data_labels: {enabled: true, format: '{point.name}'}}})
     - else
       = no_data
 
@@ -57,7 +57,7 @@
         series << {name: responsible.full_name, data: data}
       end
     - if series.any?
-      = column_highcharts(series, y_axis: {title: {text: :pretax_amount.tl}, stack_labels: {enabled: true, format: "{total} #{unit.symbol}"}, labels: { format: "{value} #{unit.symbol}" }}, x_axis: { categories: categories.map(&:tl)}, legend: true, plot_options: { column: {stacking: 'normal'}})
+      = column_chart(series, y_axis: {title: {text: :pretax_amount.tl}, stack_labels: {enabled: true, format: "{total} #{unit.symbol}"}, labels: { format: "{value} #{unit.symbol}" }}, x_axis: { categories: categories.map(&:tl)}, legend: true, plot_options: { column: {stacking: 'normal'}})
     - else
       = no_data
 

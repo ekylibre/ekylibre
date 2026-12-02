@@ -5,6 +5,6 @@
 
   - f.add(:submit, :create.tl, data: { disable_with: :please_wait.tl }, class: 'primary')
   - f.add(:block) do
-    %button.btn{data: { dismiss: 'modal' } }
+    %button.btn{data: { bs_dismiss: 'modal' } }
       =:cancel.tl
   = f.actions

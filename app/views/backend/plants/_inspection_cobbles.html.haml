@@ -15,12 +15,12 @@
   - activity.inspection_calibration_scales.each do |scale|
     - if scale.natures.any? { |n| n.inspection_calibrations.any? }
     - series = resource.stock_in_ground_by_calibration_series(dimension, scale.natures.reorder(:minimal_value)).map { |name, data| { name: name, data: data.map { |d| [name, d] } } }
-      = column_highcharts(series, y_axis: {reversed_stacks: false, title: {text: InspectionCalibration.human_attribute_name(dimension)}, stack_labels: {enabled: true}}, x_axis: { categories: categories }, legend: true, tooltip: {point_format: "{point.y: 1f} #{symbol_measure}"}, plot_options: { column: {stacking: 'normal', data_labels: {enabled: true}}})
+      = column_chart(series, y_axis: {reversed_stacks: false, title: {text: InspectionCalibration.human_attribute_name(dimension)}, stack_labels: {enabled: true}}, x_axis: { categories: categories }, legend: true, tooltip: {point_format: "{point.y: 1f} #{symbol_measure}"}, plot_options: { column: {stacking: 'normal', data_labels: {enabled: true}}})
 
 - if activity.inspection_point_natures.any? && inspections.any? { |i| i.points_percentage(dimension).nonzero? }
   - c.cobble(:disease_deformity_percentage) do
     = render 'backend/inspections/unit_selector', activity: activity
-    = column_highcharts(series_disease, y_axis: {reversed_stacks: false, title: {text: "%"}, stack_labels: {enabled: true}}, x_axis: { categories: categories }, legend: true, tooltip: {point_format: "{point.y: 1f} %"},plot_options: { column: {stacking: 'normal', data_labels: {enabled: true}}})
+    = column_chart(series_disease, y_axis: {reversed_stacks: false, title: {text: "%"}, stack_labels: {enabled: true}}, x_axis: { categories: categories }, legend: true, tooltip: {point_format: "{point.y: 1f} %"},plot_options: { column: {stacking: 'normal', data_labels: {enabled: true}}})
 
 - if last_inspection.marketable_quantity(dimension).to_f.nonzero?
   - c.cobble(:percentage_by_calibration) do

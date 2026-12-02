@@ -53,7 +53,7 @@
   - c.cobble :items, title: Sale.human_attribute_name(:items) do
     = cobble_list :items do
       %tr.total
-        %th.items-list-colspanned{colspan: 5}= :total.tl
+        %th.items-list-colspanned{ colspan: 5, data: { controller: 'sale-items-list', sale_items_list_url_value: conditioning_ratio_presence_backend_sales_path(id: resource.id) } }= :total.tl
         %td= resource.pretax_amount.l(currency: resource.currency)
         %td= resource.amount.l(currency: resource.currency)
 

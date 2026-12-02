@@ -54,7 +54,7 @@ module Backend
           raise StandardError.new('Need unit')
         end
 
-        content_tag(:div, class: 'input-append') do
+        content_tag(:div, class: 'input-group') do
           text_field_tag("#{name}[value]", (value ? value.to_d : nil)) +
             select_tag("#{name}[unit]", options_for_select(Measure.siblings(unit).collect { |u| [Onoma::Unit[u].human_name, u] }, (value ? value.unit : unit)), html_options)
         end
@@ -74,6 +74,7 @@ module Backend
       end
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def indicator_field_tag(*args)
       options = args.extract_options!
       name = args.shift
@@ -83,7 +84,7 @@ module Backend
       if datatype == :boolean
         hidden_field_tag(name, '0') + check_box_tag(name, '1', value)
       elsif datatype == :measure
-        content_tag(:div, class: 'input-append') do
+        content_tag(:div, class: 'input-group') do
           text_field_tag("#{name}[value]", (value ? value.to_d : nil)) +
             select_tag("#{name}[unit]", options_for_select(Measure.siblings(indicator.unit).collect { |u| [Onoma::Unit[u].human_name, u] }, (value ? value.unit : indicator.unit)))
         end

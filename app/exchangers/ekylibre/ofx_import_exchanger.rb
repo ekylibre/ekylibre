@@ -12,9 +12,7 @@ module Ekylibre
       Zip::File.open(file) do |zile|
         w.count = zile.count
         zile.each do |entry|
-          file = dir.join(entry.name)
-          FileUtils.mkdir_p(file.dirname)
-          entry.extract(file)
+          entry.extract(destination_directory: dir.to_s, create_parent_directories: true)
         end
       end
 

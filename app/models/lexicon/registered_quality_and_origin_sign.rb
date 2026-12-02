@@ -37,5 +37,9 @@
 class RegisteredQualityAndOriginSign < LexiconRecord
   self.primary_key = :id
   include Lexiconable
+  include Ekylibre::Lexicon::Remote::Dataset
   has_many :cvi_cadastral_plants, foreign_key: :designation_of_origin_id, inverse_of: :designation_of_origin
+
+  # Read from the Lexicon API while the table is empty (config/lexicon.yml)
+  remote_dataset!
 end

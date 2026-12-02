@@ -1,9 +1,9 @@
 module NomenHelper
   AVATARS_INDEX = Rails.root.join('db', 'nomenclatures', 'avatars.yml').freeze
-  AVATARS = (AVATARS_INDEX.exist? ? YAML.load_file(AVATARS_INDEX) : {}).freeze
+  AVATARS = (AVATARS_INDEX.exist? ? YAML.safe_load_file(AVATARS_INDEX, permitted_classes: [Date, Time, Symbol], aliases: true) : {}).freeze
 
   COLORS_INDEX = Rails.root.join('db', 'nomenclatures', 'colors.yml').freeze
-  COLORS = (COLORS_INDEX.exist? ? YAML.load_file(COLORS_INDEX) : {}).freeze
+  COLORS = (COLORS_INDEX.exist? ? YAML.safe_load_file(COLORS_INDEX, permitted_classes: [Date, Time, Symbol], aliases: true) : {}).freeze
 
   def item_avatar_path(item, nature, reference_name = nil)
     nomenclature = AVATARS[nature]
@@ -33,6 +33,7 @@ module NomenHelper
     item.rise { |i| nomenclature[i.name] }
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def variety_color(activity)
     if (variety = Onoma::Variety.find(activity.cultivation_variety))
       path = item_color(variety)

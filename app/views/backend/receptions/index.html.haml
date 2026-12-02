@@ -24,6 +24,6 @@
 
 - main_toolbar do |t|
   = t.new params: { redirect: nil }, label: :new_reception.tl
-  = t.new params: { controller: :purchase_invoices }, label: :generate_invoice.tl, variants: PurchaseNature.actives.reorder(:name).to_a.map{ |n| [n.name, {nature_id: n.id}] }, class: 'disabled', id: 'generate-invoice-btn'
+  = t.new params: { controller: :purchase_invoices }, label: :generate_invoice.tl, variants: PurchaseNature.actives.reorder(:name).to_a.map{ |n| [n.name, {nature_id: n.id}] }, class: 'disabled', id: 'generate-invoice-btn', data: { controller: 'list-selection-button', list_selection_button_model_value: 'reception', list_selection_button_third_value: 'sender', list_selection_button_mode_value: 'prefilled', list_selection_button_excluded_value: { 'state' => ['draft'] }.to_json }
 
 = main_list data: ['reconciliation_state', 'sender_id', 'state']

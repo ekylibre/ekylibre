@@ -1,5 +1,5 @@
 - if resource.closing?
-  .progress-container{ data: { refresh_after: 4, url: run_progress_backend_financial_year_path } }
+  .progress-container{ data: { refresh_after: 4, url: run_progress_backend_financial_year_path, controller: 'refresh-poller' } }
     .progress-title= :financial_year_closing.tl
     .progress.thin
       .progress-bar.thin{ role: "progressbar", 'aria-valuenow': "#{value}", 'aria-valuemin': 0, 'aria-valuemax': 100, style: "width:#{value}%" }

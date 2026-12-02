@@ -9,9 +9,7 @@
     = theme_link_tag
     = matomo_tag
     = action_cable_meta_tag
-    = javascript_pack_tag :legacy
-    = javascript_pack_tag :application
-    = javascript_include_tag :application, "data-turbolinks-track" => "reload"
+    = javascript_tags
     :javascript
       var HW_config = {
         selector: "#user",
@@ -19,10 +17,10 @@
       };
     %script{async: '', src: "https://cdn.headwayapp.co/widget.js"}
   :ruby
-    body_attrs = {}
+    body_attrs = { data: { controller: global_stimulus_controllers } }
     if content_for?(:tour)
-      body_attrs[:data] ||= {}
       body_attrs[:data][:tour] = content_for(:tour)
+      body_attrs[:data][:controller] += ' tour'
     end
   = duke_tag if defined?(Duke)
   %body.body-backend{body_attrs}
@@ -59,5 +57,5 @@
       #help
         .inner= render(partial: "backend/helps/search", object: @article)
     = yield :popover
-  #ws-att{data: {current_account: current_user.email} }
+  #ws-att{data: { controller: 'main-channel', main_channel_account_value: current_user.email } }
   = render 'shared/duke_widget'

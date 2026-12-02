@@ -59,11 +59,6 @@ $lightened-grey: mix($black, $white, 30%) !default;
 $darkened-grey: mix($black, $white, 40%) !default;
 $darkened-blue-grey: darken($blue-grey, 10%) !default;
 
-$brand-primary: $base-color;
-$brand-success: $success-color;
-$brand-info: $neutral-color;
-$brand-warning: $caution-color;
-$brand-danger: $invalid-color;
 
 $background-debit-balance: #FCFCFC;
 $background-credit-balance: #f2f5f7;
@@ -158,9 +153,8 @@ $topbar-icon-size: round($fs-normal * 1.2);
 $global-radius: $default-border-radius;
 $include-html-classes: false;
 
-$font-size-small: $fs-small;
-$font-size-base: $fs-normal;
-$font-size-large: $fs-large;
+// Bootstrap 5 sizes are in rem, the root font size is $fs-normal (see reset.scss)
+$font-size-base: 1rem;
 
 // Screen widths
 $small-screen:   768px;
@@ -178,4 +172,66 @@ $zen-width: 100vw - 2 * $zen-horizontal-padding;
 
 $fixed-footer-line-height: 30px;
 
+// Bootstrap 5 (vendor/stylesheets/bootstrap): only some components are used
+// (dropdown, modal, tooltip, popover, alert, progress, card, grid, forms),
+// configured to keep the theme appearance
+$primary: $base-color;
+$success: $success-color;
+$info: $neutral-color;
+$warning: $caution-color;
+$danger: $invalid-color;
+$body-color: $text-color;
+$font-family-base: $base-font-family;
+$font-size-sm: ($fs-small / $fs-normal) * 1rem;
+$font-size-lg: ($fs-large / $fs-normal) * 1rem;
+$enable-caret: false;
+$enable-smooth-scroll: false;
+// Cards (former panels)
+$card-spacer-y: 15px;
+$card-spacer-x: 15px;
+$card-cap-padding-y: 10px;
+$card-cap-padding-x: 15px;
+$card-cap-bg: #f5f5f5;
+$card-cap-color: #333;
+$card-border-color: #ddd;
+$card-border-radius: 4px;
+// Dropdowns, modals, tooltips and popovers keep the Bootstrap 3 sizes
+$dropdown-padding-y: 5px;
+$dropdown-spacer: 2px;
+$dropdown-min-width: 160px;
+$dropdown-border-radius: 4px;
+$modal-md: 600px;
+$modal-lg: 900px;
+$modal-sm: 300px;
+$modal-dialog-margin: 10px;
+$modal-dialog-margin-y-sm-up: 30px;
+$modal-inner-padding: 15px;
+$modal-header-padding: 15px;
+$modal-footer-margin-between: 5px;
+$modal-content-border-color: rgba(0, 0, 0, .2);
+$modal-content-border-radius: 6px;
+$modal-header-border-color: #e5e5e5;
+$modal-backdrop-opacity: .5;
+$tooltip-font-size: $font-size-sm;
+$tooltip-padding-y: 3px;
+$tooltip-padding-x: 8px;
+$tooltip-border-radius: 4px;
+$tooltip-arrow-width: 10px;
+$tooltip-arrow-height: 5px;
+$popover-font-size: $font-size-base;
+$popover-max-width: 276px;
+$popover-border-color: rgba(0, 0, 0, .2);
+$popover-border-radius: 6px;
+$popover-header-font-size: $font-size-base;
+$popover-header-bg: #f7f7f7;
+$popover-header-padding-y: 8px;
+$popover-header-padding-x: 14px;
+$popover-body-padding-y: 9px;
+$popover-body-padding-x: 14px;
+$popover-arrow-width: 22px;
+$popover-arrow-height: 11px;
+
+@import "bootstrap/functions";
 @import "bootstrap/variables";
+@import "bootstrap/variables-dark";
+@import "bootstrap/maps";

@@ -1,24 +1,26 @@
-# == License
-# Ekylibre - Simple agricultural ERP
-# Copyright (C) 2008-2011 Brice Texier, Thibaud Merigon
-#
-# This program is free software: you can redistribute it and/or modify
-# it under the terms of the GNU Affero General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# any later version.
-#
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU Affero General Public License for more details.
-#
-# You should have received a copy of the GNU Affero General Public License
-# along with this program.  If not, see <http://www.gnu.org/licenses/>.
-#
-
 require 'test_helper'
 module Backend
   class CustomFieldChoicesControllerTest < Ekylibre::Testing::ApplicationControllerTestCase::WithFixtures
-    # test_restfully_all_actions
+    setup_sign_in
+
+    setup do
+      @field = CustomField.create!(name: 'Soil type', customized_type: 'Entity', nature: :choice)
+      @sand, @clay = %w[Sand Clay].map { |n| @field.choices.create!(name: n, value: n.downcase) }
+    end
+
+    test 'unroll' do
+      get :unroll, params: { q: 'cla' }, format: :json
+      assert_response :success
+      assert_includes response.body, 'Clay'
+    end
+
+    test 'down then up move a choice' do
+      @request.env['HTTP_REFERER'] = backend_custom_field_url(@field)
+      post :down, params: { id: @sand.id }
+      assert_redirected_to backend_custom_field_url(@field)
+      assert_equal %w[Clay Sand], @field.choices.reload.map(&:name)
+      post :up, params: { id: @sand.id }
+      assert_equal %w[Sand Clay], @field.choices.reload.map(&:name)
+    end
   end
 end

@@ -9,7 +9,7 @@
   = t.destroy
 
   - unless @purchase_invoice.reconciled?
-    .change-reconciliation-state-block
+    .change-reconciliation-state-block{ data: { controller: 'invoice-acceptance', invoice_acceptance_url_value: "/backend/purchases/reconciliation_states/#{resource.id}" } }
       - checked = false
       - checked = true if resource.reconciliation_state == :accepted
       = check_box_tag 'new-reconciliation-state', checked, checked

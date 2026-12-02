@@ -5,7 +5,7 @@
   = f.input :active
   = f.input :retrieval_mode, as: :hidden
   - if f.object.requesting?
-    = f.input :vendor_euid, collection: ActiveSensor::Equipment.vendors, input_html: {data: {sensor_vendor: true, sensor_url: models_backend_sensors_path, sensor_target: '*[data-sensor-model]'}}
+    = f.input :vendor_euid, collection: ActiveSensor::Equipment.vendors, input_html: { data: { sensor_vendor: true, sensor_url: models_backend_sensors_path, sensor_target: '*[data-sensor-model]', controller: 'sensor-vendor' } }
     = f.input :model_euid do
       :ruby
         models_selection = if sensor.vendor_euid.blank?
@@ -13,7 +13,7 @@
                            else
                              ActiveSensor::Equipment.equipments_of(sensor.vendor_euid).map{ |equipment|  [equipment.label, equipment.model]}
                            end
-      = f.input_field :model_euid, collection: models_selection, data: {sensor_model: true, sensor_url: detail_backend_sensors_path, sensor_parent: '*[data-sensor-vendor]', sensor_id: f.object.id}, disabled: true
+      = f.input_field :model_euid, collection: models_selection, data: { sensor_model: true, sensor_url: detail_backend_sensors_path, sensor_parent: '*[data-sensor-vendor]', sensor_id: f.object.id, controller: 'sensor-model' }, disabled: true
       #sensor-details
   = f.referenced_association :product
   = f.input :embedded, show: :'sensor-host'

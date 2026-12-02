@@ -33,7 +33,6 @@
 
 :ruby
 
-  require 'benchmark'
 
   activated = false
 
@@ -87,11 +86,6 @@
     %label sliderval
     %input#sliderval
   %div#slider
-
-:coffee
-  $ ->
-    $("#slider").slider
-      min: 0
-      max: 100
-      values: [25,75]
+    %input{ type: 'range', min: 0, max: 100, value: 25 }
+    %input{ type: 'range', min: 0, max: 100, value: 75 }
 

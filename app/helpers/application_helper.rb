@@ -20,6 +20,11 @@
 module ApplicationHelper
   delegate :current_theme, to: :controller
 
+  # Removed by Devise 5 but still called by the templates of devise-i18n-views
+  def devise_error_messages!
+    render('devise/shared/error_messages', resource: resource)
+  end
+
   delegate :current_user, to: :controller
 
   # Helper which check authorization of an action
@@ -58,10 +63,12 @@ module ApplicationHelper
     # return content_tag(:span, content_tag(:i, '') + nbsp + h("Ekylibre"), class: "brand") + nbsp + h(Ekylibre.version)
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def choices_yes_no
     [[::I18n.translate('general.y'), true], [I18n.t('general.n'), false]]
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def radio_yes_no(name, value = nil)
     radio_button_tag(name, 1, value.to_s == '1', id => "#{name}_1") <<
       content_tag(:label, ::I18n.translate('general.y'), for: "#{name}_1") <<
@@ -69,6 +76,7 @@ module ApplicationHelper
       content_tag(:label, ::I18n.translate('general.n'), for: "#{name}_0")
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def radio_check_box(object_name, method, _options = {}, checked_value = '1', unchecked_value = '0')
     radio_button_tag(object_name, method, TrueClass, id: "#{object_name}_#{method}_#{checked_value}") << ' ' <<
       content_tag(:label, ::I18n.translate('general.y'), for: "#{object_name}_#{method}_#{checked_value}") << ' ' <<
@@ -81,6 +89,7 @@ module ApplicationHelper
     (number.zero? && allow_blank ? '' : number.l(currency: currency || Preference[:currency]))
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def number_to_management(value)
     number = value.to_f
     number.l
@@ -183,13 +192,13 @@ module ApplicationHelper
   end
 
   def link_to_remove_nested_association(name, f, options = {})
-    link_to_remove_association(content_tag(:i) + h("labels.remove_#{name}".t(default: :destroy.ta)), f, options.deep_merge(data: { no_turbolink: true }, class: 'nested-remove'))
+    link_to_remove_association(content_tag(:i) + h("labels.remove_#{name}".t(default: :destroy.ta)), f, options.deep_merge(data: { turbo: false }, class: 'nested-remove'))
   end
 
   private def warn_link_to_params
     if !defined?(@@__warned_link_to)
       @@__warned_link_to = true
-      ActiveSupport::Deprecation.warn "Don't give params to `link_to`. Just don't."
+      Ekylibre.deprecator.warn "Don't give params to `link_to`. Just don't."
     end
   end
 
@@ -291,6 +300,7 @@ module ApplicationHelper
     :back
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def link_to_back(options = {})
     options[:label] ||= :back
     link_to(options[:label].is_a?(String) ? options[:label] : options[:label].tl, back_url)
@@ -298,7 +308,7 @@ module ApplicationHelper
 
   def link_to_async_action(label, job, options, html_options = { class: '' })
     html_options[:class] += ' btn-spinner'
-    html_options = html_options.merge(data: { perform_job_button: true, job: job })
+    html_options = html_options.merge(data: { perform_job_button: true, job: job, controller: 'perform-job-button' })
     active = Preference[job + '_running'] rescue false
     link_to(options, html_options) do
       (label + " " + content_tag('span', nil, class: "spinner #{active ? 'active' : nil}")).html_safe
@@ -471,13 +481,13 @@ module ApplicationHelper
   end
 
   def dropdown_toggle_button(name = nil, options = {})
-    class_attribute = options[:main_class] || 'btn btn-default'
+    class_attribute = options[:main_class] || 'btn btn-secondary'
     class_attribute << ' dropdown-toggle'
     class_attribute << ' ' + options[:class].to_s if options[:class].present?
     class_attribute << ' sr-only' if name.blank?
     class_attribute << ' icn btn-' + options[:icon].to_s if options[:icon]
     content_tag(:button, name, class: class_attribute,
-                data: { toggle: 'dropdown', disable_with: options[:disable_with] },
+                data: { bs_toggle: 'dropdown', disable_with: options[:disable_with] },
                 aria: { haspopup: 'true', expanded: 'false' })
   end
 
@@ -529,6 +539,7 @@ module ApplicationHelper
     html_options[:class] << ' ' + options[:class].to_s if options[:class]
     html_options[:id] = options[:id] if options[:id]
     html_options[:title] = options[:title].to_s if options[:title]
+    html_options[:data] = options[:data] if options[:data]
     content_tag(:div, html_options) do
       if default_item
         html = tool_to(default_item.args.first, default_item.args.second,
@@ -549,6 +560,7 @@ module ApplicationHelper
     end
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def dropdown_button(*args)
     options = args.extract_options!
     l = Ekylibre::Support::Lister.new(:link_to)
@@ -578,6 +590,7 @@ module ApplicationHelper
     end
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def pop_menu(options = {})
     menu = Ekylibre::Support::Lister.new(:item, :separator)
     default_class = options[:class] || 'pop-menu'
@@ -663,18 +676,18 @@ module ApplicationHelper
 
   def icon_tags(options = {})
     # Favicon
-    html = tag(:link, rel: 'icon', type: 'image/png', href: image_path('icon/favicon.png'), 'data-turbolinks-track' => "reload")
-    html << "\n".html_safe + tag(:link, rel: 'shortcut icon', href: image_path('icon/favicon.ico'), 'data-turbolinks-track' => "reload")
+    html = tag(:link, rel: 'icon', type: 'image/png', href: image_path('icon/favicon.png'), 'data-turbo-track' => 'reload')
+    html << "\n".html_safe + tag(:link, rel: 'shortcut icon', href: image_path('icon/favicon.ico'), 'data-turbo-track' => 'reload')
     # Apple touch icon
     icon_sizes = { iphone: '57x57', ipad: '72x72', 'iphone-retina' => '114x114', 'ipad-retina' => '144x144' }
     unless options[:app].is_a?(FalseClass)
       icon_sizes.each do |name, sizes|
-        html << "\n".html_safe + tag(:link, rel: 'apple-touch-icon', sizes: sizes, href: image_path("icon/#{name}.png"), 'data-turbolinks-track' => "reload")
+        html << "\n".html_safe + tag(:link, rel: 'apple-touch-icon', sizes: sizes, href: image_path("icon/#{name}.png"), 'data-turbo-track' => 'reload')
       end
     end
     if options[:precomposed]
       icon_sizes.each do |name, sizes|
-        html << "\n".html_safe + tag(:link, rel: 'apple-touch-icon-precomposed', sizes: sizes, href: image_path("icon/precomposed-#{name}.png"), 'data-turbolinks-track' => "reload")
+        html << "\n".html_safe + tag(:link, rel: 'apple-touch-icon-precomposed', sizes: sizes, href: image_path("icon/precomposed-#{name}.png"), 'data-turbo-track' => 'reload')
       end
     end
     html
@@ -688,10 +701,11 @@ module ApplicationHelper
     return nil unless theme
 
     html = ''
-    html << stylesheet_link_tag(theme_path('all.css', theme), media: :all, 'data-turbolinks-track' => "reload")
+    html << stylesheet_link_tag(theme_path('all.css', theme), media: :all, 'data-turbo-track' => 'reload')
     html.html_safe
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def theme_button(name, theme = nil)
     image_path(theme_path("buttons/#{name}.png", theme))
   end
@@ -706,9 +720,9 @@ module ApplicationHelper
   end
 
   def main_informations(options = {}, &block)
-    html = content_tag(:div, class: 'panel', id: 'main-informations') do
-      partial = content_tag(:div, class: 'panel-body', &block)
-      partial += content_tag(:div, main_attachments, class: 'panel-footer') if options[:attachment]
+    html = content_tag(:div, class: 'card', id: 'main-informations') do
+      partial = content_tag(:div, class: 'card-body', &block)
+      partial += content_tag(:div, main_attachments, class: 'card-footer') if options[:attachment]
       partial
     end
     html
@@ -771,6 +785,7 @@ module ApplicationHelper
     nil
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def table_of(array, html_options = {}, &block)
     coln = html_options.delete(:columns) || 3
     html = ''
@@ -791,6 +806,7 @@ module ApplicationHelper
 
   # TOOLBAR
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def menu_to(name, url, options = {})
     raise ArgumentError.new("##{__method__} cannot use blocks") if block_given?
 
@@ -823,7 +839,7 @@ module ApplicationHelper
     icon = options.key?(:tool) ? options.delete(:tool) : options.key?(:icon) ? options.delete(:icon) : nil
     icon ||= url[:action] if url.is_a?(Hash) && !icon.is_a?(FalseClass)
     tooltip_options = options.delete(:tooltip_options)
-    options[:class] = (options[:class].blank? ? 'btn btn-default' : options[:class].to_s + ' btn btn-default')
+    options[:class] = (options[:class].blank? ? 'btn btn-secondary' : options[:class].to_s + ' btn btn-secondary')
     options[:class] << ' icn btn-' + icon.to_s if icon
 
     if url.is_a?(Hash)
@@ -924,6 +940,7 @@ module ApplicationHelper
     end
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def form_fields(&block)
     content_tag(:div, capture(&block), class: 'form-fields')
   end
@@ -953,7 +970,7 @@ module ApplicationHelper
 
   # Wraps a label and its input in a standard wrapper
   def field(label, input = nil, options = {}, &block)
-    ActiveSupport::Deprecation.warn('field helper is deprecated, its time to switch to form objects!')
+    Ekylibre.deprecator.warn('field helper is deprecated, its time to switch to form objects!')
 
     options[:label] ||= {}
     options[:controls] ||= {}
@@ -967,9 +984,9 @@ module ApplicationHelper
     end
 
     content_tag(:div,
-                content_tag(:label, label, class: "control-label #{options[:label].fetch(:class, '')}") +
-                  content_tag(:div, content, class: "controls #{options[:controls].fetch(:class, '')}"),
-                class: 'control-group')
+                content_tag(:label, label, class: "form-label #{options[:label].fetch(:class, '')}") +
+                  content_tag(:div, content, class: "field-controls #{options[:controls].fetch(:class, '')}"),
+                class: 'field-group')
   end
 
   def field_set(*args, &block)
@@ -987,7 +1004,7 @@ module ApplicationHelper
                                  link_to(content_tag(:i) + h(name.is_a?(Symbol) ? name_sym.tl(default: ["form.legends.#{name_sym}".to_sym, "attributes.#{name_sym}".to_sym, name_sym.to_s.humanize]) : name.to_s), '#', :class => 'title', 'data-toggle' => 'fields') +
                                    content_tag(:span, buttons.join.html_safe, class: :buttons),
                                  class: 'fieldset-legend') +
-                     content_tag(:div, capture(&block), class: options[:fields_class]), class: classes, id: name), options[:in])
+                     content_tag(:div, capture(&block), class: options[:fields_class]), class: classes, id: name, data: options[:data]), options[:in])
   end
 
   def wrap(html, *levels)
@@ -998,6 +1015,7 @@ module ApplicationHelper
     html
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def product_stocks_options(product)
     options = []
     options += product.stocks.collect { |x| [x.label, x.id] }
@@ -1005,6 +1023,7 @@ module ApplicationHelper
     options
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def condition_label(condition)
     if condition =~ /^generic/
       klass = condition.split(/\-/)[1].pluralize.classify.constantize
@@ -1067,7 +1086,7 @@ module ApplicationHelper
 
         title = content_tag(:b, title, class: 'modal-title', id: title_id)
 
-        close_button = button_tag({ class: 'close', aria: { label: :close.tl }, data: { dismiss: 'modal' }, type: 'button' }.deep_merge(options[:close_html] || {})) do
+        close_button = button_tag({ class: 'close', aria: { label: :close.tl }, data: { bs_dismiss: 'modal' }, type: 'button' }.deep_merge(options[:close_html] || {})) do
           content_tag(:span, aria: { hidden: 'true' }) do
             content_tag(:i, '', class: 'icon icon-destroy')
           end
@@ -1140,14 +1159,6 @@ module ApplicationHelper
     result << filler if unbalanced
 
     safe_join(result)
-  end
-
-  def no_turbolink?
-    if content_for(:no_turbolink)
-      { data: { no_turbolink: true } }
-    else
-      { data: nil }
-    end
   end
 
   private

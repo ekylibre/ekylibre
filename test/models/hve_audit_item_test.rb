@@ -3,7 +3,7 @@ require 'test_helper'
 class HveAuditItemTest < ActiveSupport::TestCase
   def audit
     @audit ||= HveAudit.create!(
-      campaign_id: campaigns(:current_campaign).id,
+      campaign_id: Campaign.find_or_create_by!(harvest_year: 2099).id,
       referentiel_version: 'V4.4',
       status: 'draft'
     )

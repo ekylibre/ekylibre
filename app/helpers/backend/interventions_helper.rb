@@ -8,7 +8,7 @@ module Backend
       end
 
       disabled = LandParcel.count.zero? && Matter.of_variety("seed").count.zero?
-      dropdown_menu_button(name, main_class: "btn btn-default #{'disabled' if disabled}") do |d|
+      dropdown_menu_button(name, main_class: "btn btn-secondary #{'disabled' if disabled}") do |d|
         procedures.each do |procedure|
           d.item procedure.human_name, { controller: "/backend/interventions", action: :new, procedure_name: procedure.name }
         end
@@ -178,11 +178,12 @@ module Backend
       computation
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def new_geometry_collection(geometries)
       if geometries.is_a?(Array) && geometries.any?
-        Charta.new_geometry("SRID=4326;GEOMETRYCOLLECTION(#{geometries.map { |geo| geo[:shape].to_wkt.split(';')[1] }.join(',')})") # .convert_to(:multi_polygon)
+        Geo.new_geometry("SRID=4326;GEOMETRYCOLLECTION(#{geometries.map { |geo| geo[:shape].to_wkt.split(';')[1] }.join(',')})") # .convert_to(:multi_polygon)
       else
-        Charta.empty_geometry
+        Geo.empty_geometry
       end
     end
 

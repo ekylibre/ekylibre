@@ -1,5 +1,5 @@
 class Admin::RestoreController < Admin::BaseController
-  REDIS_KEY = 'ekylibre:admin:restore'.freeze
+  STATUS_KEY = 'ekylibre:admin:restore'.freeze
 
   def create
     if current_status[:status] == 'running'
@@ -13,13 +13,17 @@ class Admin::RestoreController < Admin::BaseController
     end
 
     file = params[:archive]
+    filename    = File.basename(file.original_filename)
+    tenant_name = File.basename(filename, '.*')
+    unless Ekylibre::Tenant.valid_name?(tenant_name)
+      render json: { error: "Le nom '#{tenant_name}' n'est pas un nom de tenant valide." }, status: :unprocessable_entity
+      return
+    end
+
     archive_dir = Rails.root.join('tmp', 'archives')
     FileUtils.mkdir_p(archive_dir)
-    filename     = File.basename(file.original_filename)
     archive_path = archive_dir.join(filename)
     File.binwrite(archive_path, file.read)
-
-    tenant_name = File.basename(filename, '.*')
 
     reset!
     bundle_bin = Gem.bin_path('bundler', 'bundle')
@@ -42,13 +46,11 @@ class Admin::RestoreController < Admin::BaseController
   private
 
     def current_status
-      Sidekiq.redis do |r|
-        result = r.hgetall(REDIS_KEY)
-        { status: result['status'] || 'idle', message: result['message'] || '' }
-      end
+      result = Ekylibre::TaskStatus.read(STATUS_KEY)
+      { status: result['status'] || 'idle', message: result['message'] || '' }
     end
 
     def reset!
-      Sidekiq.redis { |r| r.del(REDIS_KEY) }
+      Ekylibre::TaskStatus.delete(STATUS_KEY)
     end
 end

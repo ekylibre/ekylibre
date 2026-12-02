@@ -2,5 +2,5 @@
   = f.input :nature, collection: @exchanger_selection, disabled: true
   = f.input :archive
   = f.custom_fields
-  %a{download: "", style: "display:none", id: "template_file_link"}
+  %a{ download: '', style: 'display:none', id: 'template_file_link', data: { controller: 'template-file-link' } }
     = :download_template_file.tl

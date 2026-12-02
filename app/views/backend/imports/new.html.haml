@@ -21,12 +21,12 @@
             .import-title
               = "vendors.#{vendor}".t
 
-            = ekylibre_form_for(resource, url: backend_imports_path, html: { multipart: true }) do |f|
+            = ekylibre_form_for(resource, url: backend_imports_path, html: { multipart: true, data: { controller: 'import-form' } }) do |f|
               = f.input :nature, label: :file_nature.tl,  collection: collection
               .import-file-upload.hidden
                 = f.input :archive, label: false, id: 'import_nature'
                 = f.custom_fields
-                %a{ id: 'template_file_link' }= :download_template_file.tl
+                %a{ id: 'template_file_link', data: { controller: 'template-file-link' } }= :download_template_file.tl
                 = form_actions do
                   = submit_tag :import.tl, class: 'primary'
                   %button.btn{ data: { hide_content: '.import-file-upload' } }= :cancel.tl

@@ -20,5 +20,12 @@ module Backend
   class ActivitySeasonsController < Backend::BaseController
     manage_restfully
     unroll
+
+    list(order: :name) do |t|
+      t.action :edit
+      t.action :destroy
+      t.column :name, url: true
+      t.column :activity, url: true
+    end
   end
 end

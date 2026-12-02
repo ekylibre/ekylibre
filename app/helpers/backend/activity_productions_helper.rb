@@ -91,7 +91,7 @@ module Backend
       symbol_measure = "#{currency_item.symbol}/#{unit_item.symbol}"
       chart_title = "#{:production_cost.tl} : #{global_cost_per_hectare.round(2)} #{label_measure} (#{symbol_measure})"
 
-      column_highcharts(series,
+      column_chart(series,
                         title: chart_title,
                         tooltip: { point_format: "{point.y: 1.2f} #{symbol_measure}" },
                         y_axis: {

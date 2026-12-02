@@ -40,6 +40,7 @@ module Letterable
       end
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def letterable_items(bank_statement_items)
       return false unless journal_entry && bank_statement_items.present?
 

@@ -12,7 +12,8 @@
 # .github/workflows/build-prod-image.yml strippe les sections GIT correspondant
 # aux URLs ci-dessous depuis Gemfile.lock avant le docker build. Bundler
 # re-resout alors chaque plugin contre le dernier commit de la branche
-# declaree (master/main/dev), sans utiliser de revision figee. Le Gemfile.lock
+# declaree (5.0-final, compatible Rails 8.1 / Ruby 4.0), sans utiliser de
+# revision figee. Le Gemfile.lock
 # du repo reste inchange (utilise en dev).
 
 # === Gems utilitaires partagees ===
@@ -21,35 +22,35 @@ gem 'nordigen-ruby'
 gem 'vuejs-rails'
 
 # === Integrations comptables et bancaires ===
-gem 'ekylibre-baqio',    git: 'https://github.com/ekylibre/ekylibre-baqio.git',    branch: 'master'
-gem 'ekylibre-banking',  git: 'https://github.com/ekylibre/ekylibre-banking.git',  branch: 'master'
-gem 'ekylibre-qonto',    git: 'https://github.com/ekylibre/ekylibre-qonto.git',    branch: 'main'
-gem 'ekylibre-economic', git: 'https://github.com/ekylibre/ekylibre-economic.git', branch: 'main'
+gem 'ekylibre-baqio',    git: 'https://github.com/ekylibre/ekylibre-baqio.git',    branch: '5.0-final'
+gem 'ekylibre-banking',  git: 'https://github.com/ekylibre/ekylibre-banking.git',  branch: '5.0-final'
+gem 'ekylibre-qonto',    git: 'https://github.com/ekylibre/ekylibre-qonto.git',    branch: '5.0-final'
+gem 'ekylibre-economic', git: 'https://github.com/ekylibre/ekylibre-economic.git', branch: '5.0-final'
 
 # === Identification / tracabilite animale ===
-gem 'ekylibre-ednotif',  git: 'https://github.com/ekylibre/ekylibre-ednotif.git',  branch: 'master'
+gem 'ekylibre-ednotif',  git: 'https://github.com/ekylibre/ekylibre-ednotif.git',  branch: '5.0-final'
 
 # === First-run / chargement initial ===
-gem 'hajimari',          git: 'https://github.com/ekylibre/ekylibre-hajimari.git', branch: 'master'
+gem 'hajimari',          git: 'https://github.com/ekylibre/ekylibre-hajimari.git', branch: '5.0-final'
 
 # === Boite a idees / feedback utilisateurs ===
-gem 'idea',              git: 'https://github.com/ekylibre/ekylibre-idea.git',     branch: 'dev'
+gem 'idea',              git: 'https://github.com/ekylibre/ekylibre-idea.git',     branch: '5.0-final'
 
 # === Planning ===
-gem 'planning',          git: 'https://github.com/ekylibre/ekylibre-planning.git', branch: 'dev'
+gem 'planning',          git: 'https://github.com/ekylibre/ekylibre-planning.git', branch: '5.0-final'
 
 # === Materiel / capteurs / IoT ===
-gem 'ekylibre-samsys',     git: 'https://github.com/ekylibre/ekylibre-samsys.git',     branch: 'master'
-gem 'ekylibre-traccar',    git: 'https://github.com/ekylibre/ekylibre-traccar.git',    branch: 'master'
-gem 'ekylibre-natuition',  git: 'https://github.com/ekylibre/ekylibre-natuition.git',  branch: 'main'
+gem 'ekylibre-samsys',     git: 'https://github.com/ekylibre/ekylibre-samsys.git',     branch: '5.0-final'
+gem 'ekylibre-traccar',    git: 'https://github.com/ekylibre/ekylibre-traccar.git',    branch: '5.0-final'
+gem 'ekylibre-natuition',  git: 'https://github.com/ekylibre/ekylibre-natuition.git',  branch: '5.0-final'
 
 # === Meteo / agronomie ===
-gem 'weenat',          git: 'https://github.com/ekylibre/ekylibre-weenat.git',          branch: 'master'
-gem 'sencrop',         git: 'https://github.com/ekylibre/ekylibre-sencrop.git',         branch: 'main'
-gem 'agro_monitoring', git: 'https://github.com/ekylibre/ekylibre-agro-monitoring.git', branch: 'main'
+gem 'weenat',          git: 'https://github.com/ekylibre/ekylibre-weenat.git',          branch: '5.0-final'
+gem 'sencrop',         git: 'https://github.com/ekylibre/ekylibre-sencrop.git',         branch: '5.0-final'
+gem 'agro_monitoring', git: 'https://github.com/ekylibre/ekylibre-agro-monitoring.git', branch: '5.0-final'
 
 # === Viticulture ===
-gem 'ekylibre_ekyviti', git: 'https://github.com/ekylibre/ekylibre-viti.git', branch: 'master'
+gem 'ekylibre_ekyviti', git: 'https://github.com/ekylibre/ekylibre-viti.git', branch: '5.0-final'
 
 # === Audit HVE3 (Haute Valeur Environnementale) ===
-gem 'ekylibre_hve', git: 'https://github.com/ekylibre/ekylibre-hve.git', branch: 'main'
+gem 'ekylibre_hve', git: 'https://github.com/ekylibre/ekylibre-hve.git', branch: '5.0-final'

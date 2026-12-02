@@ -1,4 +1,4 @@
-.cobbles{data: {cobbles: backend_cobbler_path(cobbler.name)}}
+.cobbles{ data: { cobbles: backend_cobbler_path(cobbler.name), controller: 'cobbles' } }
   .cobbles-body
     - cobbler.each do |cobble|
       .cobble{id: cobble.id, class: "cobble-#{cobble.id.to_s.singularize}"}

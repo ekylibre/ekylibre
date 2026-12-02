@@ -5,6 +5,6 @@
   = f.input :sampling_length_unit, collection: Onoma::Unit.where(dimension: :distance).selection, include_blank: false, input_html: { class: "counting-sampling-length" }
   = f.input :germination_percentage, wrapper: :append, required: true do
     = f.input_field :germination_percentage
-    %span.add-on %
+    %span.input-group-text %
 
   = f.nested_association :items

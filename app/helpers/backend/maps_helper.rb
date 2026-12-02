@@ -28,8 +28,8 @@ module Backend
         hash = (block_given? ? yield(resource) : { name: resource.name, shape: resource.send(shape_method) })
         hash[:url] ||= url_for(controller: "/backend/#{resource.class.name.tableize}", action: :show, id: resource.id)
         if hash[:shape]
-          global = (global ? global.merge(hash[:shape]) : Charta.new_geometry(hash[:shape]))
-          hash[:shape] = Charta.new_geometry(hash[:shape]).transform(:WGS84).to_json_object
+          global = (global ? global.merge(hash[:shape]) : Geo.new_geometry(hash[:shape]))
+          hash[:shape] = Geo.new_geometry(hash[:shape]).transform(:WGS84).to_json_object
         end
         hash
       end
@@ -44,7 +44,7 @@ module Backend
         options[:view][:bounding_box] = global.bounding_box.to_a
       end
 
-      content_tag(:div, nil, html_options.merge(data: { map: options.jsonize_keys.to_json }))
+      content_tag(:div, nil, html_options.merge(data: { map: options.jsonize_keys.to_json, controller: 'leaflet-map' }))
     end
 
     def mini_map(resources, options = {}, html_options = {}, &block)
@@ -70,8 +70,9 @@ module Backend
       end
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def shape_field_tag(name, value = nil, options = {})
-      geometry = Charta.new_geometry(value)
+      geometry = Geo.new_geometry(value)
       box ||= {}
       options[:box] ||= {}
       options[:data][:map_editor] ||= {}
@@ -93,7 +94,8 @@ module Backend
       options[:data][:map_editor][:back] ||= MapLayer.available_backgrounds.collect(&:to_json_object)
 
       options.deep_merge!(data: { map_editor: { edit: geometry.to_json_object } }) unless value.nil?
-      text_field_tag(name, value, options.deep_merge(data: { map_editor: { box: box.jsonize_keys } }))
+      controller = [options.dig(:data, :controller), 'map-editor'].compact.join(' ')
+      text_field_tag(name, value, options.deep_merge(data: { map_editor: { box: box.jsonize_keys }, controller: controller }))
     end
 
     # Use model_map to 'resources' map from current controller
@@ -135,8 +137,8 @@ module Backend
           content << { label: Onoma::Indicator.find(:net_surface_area).human_name,
                        value: record.net_surface_area.in(area_unit).round(3).l }
           content << content_tag(:div, class: 'btn-group') do
-            link_to(:show.tl, { controller: controller, action: :show, id: record.id }, class: 'btn btn-default') +
-              link_to(:edit.tl, { controller: controller, action: :edit, id: record.id }, class: 'btn btn-default')
+            link_to(:show.tl, { controller: controller, action: :show, id: record.id }, class: 'btn btn-secondary') +
+              link_to(:edit.tl, { controller: controller, action: :edit, id: record.id }, class: 'btn btn-secondary')
           end
           feature = { popup: { content: content, header: true } }
         end

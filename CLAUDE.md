@@ -4,14 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Ekylibre is a multi-tenant Farm Management Information System (FMIS) built on Rails 5.2 / Ruby 2.6 / PostgreSQL+PostGIS. Each farm is an isolated PostgreSQL schema (tenant) managed by the `apartment` gem.
+Ekylibre is a multi-tenant Farm Management Information System (FMIS) built on Rails 8.1 / Ruby 4.0 / PostgreSQL+PostGIS. Each farm is an isolated PostgreSQL schema (tenant) managed by the `ros-apartment` gem. No Java, no Node.js and no Redis are needed.
 
 ## Development Environment
 
 All development runs inside Docker:
 
 ```bash
-# Start the full stack (Rails on :3000, PostgreSQL on :5431, Redis, Sidekiq)
+# Start the full stack (Rails on :3000, PostgreSQL on :5431, Solid Queue jobs)
 docker compose -f docker/dev/docker-compose.yml up
 
 # Shell in the app container
@@ -28,6 +28,8 @@ The app container runs `bundle install` automatically on startup. Plugins from `
 
 ## Running Tests
 
+Tests need the theme stylesheets (`bin/rails dartsass:build`, run by `test:prepare`). `LEXICON_KEEP=true` reuses an already loaded test lexicon (saves ~10 minutes).
+
 ```bash
 # All tests
 bundle exec rake test
@@ -43,6 +45,10 @@ COVERAGE=true bundle exec rake test
 ```
 
 Tests use **Minitest**. The test tenant is always named `test` and is switched via Apartment middleware in test env.
+
+Every routed controller has a test under `test/controllers` (mirroring `app/controllers`). `test_restfully_all_actions` (`test/test_helper.rb`) generates the tests of the actions from their names; it reads fixtures (`fixture:`/`fixture_options:` params) or, for models without fixtures, records built by its `records: -> { [first, second] }` option. `assert_lexicon_import(model)` plays the `pick`/`incorporate` actions of `importable_from_lexicon` controllers. Upgrade regressions (lists, Turbo Streams, attachments, layout…) are tested in `test/controllers/upgrade`. Without `GPG_EMAIL`, the test helper makes a throwaway GPG key so that printed documents are signed. It also sets a default `MAILER_SENDER` (Devise and registration mails need a sender, set it in production too). Tests calling live APIs are skipped without their keys (`INSEE_SIRENE_API_KEY`).
+
+GitHub Actions (`.github/workflows/tests.yml`) audits the gems (`bundle-audit`) and the import map packages (`importmap audit`), runs the tests in 4 shards (`ruby:4.0-trixie` container, PostGIS 13 service, database loaded by `rake db:test:load_postgis_structure`), then merges their coverage (`test/ci/merge_coverage.rb`, profile of `.simplecov`: HTML and Cobertura reports as artifact, summary per group in the run summary). The test lexicon is the package of `test/fixture-files/lexicon` (`6.0.2-test`): records used by tests must exist in its CSV files, and `lexicon.sum` holds their SHA-256.
 
 ## Tenant Management
 
@@ -61,7 +67,8 @@ TENANT=myfarmer rake tenant:init EMAIL=admin@example.com PASSWORD=secret
 # Drop a tenant
 TENANT=myfarmer rake tenant:drop
 
-# Admin UI (HTTP Basic auth via ADMIN_USERNAME/ADMIN_PASSWORD env vars)
+# Admin UI (HTTP Basic auth via ADMIN_USERNAME/ADMIN_PASSWORD env vars;
+# without them the admin is closed, admin/admin in development and test)
 http://localhost:3000/admin
 ```
 
@@ -77,33 +84,49 @@ The `config/tenants.yml` file lists active tenants per Rails environment. `Ekyli
 ## Key Architectural Patterns
 
 ### Multi-tenancy
+
 Apartment uses PostgreSQL schemas. The middleware stack selects the tenant via subdomain (prod), `HTTP_X_TENANT` header, or `TENANT` env var (dev). Routes under `/admin` bypass the elevator — they run without any tenant context.
 
 ### Routing
+
 Three namespaces: `backend` (authenticated ERP), `api/v1` and `api/v2` (token auth), `admin` (HTTP Basic, tenant management). The root redirects to `backend/dashboards#home` when authenticated or to Devise sign-in otherwise.
 
 ### Models
+
 - STI is used extensively: `ProductNature`, `ProductNatureVariant`, `ProductNatureCategory` each have type columns mapping to subclasses under `VariantTypes::`, `Variants::`, `VariantCategories::` namespaces.
 - `app/models/lexicon/` contains `Master*` and `Registered*` read-only reference models (backed by the shared `lexicon` PostgreSQL schema, never modified at runtime).
 - `app/models/bookkeepers/` contains accounting journal entry writers (called from model callbacks via `Ekylibre::Record::Bookkeep`).
 - `lib/ekylibre/record/` contains model mixins: `Autosave`, `Bookkeep`, `HasShape`, `Sums`, etc.
+- Enumerated attributes use `has_enum` (`Ekylibre::Record::HasEnum`): Rails enums of string values with a presentation layer (`record.state.text`, `Model.state.values/options`, `state == :draft`, predicates). Translations stay under `enumerize.*` keys. Nomenclature references (`refers_to`) use an inclusion validation.
+- No `eval` of generated code: use `define_method`/`define_singleton_method`.
+- Bounding boxes reach SQL through `Geo.envelope_sql` (`in_bounding_box` scopes): it only lets numbers through.
 
 ### Exchangers
+
 `app/exchangers/` contains data import/export adapters for 30+ agricultural software formats (Isagri, Telepac, Vinifera, etc.). Each exchanger subclasses `ActiveExchanger::Base` and implements `import` or `export`.
 
 ### Onoma
+
 The `onoma` gem provides the agricultural nomenclature (crops, units, variants, countries, currencies). Look up items with `Onoma::ProductNatureVariant.find(:wheat)`. Many model attributes `refers_to` Onoma items.
 
 ### Lexicon
-The `lexicon` PostgreSQL schema is shared across all tenants (persistent schema). It contains master reference data (variants, production systems, phytosanitary products, etc.) loaded by `rake lexicon:load`.
+
+The `lexicon` PostgreSQL schema is shared across all tenants (persistent schema). It holds the reference data of [Lexicon](https://lexicon.osfarm.org), in two parts set by `config/lexicon.yml`:
+
+- **local** datasources (variants, productions, phytosanitary products, units, prices…, ~30 MB): `rake lexicon:load` downloads their packages from the public repository `https://lexicon-packages.osfarm.org` (`LEXICON_PACKAGES_URL`; with `LEXICON_API_KEY`, the `ekylibre` bundle of the API, which adds the datasources reserved to members: agroedi, vine varieties, seeds…), checks their sha256, builds them in `lexicon__next`, adds the tables and columns listed in `db/lexicon_structure.sql` that the packages lack, then swaps the schemas in one transaction (`Ekylibre::Lexicon::PackageLoader`). `rake lexicon:update` (run by the start scripts) reloads only when the repository designates new versions; `rake lexicon:status` compares them. Packages are cached in `db/lexicon/packages/`.
+- **remote** datasources (cadastre, hydrography, weather, postal codes, graphic parcels, natural zones, quality signs, cadastral prices…, tens of GB): never loaded. Their models include `Ekylibre::Lexicon::Remote::Dataset`; while their table is empty, the scopes used on them (`where`, `find_by`, `in_bounding_box`, `shape_intersecting`, `buffer_intersecting`, `of_nature`, `for_station_id`, `between`…) return a `Remote::Relation` evaluated by `POST <LEXICON_API_URL>/records/<table>.json` (cached 12 h in `Rails.cache`). Without key the API serves 150 rows a page and 30 requests a minute: production needs `LEXICON_API_KEY`. A model reading a remote table through raw SQL or a join gets nothing: use the scopes. Loading a remote datasource locally (bundle `around` of Lexicon) makes its models read SQL again.
+
+`db/lexicon_structure.sql` lists the lexicon tables the application reads; update it when a model starts reading a new table or column. `LEXICON_SOURCE=legacy rake lexicon:load` keeps the former single MinIO package (`.lexicon-version`), still used by the test suite.
 
 ### FirstRun
+
 `lib/ekylibre/first_run/` handles tenant initialization from data folders in `db/first_runs/<folder>/`. Each folder may ship its own `loaders.yml` (preferred, see `db/first_runs/demo/loaders.yml`); otherwise the global `lib/ekylibre/first_run/loaders.yml` is used as fallback. `rake first_run FOLDER=demo TENANT=name` runs them all in a single transaction (unless `HARD=true`).
 
 `db/first_runs/demo/` is a mirror of the public CC-BY-SA `demo-data` repo. Refresh with `bin/sync_demo_data` (expects `DEMO_DATA_PATH` to point at a `demo-data` clone, defaults to `../demo-data`). The script writes `db/first_runs/demo/.source_sha` with the demo-data HEAD short SHA; `test/lib/ekylibre/demo_source_sync_test.rb` keeps that marker well-formed. Extrapolation of the dataset for new campaigns lives in `demo-data/bin/` (telepac, operations, compta, cheptel runners).
 
 ### Plugins
-Plugins are Rails engines loaded via `Gemfile.local` or `Gemfile.plugins`. They follow the same conventions as the main app. The `TENANT` env var and SSH keys are available in the dev container.
+
+Plugins are Rails engines loaded via `Gemfile.local` or `Gemfile.plugins`. They follow the same conventions as the main app. The HVE models (`Hve*`) live in the core and work without the `ekylibre-hve` plugin (default threshold and CMR snapshot year, overridden by `EkylibreHve` constants); its routes are drawn only when the plugin is loaded, its scoring tests live in the plugin. The `TENANT` env var and SSH keys are available in the dev container.
 
 ## Database
 
@@ -121,7 +144,7 @@ rake lexicon:load
 
 ### Regenerating db/structure.sql
 
-`db/structure.sql` is `pg_dump` of `ekylibre_development`. It captures the `public`, `postgis` and `lexicon` schemas (via `schema_search_path` in `config/database.yml`). Apartment uses it to clone new tenant schemas (`config.use_sql = true`), so any dirty state in it propagates to every newly created tenant.
+`db/structure.sql` is `pg_dump` of `ekylibre_development`. It captures the `public` and `postgis` schemas; the `lexicon` schemas are excluded (`config/initializers/structure_dump.rb`), their expected tables live in `db/lexicon_structure.sql`. `rake db:structure:clean` runs after each dump (schemas and extensions created only if missing, no `\restrict` nor `SET transaction_timeout` lines) so that `db:prepare` loads it on any database. Apartment uses it to clone new tenant schemas (`config.use_sql = true`), so any dirty state in it propagates to every newly created tenant.
 
 Canonical regen procedure (no tenants in dev — check first with `Ekylibre::Tenant.list`):
 
@@ -147,6 +170,28 @@ The `kartoza/postgis:13` image re-runs `docker/db/init.sql` on every restart. Wi
 ## Views
 
 Templates use **HAML**. The backend layout (`app/views/layouts/backend.html.haml`) uses a beehive/cell dashboard system. Dialog/popover layouts exist for modal content. The admin interface uses a plain `app/views/layouts/admin.html.haml` with no tenant dependencies.
+
+### Assets (no Node.js)
+
+- **Propshaft** serves `app/assets`, `app/javascript` and `vendor/javascript`.
+- **Stylesheets**: themes (`app/themes/<theme>/stylesheets`, linked in `app/assets/stylesheets/themes`) are built by **Dart Sass** (`dartsass-rails`, see `config/initializers/dartsass.rb`) into `app/assets/builds` — run `bin/rails dartsass:build` (or `dartsass:watch`). Bootstrap 5.3 SCSS comes from the `bootstrap` gem (Dart Sass load path; components only, no reboot: the theme keeps its Bootstrap 3 look, with legacy normalize/type/labels copies in `app/themes/tekyla/stylesheets/legacy/`), Font Awesome SCSS comes from its gem (not required at runtime), npm CSS is vendored in `vendor/stylesheets`. Forms use the Bootstrap 5 classes (`field-group`, `form-label`, `field-controls`, `input-group`/`input-group-text`, `invalid-feedback` with `is-invalid` on the input, `form-text`); Bootstrap data attributes are `data-bs-*`. Use `image-url()`/`font-url()` (defined in `_asset_urls.scss`) or absolute `url("/logical/path")`.
+- **JavaScript modules** (`app/javascript`) are loaded with **import maps** (`config/importmap.rb`). Libraries are vendored with `bin/importmap pin <package>@<version>`. Use bare specifiers (`services/i18n`, never relative paths). TinyMCE (email templates, `rich_text_editor` controller) is pinned file by file without preload (core, model, theme, icons, plugins, skins as JS, `tinymce-i18n` French with `--from jsdelivr`): upgrade all its pins to the same version. HTTP calls go through `lib/http` (fetch).
+- **No jQuery**: the code is native DOM (helpers in `lib/dom`: `on` delegation returning an unbind function, `dispatch`, `show`/`hide`, `data`, `query` with the `:visible`/`:hidden` pseudos of the markup, `toParams`, `serializeForm`), Bootstrap 5 (`bootstrap` and `@popperjs/core` pins; modals through `lib/ekylibre_modal` `showModal`/`hideModal`/`Modal`) and fetch (`lib/http`: `get`/`post`/`request`, `turboStream`). Custom events are bubbling `CustomEvent`s carrying their data in `detail`: `selector:*` (`selectorDetail(event)`: `selected`, `wasInitializing`, `options`), `cocoon:*` from the native nested fields of `lib/nested_fields` (`nestedItem(event)`), `ajax:*` from `lib/ujs` (`eventDetail(event)`, arrays like rails-ujs), `iceberg:*`, `mapchange`… Plugins must not use `window.jQuery` either.
+- **Libraries without npm release** (`vendor/javascript/legacy`, pinned as `legacy/*`: the WebGL heatmap and its Leaflet layer, a customized `L.KML`, the cartography reactive measure) are copied by hand; prefer an import map pin of the npm release (ECharts is pinned to its official `dist/echarts.esm.min.js`, jspm cannot build it). `lib/leaflet` loads Leaflet with its plugins and patches (setting `window.L` first for the plugins reading it), `lib/echarts` imports ECharts. Every module imports what it uses (`leaflet`, `lodash`, `moment`, `services/i18n`…), never `window.*`. `app/javascript/legacy.js` only lists the entries set up before the Stimulus controllers (`lib/legacy_setup`: ujs, nested fields, calcul; selector, map widgets). The `legacy_globals` module exposes the plugin API on `window` (`ekylibre`, `L`, `_`, `moment`, `I18n`, `calcul`, `Behave`, `DynamicModal`, the `visualization`/`mapeditor` layer registries of `lib/registries`…, see `JavascriptsHelper#javascript_tags`): keep these names and signatures, the application itself does not read them. Modals: `components/modal` (built on the fly, `DynamicModal`, ajax dialogs) and `lib/ekylibre_modal` (existing markup) both use Bootstrap modals; ajax dialogs are `lib/dialog` (`ekylibre.Dialog.open` is a facade of it). Widgets are native classes (`lib/widget`): get them with `selectorFor(input)` (`lib/selector`), `mapEditorFor(element)` (`lib/map_editor`), `visualizationFor`…, set up by Stimulus controllers (and lazily by these getters). Rails unobtrusive behaviours (`data-confirm`, `data-method`, `data-remote`, `data-disable-with`) are handled by `lib/ujs` (it leaves alone submit events already prevented; a form nested in another one does not bubble its `submit` event to `document`, handle it on an ancestor below the outer form); remote requests answer Turbo Streams (custom `show_modal` and `trigger` actions in `lib/turbo_stream_actions`), JavaScript responses are never evaluated. Modules are strict: declare every variable. Inline scripts using them must wait for `DOMContentLoaded`.
+- **Stimulus controllers** (`app/javascript/controllers/<name>_controller.js`, eager loaded) hold the page behaviours. Keep the existing data attributes (CSS and plugins rely on them) and add `data-controller` where the markup is generated (views, helpers, `Backend::FormBuilder`, SimpleForm inputs). Controllers applying to every matching element of a page are listed in `JavascriptsHelper::GLOBAL_STIMULUS_CONTROLLERS` and set on the layout bodies. Global controllers delegate their handlers on `document` (`on` of `lib/dom`) and unbind them on disconnect. Trigger behaviours with real events: `element.click()`, `form.requestSubmit()`, `dispatch(element, 'change')`. Controllers are registered by the module generated by `JavascriptsHelper#stimulus_controllers_tag` (static imports, no eager loading), after the legacy scripts are evaluated and before `DOMContentLoaded`: they are connected before the page load (`turbo:load`). In controllers, wait for the page load (`turbo:load`) with `onPageLoad` (`lib/page_load`, once, cancelled on disconnect). Behaviours on elements inserted and filled in the same task (nested lines filled by a script) belong to global controllers delegating events, as controllers of inserted elements connect after the task. Shared non-controller code lives in `app/javascript/lib` (`lib/trade` for item amounts, `lib/calcul`…).
+- Images needed by JS get digested paths through `window.EkylibreAssets`.
+
+## Attachments
+
+Active Storage (`has_picture` and `has_file`, see `lib/ekylibre/record/acts/{picturable,attachable}.rb`). Blob keys are prefixed by the tenant and the `TenantDisk` service stores files in `private/storage/<tenant>/` (`STORAGE_PATH`, `Ekylibre::Tenant.storage_directory`): tenant dumps (`storage/` in the archive), restores, renames and drops include them, blob keys are rewritten when a tenant is renamed or restored under another name. `storage` and `public` are reserved tenant names (`Ekylibre::Tenant::RESERVED_NAMES`); `Ekylibre::Tenant.valid_name?` checks names coming from requests or archives (admin, restore). Signed blob ids include the tenant in their purpose (blob ids restart in every schema). The former Paperclip metadata columns (`<name>_file_name`, `_content_type`…) are kept up to date by both `has_file` and `has_picture`. Former Paperclip files are copied with `rake attachments:migrate_to_active_storage`. Document text and pages count are read with poppler/tesseract.
+
+## Charts
+
+`ChartsHelper` `<type>_chart(series, options)` (`column_chart`, `pie_chart`, `line_chart`…) renders ECharts 6 (`data-echarts`, `echart` Stimulus controller, `v5` theme of `echarts/theme/v5` to keep the look of ECharts 5); the options keep the Highcharts vocabulary of the former charts (`x_axis`, `y_axis`, `plot_options`, `tooltip: { point_format: }`…) and are translated by the helper. `<type>_highcharts` are deprecated aliases.
+
+## Printing
+
+Documents are Liquid HTML templates converted to PDF by **WeasyPrint** (`lib/ekylibre/document_management`). Aggregators (`lib/aggeratio`) are plain Ruby classes registered in `Aggeratio::AGGREGATORS`.
 
 ## Translations
 
@@ -192,7 +237,7 @@ The DeepL script protects `%{...}` and `{{...}}` placeholders, escapes XML chars
 
 ## Background Jobs
 
-Sidekiq 4.x with `apartment-sidekiq` middleware, which switches to the correct tenant schema before each job. Jobs that must run **without** a tenant context (e.g. admin tasks) must not go through Sidekiq — use `Process.spawn` with a rake task instead to avoid the middleware conflict.
+**Solid Queue** (`bin/jobs`), with its own `queue` database (Solid Cache and Solid Cable also have their own `cache`/`cable` databases, see `config/database.yml`): their connections are not affected by tenant switching. Every job (`ActiveJob::Base`, so Active Storage and mailer jobs too, see `config/initializers/active_job_tenant.rb`) serializes the current tenant and switches to it around `perform`. Recurring jobs are in `config/recurring.yml`; `ScheduleJob` subclasses run on every tenant. Progress of admin tasks (tenant creation, dumps…) is shared between processes with `Ekylibre::TaskStatus` (Solid Cache). Inspect jobs with `rake job:status`.
 
 ## Performance Hotspots (known issues)
 
@@ -225,9 +270,9 @@ Only **1 occurrence** of `includes`/`preload`/`eager_load` across the 7 hottest 
 
 `app/controllers/backend/interventions_controller.rb:100,111,116` filters with `EXTRACT(YEAR FROM started_at) = ?` — full scan. Use `started_at BETWEEN ... AND ...` or add a functional index.
 
-### Sidekiq config
+### Jobs
 
-`config/sidekiq.yml` sets `concurrency: 5` and `config/initializers/sidekiq.rb:18` sets `max_retries: 0` (failures are silent). Some jobs (e.g. `app/jobs/pfi_calculation_job.rb:18`) use `.each` instead of `find_each`.
+Some jobs (e.g. `app/jobs/pfi_calculation_job.rb:18`) use `.each` instead of `find_each`.
 
 ### HAML partial rendering
 

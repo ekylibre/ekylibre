@@ -22,7 +22,7 @@ module Backend
   class DraftJournalsController < Backend::BaseController
     include JournalEntriesCondition
 
-    list(:journal_entry_items, selectable: true, conditions: journal_entries_conditions(with_journals: true, state: :draft), joins: :entry, line_class: "(RECORD.position==1 ? 'first-item' : '')".c, order: "entry_id DESC, #{JournalEntryItem.table_name}.position", export_class: ListExportJob) do |t|
+    list(:journal_entry_items, selectable: true, conditions: journal_entries_conditions(with_journals: true, state: :draft), joins: :entry, line_class: ->(record) { (record.position==1 ? 'first-item' : '') }, order: "entry_id DESC, #{JournalEntryItem.table_name}.position", export_class: ListExportJob) do |t|
       t.column :journal, url: true
       t.column :entry_number, url: true
       t.column :printed_on, datatype: :date
@@ -103,7 +103,7 @@ module Backend
         end
 
         respond_to do |format|
-          format.js
+          format.turbo_stream
         end
       end
     end

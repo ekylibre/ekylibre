@@ -1,8 +1,8 @@
 - crop_groups = f.object.intervention_crop_groups.collect(&:crop_group)
 -if crop_groups.any?
-  .control-group
-    = label_tag :using_crop_groups.tl, nil, class: 'control-label'
-    .controls
+  .field-group
+    = label_tag :using_crop_groups.tl, nil, class: 'form-label'
+    .field-controls
       %div.list
         = render partial: 'backend/interventions/crop_group_list', locals: { crop_groups: crop_groups }
       #intervention_crop_groups{style: "display:none;"}

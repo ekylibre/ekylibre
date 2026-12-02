@@ -6,8 +6,9 @@ module ApplicationCable
 
     def connect
       self.tenant = request.subdomains.first
-      Apartment::Tenant.switch!(tenant)
-      puts "Cable verified_user : #{find_verified_user}, tenant : #{self.tenant}"
+      reject_unauthorized_connection unless tenant.present? && Ekylibre::Tenant.exist?(tenant)
+
+      Ekylibre::Tenant.switch!(tenant)
       self.current_user = find_verified_user
     end
 

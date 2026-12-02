@@ -32,7 +32,11 @@
 #
 class RegisteredCadastralBuilding < LexiconRecord
   include Lexiconable
+  include Ekylibre::Lexicon::Remote::Dataset
   include Ekylibre::Record::HasShape
   has_geometry :shape
   has_geometry :centroid, type: :point
+
+  # Read from the Lexicon API while the table is empty (config/lexicon.yml)
+  remote_dataset!
 end

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# NOTE: not used by the core application (audit of the Rails 8.1 upgrade).
+# Kept because a plugin may use it (probably the planning plugin): remove it if none does.
 module Interventions
   class PlannedInterventionsNotRealizedQuery
     def self.call(relation, day, params)

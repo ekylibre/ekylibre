@@ -4,7 +4,7 @@
   .component{ class: "component-level-#{depth}" }
     .component-row
       .component-col.component-heading
-        = link_to(component.name, '#', data: { toggle: :modal, target: "##{modal_id}" }, class: 'component-title')
+        = link_to(component.name, '#', data: { bs_toggle: :modal, bs_target: "##{modal_id}" }, class: 'component-title')
       .component-col.component-type
         - if component.part_product_nature_variant
           = link_to component.part_product_nature_variant.name, backend_product_nature_variant_path(component.part_product_nature_variant)
@@ -21,7 +21,7 @@
           = :original_component.tl
       .component-col.component-count
         - replacements = equipment.replacements_of(component).includes(:intervention)
-        %span{ data: { toggle: 'tooltip' }, title: replacements.map(&:intervention).uniq.map(&:name).to_sentence }= :x_times.tl(count: replacements.count)
+        %span{ data: { bs_toggle: 'tooltip' }, title: replacements.map(&:intervention).uniq.map(&:name).to_sentence }= :x_times.tl(count: replacements.count)
 
     - if component.children.any?
       .component-children

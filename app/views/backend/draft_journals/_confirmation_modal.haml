@@ -15,7 +15,7 @@
 
 .modal-footer
   = form_tag(action: :confirm) do
-    = button_tag :close.tl, class: "btn btn-default", data: { dismiss: 'modal' }
+    = button_tag :close.tl, class: "btn btn-secondary", data: { bs_dismiss: 'modal' }
     = hidden_field_tag 'from', params[:from]
     = hidden_field_tag 'to', params[:to]
     = hidden_field_tag 'journal_id', params[:journal_id] if params[:journal_id]

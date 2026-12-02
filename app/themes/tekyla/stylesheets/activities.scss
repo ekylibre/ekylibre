@@ -16,26 +16,26 @@ $activity_border_size: 5px;
   }
   .activity-family-body {
     margin: $default-gap * 2;
-    @include clearfix;
+    @include legacy-clearfix;
   }
 }
 
 .activity-containers {
-  @include make-row;
+  @include legacy-make-row;
   margin-left: 0;
   margin-right: 0;
   .activity-container {
     @include float(left);
-    @include make-xs-column(12);
-    @include make-sm-column(6);
-    @include make-md-column(6);
-    @include make-lg-column(4);
+    @include legacy-make-xs-column(12);
+    @include legacy-make-sm-column(6);
+    @include legacy-make-md-column(6);
+    @include legacy-make-lg-column(4);
     padding: 0;
   }
 }
 
 .activity-economic-containers {
-  @include make-row;
+  @include legacy-make-row;
   margin-left: 0;
   margin-right: 0;
   .activity-container {
@@ -53,15 +53,15 @@ $activity_border_size: 5px;
 
 .activity {
   @include normal-shadow();
-  @include box-sizing(border-box);
+  box-sizing: border-box;
   margin: 2 * $default-gap;
   background: #FFF;
-  @include transition(background-color 0.2s);
+  transition: background-color 0.2s;
   @include border-right($default-gap solid $neutral-background);
 
-  //@include box-sizing(border-box);
+  //box-sizing: border-box;
   // height: $activity-container-height;
-  @include clearfix;
+  @include legacy-clearfix;
 
   .activity-avatar {
     background-color: $neutral-background;
@@ -88,12 +88,12 @@ $activity_border_size: 5px;
     }
 
     .activity-indicators {
-      @include make-row($gutter: 0);
+      @include legacy-make-row($gutter: 0);
       // height: $indicators_height;
 
       .activity-indicator {
         @include ellipsis;
-        @include make-md-column(4, $gutter: 0);
+        @include legacy-make-md-column(4, $gutter: 0);
         // height: 100%;
         text-align: center;
         font-size: $fs-normal;
@@ -227,7 +227,7 @@ $chronology-background-color: #EEE;
 }
 
 .activity-productions {
-  @include clearfix;
+  @include legacy-clearfix;
   .activity-production {
     margin: 2 * $default-gap;
   }

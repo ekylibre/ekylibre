@@ -75,10 +75,14 @@ module StateBarHelper
     end
   end
 
+  # The controller option sends the transitions to another controller than the
+  # one of the page
   def state_bar(resource, options = {})
+    options = options.dup
+    controller = options.delete(:controller)
     sb = StateBarBuilder.new(resource, :state, options).build
 
-    render 'helpers/state-bar/state_bar', resource: resource, state_bar: sb
+    render 'helpers/state-bar/state_bar', resource: resource, state_bar: sb, transition_controller: controller
   end
 
   def main_state_bar(resource, options = {}, &block)

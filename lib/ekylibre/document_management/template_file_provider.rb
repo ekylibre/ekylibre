@@ -26,40 +26,22 @@ module Ekylibre
       # @param [String] nature
       # @return [Pathname, nil]
       def find_by_nature(nature)
-        [*odt_paths(nature), *jasper_paths(nature)].detect(&:exist?)
+        html_paths(nature).detect(&:exist?)
       end
 
       # @param [DocumentTemplate] template
       # @return [Pathname, nil]
       def find_by_template(template)
-        if template.nil?
-          nil
-        elsif template.managed?
-          find_by_nature template.nature
-        else
-          template.source_path
-        end
+        return if template.nil?
+        return find_by_nature(template.nature) if template.managed?
+
+        template.printable_source_path(self)
       end
 
       private
 
-        def odt_paths(nature)
-          [
-            root_path.join(locale, 'reporting', "#{nature}.odt"),
-            root_path.join('eng', 'reporting', "#{nature}.odt"),
-            root_path.join('fra', 'reporting', "#{nature}.odt")
-          ]
-        end
-
-        def jasper_paths(nature)
-          [
-            root_path.join(locale, 'reporting', "#{nature}.xml"),
-            root_path.join(locale, 'reporting', "#{nature}.jrxml"),
-            root_path.join('eng', 'reporting', "#{nature}.xml"),
-            root_path.join('eng', 'reporting', "#{nature}.jrxml"),
-            root_path.join('fra', 'reporting', "#{nature}.xml"),
-            root_path.join('fra', 'reporting', "#{nature}.jrxml")
-          ]
+        def html_paths(nature)
+          [locale, 'eng', 'fra'].uniq.map { |l| root_path.join(l, 'reporting', "#{nature}.html") }
         end
     end
   end

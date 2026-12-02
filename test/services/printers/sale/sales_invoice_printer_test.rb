@@ -39,6 +39,21 @@ module Printers
         pdf_data = generator.generate_pdf(template: @template, printer: printer)
         assert pdf_data
       end
+
+      # The logo of the company is its Active Storage picture (a decorator
+      # used to read the former Paperclip one)
+      test 'should print an invoice with the logo of the company' do
+        company = Entity.of_company
+        company.picture.attach(io: File.open(fixture_file('logo.png')), filename: 'logo.png', content_type: 'image/png')
+        decorated = EntityDecorator.decorate(company)
+        assert decorated.has_picture?
+        assert File.exist?(decorated.picture_path)
+
+        sale = sales(:sales_001)
+        printer = SalesInvoicePrinter.new(template: @template, sale: sale)
+        pdf_data = Ekylibre::DocumentManagement::DocumentGenerator.build.generate_pdf(template: @template, printer: printer)
+        assert pdf_data.start_with?('%PDF')
+      end
     end
   end
 end

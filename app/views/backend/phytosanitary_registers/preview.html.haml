@@ -1,8 +1,8 @@
 - main_toolbar do |t|
-  = link_to :back_to_index.tl, backend_phytosanitary_registers_path, class: 'btn btn-default'
+  = link_to :back_to_index.tl, backend_phytosanitary_registers_path, class: 'btn btn-secondary'
 
-.panel.panel-default
-  .panel-heading
+.card
+  .card-header
     %h2= :phytosanitary_register.tl
     %p.text-muted
       - if @campaign
@@ -10,7 +10,7 @@
       - else
         = :all_campaigns.tl
 
-  .panel-body
+  .card-body
     %dl.dl-horizontal
       %dt= :holder_siret.tl
       %dd= @payload.holder_siret || '—'
@@ -36,18 +36,18 @@
               \-
               = fields.join(', ')
 
-  .panel-footer
+  .card-footer
     = form_tag backend_phytosanitary_registers_path, method: :post, class: 'form-inline' do
       = hidden_field_tag :campaign_id, @campaign&.id
       = hidden_field_tag :force, @validation.ok? ? 'false' : 'true'
-      .form-group
+      .mb-3
         = label_tag :export_format, :format.tl
         = select_tag :export_format, options_for_select([['XML', 'xml'], ['JSON', 'json'], ['CSV', 'csv']]), class: 'form-control'
       = submit_tag :generate_and_archive.tl, class: 'btn btn-primary'
 
 - if @payload.entries.any?
-  .panel.panel-default
-    .panel-heading
+  .card
+    .card-header
       %h2= :first_entries_preview.tl(count: [@payload.size, 20].min)
     %table.table.table-striped.table-condensed
       %thead

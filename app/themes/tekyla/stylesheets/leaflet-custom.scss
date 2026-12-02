@@ -87,7 +87,7 @@
       }
       .popup-header,
       .popup-footer {
-        background-color: $popover-title-bg;
+        background-color: #f7f7f7; // Bootstrap 3 popover title
       }
       .popup-content {
         .popup-block-label {

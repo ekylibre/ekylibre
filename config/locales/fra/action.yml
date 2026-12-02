@@ -1125,7 +1125,7 @@ fra:
     backend/purchase_gaps:
       first_run_or_backend: "Écart entre la première diffusion et l'achat en différé : %{name}"
       index: "Lacunes dans les achats"
-      show: "Écart d'achat : %{name}"
+      show: "Écart d'achat : %{number}"
     backend/purchase_invoices:
       edit: "Modifier la facture: %{number}"
       first_run_or_backend: "Première commande ou facture d'achat de produits en stock : %{name}"
@@ -1280,7 +1280,7 @@ fra:
     backend/sale_gaps:
       first_run_or_backend: "Écart entre le prix de lancement et le prix de vente en fin de série : %{name}"
       index: "Écarts de prix"
-      show: "Écart de vente : %{name}"
+      show: "Écart de vente : %{number}"
     backend/sale_items: #?
       detail: "Détailler une ligne de la vente" #?
       edit: "Modifier une ligne de la vente" #?
@@ -1479,10 +1479,10 @@ fra:
       first_run_or_backend: "Première exécution ou unité de fond : %{name}"
       show: "Unité : %{name}"
     backend/unreceived_purchase_orders:
-      edit: "Modifier une commande non reçue : %{name}"
+      edit: "Modifier une commande non reçue : %{number}"
       first_run_or_backend: "Premier traitement ou bon de commande non reçu par le système de gestion : %{name}"
       index: "Commandes à réceptionner"
-      show: "Commande non reçue : %{name}"
+      show: "Commande non reçue : %{number}"
     backend/user_tickets:
       edit: "Modifier le ticket d'un utilisateur : %{name}"
       first_run_or_backend: "Première exécution ou ticket utilisateur backend : %{name}"
@@ -4400,6 +4400,7 @@ fra:
     purchase_ai_convert_with_groq: "Transformer en facture avec Groq"
     purchase_ai_convert_with_mindee: "Transformer en facture avec Mindee"
     purchase_ai_convert_with_mistral: "Transformer en facture avec Mistral AI"
+    purchase_counts: "Achats impayés"
     purchase_invoice_generated_by_ai: "Facture d'achat générée automatiquement"
     purchase_invoice_items: "Facture d'achats"
     purchase_invoice_number: "N° de facture"

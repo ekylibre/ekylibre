@@ -63,7 +63,7 @@
                 data: data
     }
 
-  = column_highcharts(series, title: {text: resource.name, align: 'center'}, subtitle: {}, tooltip: {})
+  = column_chart(series, title: {text: resource.name, align: 'center'}, subtitle: {}, tooltip: {})
 
 - series = []
 - c.cobble(:article_product_by_container_graph) do
@@ -108,6 +108,6 @@
           chart: { spacing_bottom: 40 },
           tooltip: { value_decimals: 2, xDateFormat: '%Y-%m-%d, %H:%M' }
         }
-    = line_highcharts(series, options)
+    = line_chart(series, options)
   - else
     = no_data

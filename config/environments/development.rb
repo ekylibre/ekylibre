@@ -6,6 +6,10 @@ Rails.application.configure do
   # since you don't have to restart the web server when you make code changes.
   config.cache_classes = false
 
+  # Tenants are subdomains of HOST_DOMAIN_NAME (charmocort.ekylibre.localhost):
+  # the default `.localhost` entry only accepts one level of subdomain
+  config.hosts << ".#{ENV.fetch('HOST_DOMAIN_NAME', 'ekylibre.localhost')}"
+
   # Do not eager load code on boot.
   config.eager_load = true
 
@@ -45,19 +49,8 @@ Rails.application.configure do
   # Highlight code that triggered database queries in logs.
   config.active_record.verbose_query_logs = false
 
-  # Debug mode disables concatenation and preprocessing of assets.
-  # This option may cause significant delays in view rendering with a large
-  # number of complex assets.
-  config.assets.debug = true
-
   # Suppress logger output for asset requests.
   config.assets.quiet = true
-
-
-  # Adds additional error checking when serving assets at runtime.
-  # Checks for improperly declared sprockets dependencies.
-  # Raises helpful error messages.
-  config.assets.raise_runtime_errors = true
 
   # Raises error for missing translations
   # config.action_view.raise_on_missing_translations = true
@@ -77,4 +70,7 @@ Rails.application.configure do
       Bullet.rails_logger = true
     end
   end
+
+  # Jobs run by Solid Queue (bin/jobs), stored in the queue database
+  config.solid_queue.connects_to = { database: { writing: :queue } }
 end

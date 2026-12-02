@@ -13,11 +13,11 @@
 
 = field_set :email_body_customization do
   = label_tag :body.tl
-  = f.text_area :body, class: 'tinymce'
-  = tinymce
+  -# TinyMCE editor (rich_text_editor controller, pins of config/importmap.rb)
+  = f.text_area :body, class: 'tinymce', data: { controller: 'rich-text-editor' }
 
 = field_set :custom_fields do
-  - f.object.metadata.each do |k, v|
+  - (f.object.metadata || {}).each do |k, v|
     .name= v.to_s
     .nature= "{{" + k.to_s + "}}"
     = "----------------"

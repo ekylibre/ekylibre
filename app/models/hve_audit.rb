@@ -8,6 +8,9 @@ class HveAudit < ApplicationRecord
   VALID_STATUSES = %w[draft submitted certified refused].freeze
   VALID_VERDICTS = %w[compliant non_compliant cmr1_blocked].freeze
   THEMES = %w[biodiversity phytosanitary fertilisation irrigation].freeze
+  # HVE3 v4.4: each of the four scores must reach 10 points. The
+  # ekylibre-hve plugin may set another one (EkylibreHve::CERTIFICATION_THRESHOLD)
+  DEFAULT_CERTIFICATION_THRESHOLD = 10
 
   belongs_to :campaign
   belongs_to :creator, class_name: 'User', optional: true
@@ -48,7 +51,7 @@ class HveAudit < ApplicationRecord
   end
 
   def threshold
-    EkylibreHve::CERTIFICATION_THRESHOLD
+    defined?(EkylibreHve::CERTIFICATION_THRESHOLD) ? EkylibreHve::CERTIFICATION_THRESHOLD : DEFAULT_CERTIFICATION_THRESHOLD
   end
 
   def scores

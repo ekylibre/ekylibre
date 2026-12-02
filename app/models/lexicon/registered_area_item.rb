@@ -34,6 +34,7 @@
 #
 class RegisteredAreaItem < LexiconRecord
   include Lexiconable
+  include Ekylibre::Lexicon::Remote::Dataset
   include Ekylibre::Record::HasShape
 
   has_geometry :shape
@@ -42,9 +43,9 @@ class RegisteredAreaItem < LexiconRecord
 
   scope :in_bounding_box, lambda { |bounding_box|
     where(<<-SQL)
-      registered_area_items.shape && ST_MakeEnvelope(#{bounding_box})
-      OR registered_area_items.lines && ST_MakeEnvelope(#{bounding_box})
-      OR registered_area_items.point && ST_MakeEnvelope(#{bounding_box})
+      registered_area_items.shape && #{Geo.envelope_sql(bounding_box)}
+      OR registered_area_items.lines && #{Geo.envelope_sql(bounding_box)}
+      OR registered_area_items.point && #{Geo.envelope_sql(bounding_box)}
     SQL
   }
 
@@ -53,7 +54,7 @@ class RegisteredAreaItem < LexiconRecord
   # TODO: improve this once PostGIS has been updated to 2.5 as ST_Intersects now supports GEOMETRYCOLLECTION
   scope :buffer_intersecting, lambda { |buffer, *geometries|
     union = geometries.reduce { |geometry, union| union.merge(geometry) }
-    bounding_box = Charta.new_geometry(union).buffer(buffer).bounding_box
+    bounding_box = Geo.new_geometry(union).buffer(buffer).bounding_box
 
     in_bounding_box(bounding_box.to_bbox_string)
       .where("ST_Intersects(ST_Buffer(shape::geography, #{buffer}), '#{union}')
@@ -68,4 +69,7 @@ class RegisteredAreaItem < LexiconRecord
   def geometry
     shape || lines || point
   end
+
+  # Read from the Lexicon API while the table is empty (config/lexicon.yml)
+  remote_dataset!
 end

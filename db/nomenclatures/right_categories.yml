@@ -55,6 +55,7 @@ productions:
 - issues
 - land_parcels
 - observations
+- phytosanitary_registers
 - plant_countings
 - plants
 - prescriptions

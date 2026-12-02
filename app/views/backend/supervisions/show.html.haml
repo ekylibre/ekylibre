@@ -5,7 +5,7 @@
   indicator_names = @supervision.indicator_names
 
 
-#graphs
+#graphs{ data: { controller: "supervision-charts" } }
   = cobbles do |c|
     - c.cobble :map do
       #map

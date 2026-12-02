@@ -22,7 +22,10 @@ module Accountancy
       )
     end
 
+    # The sale is confirmed (and booked) today: today is set in the
+    # financial years of the test
     test 'change sale account on category when sales already exist' do
+      travel_to Time.zone.local(2025, 3, 1, 12)
       variant = ProductNatureVariant.import_from_lexicon('eggplant')
       sale = Sale.new(nature: @nature, client: @client, invoiced_at: Date.parse('2025-02-02').to_time)
       sale.items.new(variant: variant,

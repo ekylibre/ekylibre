@@ -1,23 +1,20 @@
-class ImageDocumentCreationJob < ActiveJob::Base
+class ImageDocumentCreationJob < ApplicationJob
   queue_as :default
 
   # rubocop:disable Lint/RescueException
-  def perform(document_params, file_params, user_id)
+  # The file is a blob uploaded by the request (given by its signed id)
+  def perform(document_params, signed_blob_id, user_id)
     @name = document_params[:name]
     user = User.find(user_id)
+    blob = nil
     begin
-      attachment_params = {
-          filename: file_params[:filename],
-          type: file_params[:content_type],
-          head: nil,
-          tempfile: File.open(file_params[:path])
-      }
-      document_params[:file] = ActionDispatch::Http::UploadedFile.new(attachment_params)
-      @document = Document.new(document_params)
+      blob = ActiveStorage::Blob.find_signed!(signed_blob_id)
+      @document = Document.new(document_params.merge(file: blob))
       @document.save!
       user.notifications.create!(document_import_success_params)
     rescue Exception => e
       Rails.logger.error "Exception : #{e}"
+      blob.purge_later if blob && !blob.attachments.exists?
       user.notifications.create!(document_import_failed_params)
     end
   end

@@ -4,6 +4,6 @@
 
 = search_results(@search) do |result|
   %h3
-    = link_to(result["title"].html_safe, "#", 'data-toggle' => 'result')
+    = link_to(result["title"].html_safe, "#", data: { toggle: 'result', controller: 'result-toggle', action: 'result-toggle#toggle' })
     %small= result["pertinence"]
   .content.collapsed= help(result["file"])

@@ -16,20 +16,20 @@
       right: 23%;
     }
 
-    .control-group {
+    .field-group {
       @include flex-column();
     }
 
-    .control-group .controls {
+    .field-group .field-controls {
       margin-left: 0;
       max-width: none;
     }
 
-    .control-group .controls select {
+    .field-group .field-controls select {
       max-width: none;
     }
 
-    .control-group .control-label {
+    .field-group .form-label {
       max-width: none;
     }
 

@@ -39,7 +39,7 @@
     %td= f.input(:pretax_amount, wrapper: :nested, input_html: {class: "pta lg-numeric", size: 6, maxlength: 6, data: {trade_component: "pretax_amount", compute_from: :pretax_amount }})
     %td= f.input(:amount, wrapper: :nested, input_html: { class: "wta lg-numeric", size: 6, data: { trade_component: "amount", compute_from: :amount } })
     %td.currency.right-align= f.object.sale_currency
-    %td.action= link_to_remove_association(content_tag(:i) + h(:destroy.ta), f, 'data-no-turbolink' => true, class: 'remove-item')
+    %td.action= link_to_remove_association(content_tag(:i) + h(:destroy.ta), f, 'data-turbo' => false, class: 'remove-item')
 
   - attrs = {}
   - attrs[:style] = 'display: none' unless f.object.subscription
@@ -63,7 +63,7 @@
       .annotate{attrs}= f.input(:annotation, wrapper: :nested, input_html: { class: "annotation" })
       - attrs[:style] = item && item.variant && item.variant.depreciable? ? {} : 'display: none'
       .fixed-asset{attrs}
-        = f.input :fixed, show: :assets, input_html: { 'data-closest': :tr }
+        = f.input :fixed, show: :assets, input_html: { 'data-closest': :tr, data: { controller: 'fixed-quantity' } }
         - attrs = item.fixed ? {} : {style: 'display: none;'}
         #assets{attrs}
           = f.input :preexisting_asset, show: :existing_asset, hide: :new_asset, label: :asset_exists.tl, input_html: { 'data-closest': :tr }
@@ -75,7 +75,7 @@
       .item-form-information
         - if Preference[:use_sale_catalog]
           .item-form.item-form__activity
-            - content_info = content_tag(:i, nil, title: :catalog_update_title.tl, type: "button", data: { content: :catalog_update_description.tl, toggle: 'popover' })
+            - content_info = content_tag(:i, nil, title: :catalog_update_title.tl, type: "button", data: { content: :catalog_update_description.tl, bs_toggle: 'popover', controller: 'popover' })
             = f.input(:catalog_item_update, label: "#{:catalog_item_update.tl} #{content_info}".html_safe, label_html: { class: 'bubble-info' })
         - if Preference[:distribute_sales_and_purchases_on_activities] && current_user.can?(:read, :activities) && ActivityBudget.opened.any?
           .item-form.item-form__activity

@@ -7,7 +7,7 @@
 = content_for(:heading_toolbar) do
   = purchase_invoice_badges f.object
 
-.purchase-form
+.purchase-form{ data: { controller: "purchase-form reconciliation-form", purchase_form_kind_value: "purchase_invoice", reconciliation_form_open_with_value: ("reception_ids" if f.object.new_record?) } }
   = field_set class: ['reconciliable-form', "reconciliable-form--#{f.object.reconciliation_state.to_s.dasherize}"] do
     = f.referenced_association :supplier, source: :suppliers, new: { supplier: 1 }
     = f.input :reference_number
@@ -39,10 +39,10 @@
         %span.total-value= (f.object.persisted? ? f.object.decorate.total_amount_including_taxes : 0.to_f).round_l
         %span.total-currency= Onoma::Currency[f.object.currency]&.symbol
 
-    .control-group.button-modal-reconciliation
-      .controls
+    .field-group.button-modal-reconciliation
+      .field-controls
         - if form_updatable
-          = button_tag :reconciliate_with_receptions.tl, id: 'showReconciliationModal', class: 'btn btn-default disabled', type: :button
+          = button_tag :reconciliate_with_receptions.tl, id: 'showReconciliationModal', class: 'btn btn-secondary disabled', type: :button
 
     = modal(id: "purchase_process_reconciliation", class: "", size: :large) do
       .modal-body

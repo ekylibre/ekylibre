@@ -8,7 +8,7 @@
 = content_for(:heading_toolbar) do
   = reception_badges f.object
 
-.purchase-form
+.purchase-form{ data: { controller: "reception-form reconciliation-form", reconciliation_form_open_with_value: ("purchase_order_ids" if f.object.new_record?) } }
   = field_set :general_informations, class: ['reception-form', ('reception-form--late' if f.object.late_delivery), 'reconciliable-form', "reconciliable-form--#{f.object.reconciliation_state.to_s.dasherize}"] do
     = f.input :nature, as: :hidden
     = f.input :contract_id, as: :hidden
@@ -35,9 +35,9 @@
         = :accepted.tl
 
     - if f.object.allow_items_update?
-      .control-group.button-modal-reconciliation
-        .controls
-          = button_tag :reconciliate_with_purchases_orders.tl, id: 'showReconciliationModal', class: 'btn btn-default disabled', type: :button
+      .field-group.button-modal-reconciliation
+        .field-controls
+          = button_tag :reconciliate_with_purchases_orders.tl, id: 'showReconciliationModal', class: 'btn btn-secondary disabled', type: :button
 
       = modal(id: "purchase_process_reconciliation", class: "", size: :large) do
         .modal-body

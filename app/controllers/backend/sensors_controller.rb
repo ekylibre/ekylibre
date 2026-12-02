@@ -40,7 +40,7 @@ module Backend
       t.column :host, url: true
     end
 
-    list :analyses, model: :analysis, conditions: { sensor_id: 'params[:id]'.c } do |t|
+    list :analyses, model: :analysis, conditions: { sensor_id: -> { params[:id] } } do |t|
       t.column :number, url: true
       t.column :nature
       t.column :analysed_at
@@ -70,7 +70,7 @@ module Backend
       @sensor = Sensor.find(params[:id]) if params[:id].present?
 
       respond_to do |format|
-        format.js
+        format.turbo_stream
       end
     end
 

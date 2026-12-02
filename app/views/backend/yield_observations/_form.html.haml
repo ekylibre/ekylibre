@@ -13,7 +13,7 @@
   = f.geolocation
 
 = field_set :issues do
-  .nested-association.issues
+  .nested-association.issues{ data: { controller: 'issue-category-filter' } }
     = f.simple_fields_for :issues, issues do |issue|
       = render 'issue_fields', f: issue
     .add-issue-link
@@ -22,7 +22,7 @@
       = link_to_add_association :add.tl, f, :issues, partial: 'issue_fields', class: 'btn'
 
 = field_set :crops do
-  .nested-association{ data: { association_insertion_minimum: 1 } }
+  .nested-association{ data: { association_insertion_minimum: 1, controller: 'nested-limits' } }
     = f.simple_fields_for :products_yield_observations do |products_yield_observation|
       = render 'products_yield_observation_fields', f: products_yield_observation
     .links

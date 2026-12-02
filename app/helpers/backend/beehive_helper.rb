@@ -151,6 +151,7 @@ module Backend
         "beehive.#{@name}"
       end
 
+      # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
       def find_by_type(type)
         @cells.values.find { |c| c.type.to_s == type.to_s }
       end
