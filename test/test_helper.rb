@@ -3,9 +3,6 @@ require "minitest/reporters"
 Minitest::Reporters.use! Minitest::Reporters::SpecReporter.new
 
 ENV['RAILS_ENV'] ||= 'test'
-# Devise and the registration mailer need a sender to deliver mails
-ENV['MAILER_SENDER'] ||= 'no-reply@ekylibre.org'
-
 # Archived documents (printing, closures) are signed with GPG: without a
 # configured key, a throwaway one is made for the tests
 if ENV['GPG_EMAIL'].to_s.empty? && system('gpg --version', out: File::NULL, err: File::NULL)
