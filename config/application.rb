@@ -6,7 +6,7 @@ require 'rails/all'
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
-require_relative '../lib/possibly'
+require_relative '../lib/core_ext/possibly'
 require_relative '../lib/ekylibre/middleware/maintenance'
 
 module Ekylibre
@@ -97,12 +97,11 @@ module Ekylibre
       Rails.root.join('lib', 'templates'),
       # Loaded by Active Storage from config/storage.yml
       Rails.root.join('lib', 'active_storage'),
-      # Monkey patches, required explicitly (config/initializers/20-start.rb)
-      Rails.root.join('lib', 'state_machine'),
-      Rails.root.join('lib', 'pdf_renderer.rb'),
-      Rails.root.join('lib', 'safe_string.rb'),
+      # Extensions of Ruby and Rails, required in order
+      # (config/initializers/10-extensions.rb)
+      Rails.root.join('lib', 'core_ext'),
+      Rails.root.join('lib', 'rails_ext'),
       # Required before autoloading is set up (see above)
-      Rails.root.join('lib', 'possibly.rb'),
       Rails.root.join('lib', 'ekylibre', 'middleware'),
       Rails.root.join('lib', 'ekylibre', 'version.rb')
     )

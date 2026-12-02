@@ -65,7 +65,7 @@ Layout/EmptyLineBetweenDefs:
     - 'app/models/product_nature_variant.rb'
     - 'lib/aggeratio/animal_husbandry_register.rb'
     - 'lib/aggeratio/veterinary_booklet.rb'
-    - 'lib/possibly.rb'
+    - 'lib/core_ext/possibly.rb'
 
 # This cop supports safe autocorrection (--autocorrect).
 Layout/EmptyLines:
@@ -77,7 +77,7 @@ Layout/EmptyLines:
     - 'app/models/product_nature.rb'
     - 'app/models/product_nature_variant.rb'
     - 'lib/geo.rb'
-    - 'lib/possibly.rb'
+    - 'lib/core_ext/possibly.rb'
 
 # This cop supports safe autocorrection (--autocorrect).
 Layout/EmptyLinesAfterModuleInclusion:
@@ -446,7 +446,7 @@ Lint/IneffectiveAccessModifier:
 # SupportedStyles: standard_error, runtime_error
 Lint/InheritException:
   Exclude:
-    - 'lib/possibly.rb'
+    - 'lib/core_ext/possibly.rb'
 
 # This cop supports unsafe autocorrection (--autocorrect-all).
 Lint/InterpolationCheck:
@@ -589,7 +589,7 @@ Lint/SymbolConversion:
     - 'lib/procedo/procedure.rb'
     - 'lib/procedo/procedure/parameter.rb'
     - 'lib/procedo/procedure/product_parameter.rb'
-    - 'lib/state_machine/i18n.rb'
+    - 'lib/rails_ext/state_machines.rb'
     - 'lib/userstamp/stampable.rb'
     - 'lib/working_set/active_record_compiler.rb'
     - 'lib/working_set/sql_compiler.rb'
@@ -727,7 +727,7 @@ Naming/BlockForwarding:
     - 'lib/geo/geo_json.rb'
     - 'lib/map/layer.rb'
     - 'lib/migration_helper.rb'
-    - 'lib/possibly.rb'
+    - 'lib/core_ext/possibly.rb'
     - 'lib/procedo.rb'
     - 'lib/procedo/engine/intervention/group_parameter.rb'
     - 'lib/procedo/procedure.rb'
@@ -742,7 +742,7 @@ Naming/BlockForwarding:
 # ForbiddenIdentifiers: __id__, __send__
 Naming/MethodName:
   Exclude:
-    - 'lib/possibly.rb'
+    - 'lib/core_ext/possibly.rb'
 
 # Configuration parameters: Mode, AllowedMethods, AllowedPatterns, AllowBangMethods, WaywardPredicates.
 # AllowedMethods: call
@@ -832,7 +832,7 @@ Style/Alias:
     - 'lib/aggeratio/veterinary_booklet.rb'
     - 'lib/ekylibre/lexicon/remote.rb'
     - 'lib/measure.rb'
-    - 'lib/possibly.rb'
+    - 'lib/core_ext/possibly.rb'
 
 # This cop supports unsafe autocorrection (--autocorrect-all).
 # Configuration parameters: EnforcedStyle.
@@ -855,7 +855,7 @@ Style/CaseEquality:
   Exclude:
     - 'app/services/depreciation_calculator.rb'
     - 'lib/active_exchanger/result.rb'
-    - 'lib/possibly.rb'
+    - 'lib/core_ext/possibly.rb'
     - 'test/lib/ofx_import_test.rb'
 
 # This cop supports unsafe autocorrection (--autocorrect-all).
@@ -1297,7 +1297,7 @@ Style/NestedModifier:
 # AllowedMethods: be, be_a, be_an, be_between, be_falsey, be_kind_of, be_instance_of, be_truthy, be_within, eq, eql, end_with, include, match, raise_error, respond_to, start_with
 Style/NestedParenthesizedCalls:
   Exclude:
-    - 'lib/possibly.rb'
+    - 'lib/core_ext/possibly.rb'
 
 # This cop supports safe autocorrection (--autocorrect).
 Style/NestedTernaryOperator:
@@ -1354,7 +1354,7 @@ Style/OneClassPerFile:
     - 'app/helpers/backend/form_builder.rb'
     - 'app/helpers/visualizations_helper.rb'
     - 'lib/delay.rb'
-    - 'lib/possibly.rb'
+    - 'lib/core_ext/possibly.rb'
 
 Style/OpenStructUse:
   Exclude:
@@ -1508,7 +1508,7 @@ Style/RedundantInitialize:
 # This cop supports unsafe autocorrection (--autocorrect-all).
 Style/RedundantInterpolation:
   Exclude:
-    - 'lib/possibly.rb'
+    - 'lib/core_ext/possibly.rb'
 
 # This cop supports safe autocorrection (--autocorrect).
 Style/RedundantInterpolationUnfreeze:
@@ -1611,7 +1611,7 @@ Style/RedundantParentheses:
     - 'lib/aggeratio/veterinary_booklet.rb'
     - 'lib/ekylibre/navigation/node.rb'
     - 'lib/ekylibre/testing/bookkeep/recorder.rb'
-    - 'lib/possibly.rb'
+    - 'lib/core_ext/possibly.rb'
     - 'lib/procedo/procedure/product_parameter.rb'
     - 'test/lib/measure_test.rb'
     - 'test/models/activity_production_test.rb'
@@ -1915,7 +1915,7 @@ Style/SymbolProc:
     - 'app/services/printers/land_parcel_register_printer_base.rb'
     - 'lib/active_list/definition.rb'
     - 'lib/ekylibre/record/acts/attachable.rb'
-    - 'lib/possibly.rb'
+    - 'lib/core_ext/possibly.rb'
     - 'test/controllers/concerns/restfully_manageable_test.rb'
     - 'test/models/financial_year/close_test.rb'
     - 'test/models/fixed_asset_test/depreciate_test.rb'

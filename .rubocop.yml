@@ -4,6 +4,11 @@ inherit_from:
   - .rubocop_ekylibre.yml
   - .rubocop_todo.yml
 
+# Exclude lists add up to the inherited ones (.rubocop_todo.yml)
+inherit_mode:
+  merge:
+    - Exclude
+
 AllCops:
   TargetRubyVersion: 4.0
   SuggestExtensions: false
@@ -31,3 +36,13 @@ Style/StringLiterals:
 # Do not encourage the use of modifiers
 Style/WhileUntilModifier:
   Enabled: false
+# Extensions of Ruby and Rails reopen several classes in one file
+Style/OneClassPerFile:
+  Exclude:
+    - 'lib/core_ext/**/*'
+    - 'lib/rails_ext/**/*'
+
+# Hash#to_struct builds an OpenStruct on purpose
+Style/OpenStructUse:
+  Exclude:
+    - 'lib/core_ext/hash.rb'

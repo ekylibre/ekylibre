@@ -110,6 +110,10 @@ Three namespaces: `backend` (authenticated ERP), `api/v1` and `api/v2` (token au
 - `app/decorators`: Draper presenters of the views.
 - `app/integrations`: `ActionIntegration` clients, required at boot by `Ekylibre.load_integrations`.
 
+### Extensions of Ruby and Rails
+
+Extensions of the Ruby classes live in `lib/core_ext` (`'key'.tl`, `12.in_kilogram`, `String#ascii`, `Maybe`…), patches of Rails and of the gems in `lib/rails_ext` (one file per patched library, with the reason of the patch). They are not autoloaded: `config/initializers/10-extensions.rb` requires them in order, add new files to its lists. The rest of `lib/` is autoloaded once (not reloaded in development).
+
 ### Exchangers
 
 `app/exchangers/` contains data import/export adapters for 30+ agricultural software formats (Isagri, Telepac, Vinifera, etc.). Each exchanger subclasses `ActiveExchanger::Base` and implements `import` or `export`.
