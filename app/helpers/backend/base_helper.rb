@@ -124,14 +124,6 @@ module Backend
       render(partial: 'layouts/side')
     end
 
-    def add_snippets(place, _options = {})
-      Ekylibre::Snippet.at(place).each do |s|
-        snippet(s.name, { icon: :plug }.merge(s.options)) do
-          render(file: s.path)
-        end
-      end
-    end
-
     def side_menu(*args, &_block)
       return '' unless block_given?
 

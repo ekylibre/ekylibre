@@ -14,8 +14,7 @@ require 'rest-client'
 
 class Translator
   PATHS = [
-    'config/locales/LOCALE/*.yml',
-    'plugins/*/config/locales/LOCALE.yml'
+    'config/locales/LOCALE/*.yml'
   ].freeze
 
   LOCALES = {

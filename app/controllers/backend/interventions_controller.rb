@@ -529,10 +529,10 @@ module Backend
       ::Interventions::LinkRidesToPlannedJob.perform_later(intervention, rides, perform_as: current_user)
       response.headers['X-Return-Code'] = 'success'
       notify_success(:intervention_in_preparation)
-      if defined?(EkylibreSamsys)
-        redirect_to backend_ride_set_path(rides.first.ride_set)
+      if (ride_set = rides.first&.ride_set)
+        redirect_to backend_ride_set_path(ride_set)
       else
-        redirect_to backend_interventions_path(intervention)
+        redirect_to backend_intervention_path(intervention)
       end
     end
 

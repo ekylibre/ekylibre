@@ -44,11 +44,13 @@ bundle exec ruby -Itest test/models/activity_test.rb -n test_something
 COVERAGE=true bundle exec rake test
 ```
 
+Lint with `bundle exec rubocop` (style of `.rubocop_ekylibre.yml`, former offenses listed in `.rubocop_todo.yml`) and `bundle exec haml-lint` (`.haml-lint_todo.yml`); regenerate the todo files with `rubocop --auto-gen-config --auto-gen-only-exclude --exclude-limit 10000 --no-offense-counts --no-auto-gen-timestamp` and `haml-lint --auto-gen-config --auto-gen-exclude-limit 10000`.
+
 Tests use **Minitest**. The test tenant is always named `test` and is switched via Apartment middleware in test env.
 
 Every routed controller has a test under `test/controllers` (mirroring `app/controllers`). `test_restfully_all_actions` (`test/test_helper.rb`) generates the tests of the actions from their names; it reads fixtures (`fixture:`/`fixture_options:` params) or, for models without fixtures, records built by its `records: -> { [first, second] }` option. `assert_lexicon_import(model)` plays the `pick`/`incorporate` actions of `importable_from_lexicon` controllers. Upgrade regressions (lists, Turbo Streams, attachments, layout…) are tested in `test/controllers/upgrade`. Without `GPG_EMAIL`, the test helper makes a throwaway GPG key so that printed documents are signed. It also sets a default `MAILER_SENDER` (Devise and registration mails need a sender, set it in production too). Tests calling live APIs are skipped without their keys (`INSEE_SIRENE_API_KEY`).
 
-GitHub Actions (`.github/workflows/tests.yml`) audits the gems (`bundle-audit`) and the import map packages (`importmap audit`), runs the tests in 4 shards (`ruby:4.0-trixie` container, PostGIS 13 service, database loaded by `rake db:test:load_postgis_structure`), then merges their coverage (`test/ci/merge_coverage.rb`, profile of `.simplecov`: HTML and Cobertura reports as artifact, summary per group in the run summary). The test lexicon is the package of `test/fixture-files/lexicon` (`6.0.2-test`): records used by tests must exist in its CSV files, and `lexicon.sum` holds their SHA-256.
+GitHub Actions (`.github/workflows/tests.yml`) audits the gems (`bundle-audit`) and the import map packages (`importmap audit`), lints (RuboCop, haml-lint), runs the tests in 4 shards (`ruby:4.0-trixie` container, PostGIS 13 service, database loaded by `rake db:test:load_postgis_structure`), then merges their coverage (`test/ci/merge_coverage.rb`, profile of `.simplecov`: HTML and Cobertura reports as artifact, summary per group in the run summary). The test lexicon is the package of `test/fixture-files/lexicon` (`6.0.2-test`): records used by tests must exist in its CSV files, and `lexicon.sum` holds their SHA-256.
 
 ## Tenant Management
 
@@ -101,6 +103,17 @@ Three namespaces: `backend` (authenticated ERP), `api/v1` and `api/v2` (token au
 - No `eval` of generated code: use `define_method`/`define_singleton_method`.
 - Bounding boxes reach SQL through `Geo.envelope_sql` (`in_bounding_box` scopes): it only lets numbers through.
 
+### Business code outside models
+
+- `app/services`: service objects (computations, builders, printers, `*Interactor` classes, FEC exports…), namespaced by domain folder (`interventions/`, `accountancy/`…). Add new ones there, not in a new top-level folder.
+- `app/queries`: query objects returning relations (`*Query`).
+- `app/decorators`: Draper presenters of the views.
+- `app/integrations`: `ActionIntegration` clients, required at boot by `Ekylibre.load_integrations`.
+
+### Extensions of Ruby and Rails
+
+Extensions of the Ruby classes live in `lib/core_ext` (`'key'.tl`, `12.in_kilogram`, `String#ascii`, `Maybe`…), patches of Rails and of the gems in `lib/rails_ext` (one file per patched library, with the reason of the patch). They are not autoloaded: `config/initializers/10-extensions.rb` requires them in order, add new files to its lists. The rest of `lib/` is autoloaded once (not reloaded in development).
+
 ### Exchangers
 
 `app/exchangers/` contains data import/export adapters for 30+ agricultural software formats (Isagri, Telepac, Vinifera, etc.). Each exchanger subclasses `ActiveExchanger::Base` and implements `import` or `export`.
@@ -126,7 +139,7 @@ The `lexicon` PostgreSQL schema is shared across all tenants (persistent schema)
 
 ### Plugins
 
-Plugins are Rails engines loaded via `Gemfile.local` or `Gemfile.plugins`. They follow the same conventions as the main app. The HVE models (`Hve*`) live in the core and work without the `ekylibre-hve` plugin (default threshold and CMR snapshot year, overridden by `EkylibreHve` constants); its routes are drawn only when the plugin is loaded, its scoring tests live in the plugin. The `TENANT` env var and SSH keys are available in the dev container.
+Plugins are Rails engines (gems) loaded via `Gemfile.local`, `Gemfile.plugins` or `CUSTOM_PLUGIN_GEMFILE` (`docker/prod/Gemfile.prod` for the production image). They follow the same conventions as the main app and plug themselves from their engine initializers through the API listed in `lib/ekylibre/plugin.rb`: `Ekylibre::Extension.insert_css_file`/`insert_js_file`, `Ekylibre::View::Addon.add`, `Ekylibre::Navigation.tree`, `Ekylibre::Access.load_file`, `Ekylibre::Hook.subscribe`, and objects answering `themes` in `Ekylibre::Application.instance.plugins`. Keep these names and signatures: the plugin repositories (`github.com/ekylibre/ekylibre-*`, branch `5.0-final`) rely on them. The former `Plugfile` loader (`plugins/` folder) is gone; `Ekylibre::Plugin.gems` lists the gems declared outside the main `Gemfile`. The core never tests whether a plugin is loaded (`defined?(EkylibreXxx)`): it publishes events (`Ekylibre::Hook`, e.g. `equipment_destroy` with the `provider` of the equipment) and plugins draw their own routes (`config/routes.rb` of the engine, redeclaring the concerns they use). The HVE models (`Hve*`) live in the core (certification threshold, CMR snapshot year); the `ekylibre-hve` plugin brings the controllers, views, routes and scoring (its tests live in the plugin). The `TENANT` env var and SSH keys are available in the dev container.
 
 ## Database
 
