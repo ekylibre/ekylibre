@@ -33,7 +33,7 @@
         })
       end
 
-    .map-view{ data: { visualization: options.to_json } }
+    .map-view{ data: { visualization: options.to_json, controller: 'visualization' } }
     .map-layer-header
       %span.map-layer-name= map_layer.managed ? map_layer.name : link_to(map_layer.name, edit_backend_map_layer_path(map_layer), class: 'map-layer-edit')
       - unless map_layer.managed

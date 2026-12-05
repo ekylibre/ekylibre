@@ -3,7 +3,7 @@ Rails.application.routes.draw do
   # The priority is based upon order of creation: first created -> highest priority.
   # See how all your routes lay out with "rake routes".
 
-  get '/health', to: proc { [200, { 'Content-Type' => 'text/plain' }, ['ok']] }
+  get '/health', to: proc { [200, { 'content-type' => 'text/plain' }, ['ok']] }
 
   namespace :admin do
     resources :tenants, only: [:index, :new, :create, :destroy] do
@@ -172,7 +172,7 @@ Rails.application.routes.draw do
   # Streams shared agricultural pictures (variety/production icons) stored
   # as BYTEA in the lexicon schema. Replaces filesystem assets under
   # app/assets/images/{varieties,productions,activity_families}.
-  get 'lexicon/pictures/:domain/:name', to: 'lexicon_pictures#show',
+  get 'lexicon/pictures/:picture_domain/:name', to: 'lexicon_pictures#show',
                                         as: :lexicon_picture,
                                         constraints: { name: %r{[^/]+} }
 
@@ -355,10 +355,10 @@ Rails.application.routes.draw do
       resources :activity_production_creations, only: %i[new create]
     end
 
-    resources :activity_seasons, concerns: [:unroll]
+    resources :activity_seasons, concerns: %i[list unroll]
 
     # resources :affairs, concerns: [:affairs, :list], only: [:show, :index]
-    resources :affairs, only: [:unroll]
+    resources :affairs, only: [], concerns: [:unroll]
 
     resources :affair_natures, concerns: %i[list unroll]
 
@@ -825,7 +825,7 @@ Rails.application.routes.draw do
     resources :integrations, except: %i[show destroy] do
       collection do
         get ':nature/check', action: :check
-        get ':nature', action: :new
+        get ':nature', action: :new, constraints: { nature: /(?!new\z)[^\/]+/ }
         delete ':nature', action: :destroy
       end
     end
@@ -1563,7 +1563,11 @@ Rails.application.routes.draw do
       end
     end
 
-    resources :unreceived_purchase_orders, except: [:new], concerns: [:list]
+    resources :unreceived_purchase_orders, except: [:new], concerns: [:list] do
+      member do
+        get :list_items
+      end
+    end
 
     %i[master_variants master_variant_natures master_variant_categories registered_phytosanitary_products master_user_roles].each do |controller|
       resources controller, only: [], concerns: :unroll
@@ -1608,7 +1612,7 @@ Rails.application.routes.draw do
 
     resources :worker_time_logs, concerns: [:list], path: 'worker-time-logs'
 
-    resources :worker_contracts, concerns: [:list], path: 'worker-contracts' do
+    resources :worker_contracts, concerns: %i[list unroll], path: 'worker-contracts' do
       member do
         get :list_distributions
       end
@@ -1634,7 +1638,11 @@ Rails.application.routes.draw do
     post 'invitations', to: 'invitations#create'
 
     resources :registrations, only: %i[index edit update destroy], concerns: [:list]
-    resources :gaps, only: %i[index show destroy]
+    resources :gaps, only: %i[index show destroy], concerns: [:list] do
+      member do
+        get :list_items
+      end
+    end
 
     resources :varieties, only: [] do
       collection do
@@ -1642,15 +1650,17 @@ Rails.application.routes.draw do
       end
     end
 
-    # HVE3 audit (plugin ekylibre-hve)
-    resources :hve_audits, concerns: [:list] do
-      member do
-        get  :biodiversity
-        post :recompute_biodiversity
-        post :clone_from_previous
+    # HVE3 audit: the controllers come with the ekylibre-hve plugin
+    if defined?(EkylibreHve)
+      resources :hve_audits, concerns: [:list] do
+        member do
+          get  :biodiversity
+          post :recompute_biodiversity
+          post :clone_from_previous
+        end
+        resources :biodiversity_items, controller: 'hve_biodiversity_items',
+                                       except: %i[show index]
       end
-      resources :biodiversity_items, controller: 'hve_biodiversity_items',
-                                     except: %i[show index]
     end
   end
 

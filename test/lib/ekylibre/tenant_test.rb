@@ -19,6 +19,35 @@ module Ekylibre
       assert_not Ekylibre::Tenant.exist?('foobarbaz')
     end
 
+    def test_reserved_names
+      assert_raises(Ekylibre::TenantError) { Ekylibre::Tenant.create('storage') }
+      assert_not Ekylibre::Tenant.exist?('storage')
+    end
+
+    def test_attachments_follow_the_tenant
+      Ekylibre::Tenant.create('foobar')
+      blob = Ekylibre::Tenant.switch('foobar') do
+        ActiveStorage::Blob.create_and_upload!(io: StringIO.new('content'), filename: 'note.txt')
+      end
+      assert blob.key.start_with?('foobar/')
+      assert Ekylibre::Tenant.storage_directory('foobar').exist?
+
+      Ekylibre::Tenant.rename('foobar', 'foobaz')
+      Ekylibre::Tenant.switch('foobaz') do
+        renamed = ActiveStorage::Blob.find(blob.id)
+        assert renamed.key.start_with?('foobaz/'), "Key must follow the tenant: #{renamed.key}"
+        assert_equal 'content', renamed.download
+      end
+      assert_not Ekylibre::Tenant.storage_directory('foobar').exist?
+
+      Ekylibre::Tenant.drop('foobaz')
+      assert_not Ekylibre::Tenant.storage_directory('foobaz').exist?, 'Attachments must be dropped with the tenant'
+    ensure
+      Ekylibre::Tenant.drop('foobar') if Ekylibre::Tenant.exist?('foobar')
+      Ekylibre::Tenant.drop('foobaz') if Ekylibre::Tenant.exist?('foobaz')
+      Ekylibre::Tenant.switch!('test')
+    end
+
     def test_backup_v3
       # We use public schema because outside dump is not possible outside
       # of a transaction. So we backup an existing schema
@@ -33,15 +62,20 @@ module Ekylibre
       # Open zip and check manifest.yml
       Zip::File.open(file.to_s) do |zile|
         zile.each do |entry|
-          entry.extract(path.join(entry.name))
+          entry.extract(destination_directory: path.to_s, create_parent_directories: true)
         end
       end
-      infos = YAML.load_file(path.join('manifest.yml'))
+      infos = YAML.safe_load_file(path.join('manifest.yml'), permitted_classes: [Date, Time, Symbol, ActiveSupport::TimeWithZone, ActiveSupport::TimeZone], aliases: true)
       assert_equal name, infos['tenant']
 
       # # Restore
       # Ekylibre::Tenant.send(:restore, file, tenant: 'foobarbaz')
       # assert Ekylibre::Tenant.exist?('foobarbaz')
+    end
+
+    test 'valid names of tenants' do
+      %w[farm my_farm farm-2 2024].each { |name| assert Ekylibre::Tenant.valid_name?(name), name }
+      ['', 'Farm', '../farm', 'farm/x', 'storage', 'public', 'a b'].each { |name| assert_not Ekylibre::Tenant.valid_name?(name), name }
     end
   end
 end

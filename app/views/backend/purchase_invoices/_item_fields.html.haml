@@ -8,7 +8,7 @@
   %tr.item-display.hidden
     %td.act
       - if form_updatable
-        = link_to_remove_association(content_tag(:i) + h(:destroy.tl), f, 'data-no-turbolink' => true, class: 'destroy remove remove-item')
+        = link_to_remove_association(content_tag(:i) + h(:destroy.tl), f, 'data-turbo' => false, class: 'destroy remove remove-item')
     %td.act
       - if form_updatable
         = link_to("#", class: 'edit edit-item', data: { edit: "item-form" }) do
@@ -34,7 +34,7 @@
         %label= Onoma::Currency.find(f.object.currency).symbol
     %td.vat-rate-column
       %span
-        %label{ class: 'vat-rate', data: { item_value: "select.vat-total option:selected" } }
+        %label{ class: 'vat-rate', data: { item_value: "select.vat-total option:checked" } }
 
   %tr.nested-item-form{ class: mode == 'prefilled' ? 'prefilled' : '', data: { item_id: item.parcels_purchase_invoice_items.first&.id } }
     %td.item-form{colspan: 20}
@@ -45,19 +45,19 @@
         .invoice-unit-amount-controls
           = f.input :unit_pretax_amount, wrapper: :append do
             = f.input_field :unit_pretax_amount, class: "invoice-unit-amount", label: :unit_amount.tl, data: {trade_component: "unit_pretax_amount"}
-            %span.add-on
+            %span.input-group-text
               = Onoma::Currency.find(f.object.currency).symbol
 
         .invoice-base-unit-amount.unitary-quantity.hidden
           = f.input :base_unit_amount, disabled: true, wrapper: :append do
             = f.input_field :base_unit_amount, disabled: true, class: "invoice-unit-amount middle-input", label: :unit_amount.tl, data: { trade_component: "unit_pretax_amount" }
-            %span.add-on
+            %span.input-group-text
               = Onoma::Currency.find(f.object.currency).symbol
               
         .invoice-discount-percentage-controls.min-htdpx-width
           = f.input :reduction_percentage, label: :discount_without_percent.tl, wrapper: :append do
             = f.input_field :reduction_percentage, class: "invoice-discount-percentage", data: {trade_component: "reduction_percentage", required: true }
-            %span.add-on
+            %span.input-group-text
               = '%'
               
         .vat-total-controls
@@ -66,13 +66,13 @@
         .pta-controls.pre-tax-invoice-total-controls.fixed-hdfpx-width
           = f.input :pretax_amount, wrapper: :append do
             = f.input_field :pretax_amount, class: "pta pre-tax-invoice-total", data: {trade_component: "pretax_amount", required: true}
-            %span.add-on
+            %span.input-group-text
               = Onoma::Currency.find(f.object.currency).symbol
 
         .pta-controls.invoice-total-controls.fixed-hdfpx-width
           = f.input :amount, wrapper: :append do
             = f.input_field :amount, class: "pta invoice-total", data: {trade_component: "amount", required: true}
-            %span.add-on
+            %span.input-group-text
               = Onoma::Currency.find(f.object.currency).symbol
 
       .item-form-information

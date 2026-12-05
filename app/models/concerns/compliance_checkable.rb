@@ -39,6 +39,7 @@ module ComplianceCheckable
       compliance_data[:errors] || []
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def has_compliance_for?(vendor:, name:)
       (vendor == compliance_vendor) && (name == compliance_name)
     end

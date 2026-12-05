@@ -140,7 +140,7 @@ class PurchaseTest < Ekylibre::Testing::ApplicationTestCase::WithFixtures
 
     item = purchase.items.build(variant: variant,
                                 unit_pretax_amount: 100,
-                                tax: Tax.find_by(amount: 20),
+                                tax: Tax.find_by!(amount: 20, intracommunity: false),
                                 conditioning_quantity: 0.999,
                                 pretax_amount: 100,
                                 conditioning_unit: variant.guess_conditioning[:unit])
@@ -149,7 +149,7 @@ class PurchaseTest < Ekylibre::Testing::ApplicationTestCase::WithFixtures
 
     item = purchase.items.build(variant: variant,
                                 unit_pretax_amount: 100,
-                                tax: Tax.find_by(amount: 20),
+                                tax: Tax.find_by!(amount: 20, intracommunity: false),
                                 conditioning_quantity: 0.999,
                                 pretax_amount: 99,
                                 amount: 120,

@@ -55,6 +55,7 @@ module NotificationModule
       notify(message, :success, :now, **options)
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def has_notifications?(nature = nil)
       if flash[:notifications].is_a?(Hash)
         if nature.nil?

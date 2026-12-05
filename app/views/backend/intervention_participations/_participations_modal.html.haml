@@ -37,19 +37,19 @@
 
 
   .actions
-    = button_tag nil, { class: "btn btn-default action", 'data-nature-period': :preparation } do
+    = button_tag nil, { class: "btn btn-secondary action", 'data-nature-period': :preparation } do
       =image_tag('intervention_participations/action-preparation.svg', class: "action-icon")
       %span= I18n.t('enumerize.intervention_working_period.nature.preparation')
 
-    = button_tag nil, { class: "btn btn-default action", 'data-nature-period': :travel } do
+    = button_tag nil, { class: "btn btn-secondary action", 'data-nature-period': :travel } do
       =image_tag('intervention_participations/action-travel.svg', class: "action-icon")
       %span= I18n.t('enumerize.intervention_working_period.nature.travel')
 
-    = button_tag nil, { class: "btn btn-default action", 'data-nature-period': :intervention } do
+    = button_tag nil, { class: "btn btn-secondary action", 'data-nature-period': :intervention } do
       =image_tag('intervention_participations/action-intervention.svg', class: "action-icon")
       %span= I18n.t('enumerize.intervention_working_period.nature.intervention')
 
-    = button_tag nil, { class: "btn btn-default action", 'data-nature-period': :pause } do
+    = button_tag nil, { class: "btn btn-secondary action", 'data-nature-period': :pause } do
       .picto.picto-pause-circle-outline
       %span= I18n.t('enumerize.intervention_working_period.nature.pause')
 
@@ -65,4 +65,4 @@
 
 .modal-footer
   = button_tag :valid.tl, class: "btn btn-primary", id: "validParticipationsForm"
-  = button_tag :cancel.tl, class: "btn btn-default", data: { dismiss: 'modal' }
+  = button_tag :cancel.tl, class: "btn btn-secondary", data: { bs_dismiss: 'modal' }

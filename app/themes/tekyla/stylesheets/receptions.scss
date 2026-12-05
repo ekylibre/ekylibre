@@ -42,7 +42,7 @@
       display: none;
       width: 50%;
 
-      .controls {
+      .field-controls {
         margin: 0!important;
         width: 100%;
       }
@@ -78,15 +78,15 @@
 
   .item-form-compliant-state {
     display: flex;
-    .control-label {
+    .form-label {
       max-width: 100% !important;
       margin: 1 !important;
     }
-    .controls  {
+    .field-controls  {
       margin-left: 0 !important;
       max-width: 20% !important;
     }
-    .control-group {
+    .field-group {
       display: flex;
       align-items: center;
     }
@@ -116,12 +116,12 @@
     display: flex;
     margin-bottom: 0 !important;
 
-    .control-group {
-      .control-label {
+    .field-group {
+      .form-label {
         max-width: 100% !important;
         overflow: visible !important;
       }
-      .controls {
+      .field-controls {
         margin: 0;
       }
     }
@@ -129,11 +129,11 @@
 
   .role-row--non-merchandise {
     display: flex;
-    .control-label {
+    .form-label {
       max-width: 100% !important;
       overflow: visible !important;
     }
-    .controls {
+    .field-controls {
       margin: 0 !important;
     }
     .item-block__quantifier  {
@@ -146,7 +146,7 @@
 
   .item-block__role {
     width: 70%;
-    .control-group {
+    .field-group {
       width: 100%;
     }
     .selector {
@@ -157,10 +157,10 @@
   .item-block-role {
     display: flex;
     width: 40%;
-    .control-group {
+    .field-group {
       width: 72%;
 
-      .controls {
+      .field-controls {
         margin-left: 0 !important;
         max-width: unset !important ;
 
@@ -175,11 +175,11 @@
 
   .unitary-variant-fields {
     display: flex;
-    .controls {
+    .field-controls {
       margin-left: 0 !important;
     }
     .reception_items_work_number {
-      .input-append {
+      .input-group {
         display: flex;
         justify-content: flex-end;
       }
@@ -191,11 +191,11 @@
     flex-direction: column;
     justify-content: space-around;
     max-height: 63px;
-    .control-group {
+    .field-group {
     display: flex;
     flex-direction: column;
     justify-content: space-around;
-    .controls {
+    .field-controls {
       max-width: 100%;
     }
     }
@@ -206,7 +206,7 @@
     align-items: center;
   }
 
-  .item-block__storing .controls {
+  .item-block__storing .field-controls {
     margin-left: 0 !important;
     max-width: 100% !important;
   }
@@ -216,16 +216,16 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    .control-label {
+    .form-label {
       max-width: 100% !important;
       overflow: visible !important;
     }
-    .control-group.multiplicator {
+    .field-group.multiplicator {
       margin-right: 20px;
       margin-left: 10px;
     }
 
-    .control-group.equalizor {
+    .field-group.equalizor {
       margin-top: 25px;
       margin-right: 10px;
       margin-left: 10px;
@@ -240,7 +240,7 @@
     flex: 0 0 30%;
     .selector {
       width: 100%;
-      .controls {
+      .field-controls {
         max-width: auto;
       }
     }
@@ -275,10 +275,10 @@
     border-top: 1px solid #999;
     padding-top: 5px;
     margin-top: 5px;
-    .control-group{
+    .field-group{
       display: flex;
     }
-    .control-label {
+    .form-label {
       max-width: 100% !important;
     }
     .total-labels {

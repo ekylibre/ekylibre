@@ -93,8 +93,11 @@ module Backend
       Plant.maximum('ST_Area(ST_Transform(ST_GeomFromEWKB(initial_shape), 2154))').to_f.in_square_meter
     end
 
-    def area_range_slider_value(maximum, minimum = 0)
-      params[:area].present? ? params[:area].split(',').map(&:to_i) : [minimum, maximum]
+    # Area filter of the plants list, in hectares (area: "min,max" of former URLs)
+    def plants_area_range
+      return params[:area].split(',').map(&:to_f).first(2) if params[:area].present?
+
+      [params[:area_min].presence, params[:area_max].presence]
     end
   end
 end

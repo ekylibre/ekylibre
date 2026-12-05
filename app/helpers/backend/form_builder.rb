@@ -29,6 +29,7 @@ module Backend
       input(reflection.foreign_key, options)
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def list_input(association, options = {})
       # TODO
     end
@@ -57,7 +58,7 @@ module Backend
       raise "Association #{association.inspect} not found" unless reflection
 
       if block_given?
-        ActiveSupport::Deprecation.warn "Nested association don't take code block anymore. Use partial '#{association.to_s.singularize}_fields' instead."
+        Ekylibre.deprecator.warn "Nested association don't take code block anymore. Use partial '#{association.to_s.singularize}_fields' instead."
       end
       # raise ArgumentError.new("Reflection #{reflection.name} must be a has_many") if reflection.macro != :has_many
       item = association.to_s.singularize
@@ -70,7 +71,7 @@ module Backend
       if reflection.macro == :has_many
         unless options[:new].is_a?(FalseClass)
           html << @template.content_tag(:div, class: 'links') do
-            @template.link_to_add_association(options[:button_label] || "labels.add_#{item}".t, self, association, 'data-no-turbolink' => true, partial: partial, render_options: { locals: options[:locals] }, class: "nested-add add-#{item}")
+            @template.link_to_add_association(options[:button_label] || "labels.add_#{item}".t, self, association, 'data-turbo' => false, partial: partial, render_options: { locals: options[:locals] }, class: "nested-add add-#{item}")
           end
         end
         if options[:minimum]
@@ -81,6 +82,7 @@ module Backend
           html_options[:data] ||= {}
           html_options[:data][:association_insertion_maximum] = options[:maximum]
         end
+        html_options[:data][:controller] = 'nested-limits' if options[:minimum] || options[:maximum]
       end
       @template.content_tag(:div, html, html_options)
     end
@@ -110,8 +112,9 @@ module Backend
       end
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def get_custom_fields_errors(errors)
-      errors.to_h
+      errors.to_hash.transform_values(&:first)
             .select { |error| error.to_s.start_with?('custom_fields__')}
             .transform_keys { |key| key.to_s.gsub('custom_fields__', '').to_sym }
     end
@@ -177,6 +180,10 @@ module Backend
       if options[:hide]
         options[:input_html]['data-hide'] = clean_targets(options.delete(:hide))
       end
+      if options[:input_html]['data-show'] || options[:input_html]['data-hide']
+        data = (options[:input_html][:data] ||= {})
+        data[:controller] = [data[:controller], 'visibility-toggle'].compact.join(' ')
+      end
       unless options.key?(:disabled)
         if @object.is_a?(ActiveRecord::Base) && !@object.new_record? &&
           @object.class.readonly_attributes.include?(attribute_name.to_s)
@@ -193,6 +200,8 @@ module Backend
         autocomplete[:action] ||= :autocomplete
         autocomplete[:format] ||= :json
         options[:input_html]['data-autocomplete'] = @template.url_for(autocomplete)
+        data = (options[:input_html][:data] ||= {})
+        data[:controller] = [data[:controller], 'autocomplete'].compact.join(' ')
       end
       filter = options[:filter]
       if filter
@@ -209,10 +218,13 @@ module Backend
         end
         options[:input_html]['data-filter-on-empty'] = filter[:on_empty].to_s if filter.key? :on_empty
         options[:input_html]['data-filter-rules'] = data_filters.to_json
+        data = (options[:input_html][:data] ||= {})
+        data[:controller] = [data[:controller], 'filtered-select'].compact.join(' ')
       end
       super(attribute_name, options, &block)
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def find_input(attribute_name, options = {}, &block)
       input = super
 
@@ -227,8 +239,8 @@ module Backend
       format = options.delete(:format) || :thumb
       input(attribute_name, options) do
         html = file_field(attribute_name)
-        if @object.send(attribute_name).file?
-          html << @template.content_tag(:div, @template.image_tag(@object.send(attribute_name).url(format)), class: 'preview picture')
+        if @object.send(attribute_name).attached?
+          html << @template.content_tag(:div, @template.image_tag(@object.send(attribute_name).variant(format)), class: 'preview picture')
         end
         html
       end
@@ -254,7 +266,7 @@ module Backend
       selection -= Indicateable::DEPRECATED if attribute_name == :variable_indicators_list || attribute_name == :frozen_indicators_list
       list = @object.send(attribute_name) || []
       input(attribute_name, options) do
-        @template.content_tag(:span, class: 'control-group symbol-list') do
+        @template.content_tag(:span, class: 'field-group symbol-list', data: { controller: 'items-list', action: 'mouseover->items-list#title' }) do
           selection.collect do |human_name, name|
             checked = list.include?(name.to_sym)
             @template.label_tag(nil, class: "nomenclature-item#{' checked' if checked}") do
@@ -272,7 +284,7 @@ module Backend
                "[#{attribute_name}][]"
       input(attribute_name, options) do
         data_lists = {}
-        @template.content_tag(:span, class: 'control-group abilities-list') do
+        @template.content_tag(:span, class: 'field-group abilities-list', data: { controller: 'abilities-list', action: 'click->abilities-list#add click->abilities-list#refresh keyup->abilities-list#refresh change->abilities-list#refresh' }) do
           abilities_for_select = Onoma::Ability.list.sort_by(&:human_name).map do |a|
             attrs = { value: a.name }
             if a.parameters
@@ -344,12 +356,12 @@ module Backend
 
       geom = @object.send(attribute_name)
       if geom.present?
-        geometry = Charta.new_geometry(geom)
+        geometry = Geo.new_geometry(geom)
         editor[:edit] = geometry.to_json_object
         editor[:view] = { center: geometry.centroid, zoom: 16 }
       else
         if sibling = @object.class.where("#{attribute_name} IS NOT NULL").first
-          editor[:view] = { center: Charta.new_geometry(sibling.send(attribute_name)).centroid }
+          editor[:view] = { center: Geo.new_geometry(sibling.send(attribute_name)).centroid }
         elsif zone = CultivableZone.first
           editor[:view] = { center: zone.shape_centroid }
         end
@@ -366,13 +378,14 @@ module Backend
 
       no_map = options.delete(:no_map)
       map_options = {}
-      map_options = { input_html: { data: { map_editor: editor } } } unless no_map
+      map_options = { input_html: { data: { map_editor: editor, controller: stimulus_controllers(options.dig(:input_html, :data, :controller), 'map-editor') } } } unless no_map
       input(attribute_name, options.deep_merge(map_options))
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def shape_field(attribute_name = :shape, options = {})
       raise @object.send(attribute_name)
-      geometry = Charta.new_geometry(@object.send(attribute_name) || Charta.empty_geometry)
+      geometry = Geo.new_geometry(@object.send(attribute_name) || Geo.empty_geometry)
       options[:input_html] ||= {}
       options[:input_html][:data] ||= {}
       options[:input_html][:data][:map_editor] ||= {}
@@ -381,7 +394,7 @@ module Backend
       options[:input_html][:data][:map_editor][:overlays] ||= MapLayer.available_overlays.collect(&:to_json_object)
 
       # return self.input(attribute_name, options.merge(input_html: {data: {spatial: geometry.to_json_object}}))
-      input_field(attribute_name, options.merge(input_html: { data: { map_editor: { edit: geometry.to_json_object } } }))
+      input_field(attribute_name, options.merge(input_html: { data: { map_editor: { edit: geometry.to_json_object }, controller: stimulus_controllers(options.dig(:input_html, :data, :controller), 'map-editor') } }))
     end
 
     def geolocation(attribute_name = :geolocation, options = {})
@@ -395,7 +408,7 @@ module Backend
     def point(attribute_name, options = {})
       marker = {}
       if geom = @object.send(attribute_name)
-        marker[:marker] = Charta.new_geometry(geom).to_json_object['coordinates'].reverse
+        marker[:marker] = Geo.new_geometry(geom).to_json_object['coordinates'].reverse
         marker[:view] = { center: marker[:marker] }
       else
         siblings = @object.class.where("#{attribute_name} IS NOT NULL").order(id: :desc)
@@ -408,18 +421,18 @@ module Backend
         marker[:marker] = marker[:view][:center] if marker[:view]
       end
       marker[:background] ||= MapLayer.available_backgrounds.collect(&:to_json_object)
-      input(attribute_name, options.merge(input_html: { data: { map_marker: marker } }))
+      input(attribute_name, options.merge(input_html: { data: { map_marker: marker, controller: stimulus_controllers(options.dig(:input_html, :data, :controller), 'map-marker') } }))
     end
 
     def point_field(attribute_name, options = {})
       marker = {}
       if geom = @object.send(attribute_name)
-        coordinates = Charta.new_geometry(geom).to_json_object['coordinates']
+        coordinates = Geo.new_geometry(geom).to_json_object['coordinates']
         marker[:marker] = coordinates.reverse if coordinates
         marker[:view] = { center: marker[:marker] }
       else
         if sibling = @object.class.where("#{attribute_name} IS NOT NULL").first
-          marker[:view] = { center: Charta.new_geometry(sibling.send(attribute_name)).centroid }
+          marker[:view] = { center: Geo.new_geometry(sibling.send(attribute_name)).centroid }
         elsif zone = CultivableZone.first
           marker[:view] = { center: zone.shape_centroid }
         end
@@ -427,7 +440,7 @@ module Backend
       end
       marker[:background] ||= MapLayer.available_backgrounds.collect(&:to_json_object).first
       marker[:background] &&= MapLayer.default_background.to_json_object
-      input_field(attribute_name, options.merge(data: { map_marker: marker }))
+      input_field(attribute_name, options.merge(data: { map_marker: marker, controller: stimulus_controllers(options.dig(:data, :controller), 'map-marker') }))
     end
 
     def money(attribute_name, *args)
@@ -446,9 +459,9 @@ module Backend
       stop_attribute_name = args.shift || :stopped_at
       attribute_name = args.shift || options[:name] || :period
       input(attribute_name, options.merge(wrapper: :append)) do
-        @template.content_tag(:span, :from.tl, class: 'add-on') +
+        @template.content_tag(:span, :from.tl, class: 'input-group-text') +
           input_field(start_attribute_name, options[:start_input_html] || options[:input_html]) +
-          @template.content_tag(:span, :to.tl, class: 'add-on') +
+          @template.content_tag(:span, :to.tl, class: 'input-group-text') +
           input_field(stop_attribute_name, options[:stop_input_html] || options[:input_html])
       end
     end
@@ -459,9 +472,9 @@ module Backend
       start_label = args.shift || options[:start_label] || :from
       stop_label = args.shift || options[:stop_label] || :to
       input(attribute_name, options.merge(wrapper: :append)) do
-        @template.content_tag(:span, start_label.tl, class: 'add-on') +
+        @template.content_tag(:span, start_label.tl, class: 'input-group-text') +
           input(start_attribute_name, options.merge(wrapper: :simplest)) +
-          @template.content_tag(:span, stop_label.tl, class: 'add-on') +
+          @template.content_tag(:span, stop_label.tl, class: 'input-group-text') +
           input(stop_attribute_name, options.merge(wrapper: :simplest))
       end
     end
@@ -472,7 +485,7 @@ module Backend
 
       input(attribute_name, options.merge(wrapper: :append)) do
         input(value_attribute, wrapper: :simplest) +
-          @template.content_tag(:span, :delta.tl, class: 'add-on') +
+          @template.content_tag(:span, :delta.tl, class: 'input-group-text') +
           input(delta_attribute, wrapper: :simplest) +
           unit_field(unit_name_attribute, unit_values, args)
       end
@@ -504,6 +517,7 @@ module Backend
       fields_for(*(args << options), &block)
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def product_form
       model = object.class
       until @template.lookup_context.exists?("backend/#{model.name.tableize}/form", [], true)
@@ -640,9 +654,9 @@ module Backend
 
             html_options = {}
             html_options[:data] ||= {}
-            @template.content_tag(:div, class: 'control-group') do
-              @template.content_tag(:label, Product.human_attribute_name(:variant), class: 'control-label') +
-                @template.content_tag(:div, class: 'controls') do
+            @template.content_tag(:div, class: 'field-group') do
+              @template.content_tag(:label, Product.human_attribute_name(:variant), class: 'form-label') +
+                @template.content_tag(:div, class: 'field-controls') do
                   input_field(:variant, html_options.deep_merge(as: :string, id: input_id, data: { selector: @template.url_for(choices), redirect_on_change_url: @template.url_for(new_url) }))
                 end
             end
@@ -671,12 +685,12 @@ module Backend
       end
       if !derivatives.nil? && derivatives.any?
         return input(:variety, wrapper: :append, class: :inline) do
-          field = ('<span class="add-on">' <<
+          field = ('<span class="input-group-text">' <<
               ERB::Util.h(:x_of_y.tl(x: '{@@@@VARIETY@@@@}', y: '{@@@@DERIVATIVE@@@@}')) <<
               '</span>')
           field.gsub!('{@@', '</span>')
-          field.gsub!('@@}', '<span class="add-on">')
-          field.gsub!('<span class="add-on"></span>', '')
+          field.gsub!('@@}', '<span class="input-group-text">')
+          field.gsub!('<span class="input-group-text"></span>', '')
           field.gsub!('@@VARIETY@@', input_field(:variety, as: :select, collection: varieties))
           field.gsub!('@@DERIVATIVE@@', input(:derivative_of, as: :select, collection: derivatives, wrapper: :nested))
           field.html_safe
@@ -694,15 +708,15 @@ module Backend
         data = ''.html_safe
         resources.sort { |a, b| Ekylibre::Access.human_resource_name(a.first).ascii <=> Ekylibre::Access.human_resource_name(b.first).ascii }.each do |resource, rights|
           resource_reference = reference.include?(resource.to_s) ? reference[resource.to_s] : []
-          attributes = { class: "control-label" }
-          data << @template.content_tag(:div, class: 'control-group booleans') do
+          attributes = { class: "form-label" }
+          data << @template.content_tag(:div, class: 'field-group booleans') do
             @template.content_tag(:label, attributes) do
               Ekylibre::Access.human_resource_name(resource)
             end +
-              @template.content_tag(:div, class: 'controls') do
+              @template.content_tag(:div, class: 'field-controls') do
                 rights.collect do |interaction, right|
                   checked = resource_reference.include?(interaction.to_s)
-                  attributes = { class: "chk-access chk-access-#{interaction}", data: { access: "#{interaction}-#{resource}" } }
+                  attributes = { class: "chk-access chk-access-#{interaction}", data: { access: "#{interaction}-#{resource}", controller: 'access', action: 'click->access#toggle change->access#toggle' } }
                   if right.dependencies
                     attributes[:data][:need_accesses] = right.dependencies.join(' ')
                   end
@@ -822,10 +836,15 @@ module Backend
           return input(unit_name_attribute, collection: units_values, include_blank: false, wrapper: :simplest)
         end
 
-        @template.content_tag(:span, units_values.tl, class: 'add-on')
+        @template.content_tag(:span, units_values.tl, class: 'input-group-text')
       end
 
     private
+
+      # Value of data-controller with the given Stimulus controllers added
+      def stimulus_controllers(*controllers)
+        controllers.flat_map { |names| names.to_s.split }.uniq.join(' ')
+      end
 
       def is_nomenclature_select?(attribute_name)
         @object.class.respond_to?(:nomenclature_reflections) && @object.class.nomenclature_reflections.key?(attribute_name)

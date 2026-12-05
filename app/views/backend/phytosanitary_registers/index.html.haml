@@ -2,21 +2,21 @@
 
 .row
   .col-md-6
-    .panel.panel-default
-      .panel-heading
+    .card
+      .card-header
         %h2= :generate_new_register.tl
-      .panel-body
+      .card-body
         = form_tag preview_backend_phytosanitary_registers_path, method: :get do
-          .form-group
+          .mb-3
             = label_tag :campaign_id, Campaign.model_name.human
             = select_tag :campaign_id, options_from_collection_for_select(@campaigns, :id, :name, @campaigns.first&.id), class: 'form-control'
           = submit_tag :preview.tl, class: 'btn btn-primary'
 
   .col-md-6
-    .panel.panel-default
-      .panel-heading
+    .card
+      .card-header
         %h2= :archived_registers.tl
-      .panel-body
+      .card-body
         - if @documents.any?
           %ul.list-group
             - @documents.each do |document|

@@ -9,7 +9,7 @@ module ExportTools
     # @param [Pathname] path
     def compress_folder(path)
       Tempfile.create(['', '.zip']) do |tmpfile|
-        ::Zip::File.open(tmpfile, ::Zip::File::CREATE) do |zipfile|
+        ::Zip::File.open(tmpfile, create: true) do |zipfile|
           recursively_deflate_directory(zipfile, root: path)
         end
 

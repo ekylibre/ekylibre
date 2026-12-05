@@ -15,7 +15,7 @@
     %td= f.input(:pretax_amount, wrapper: :nested, input_html: {class: "pta", size: 8, data: {trade_component: "pretax_amount"}})
     %td= f.input(:amount, wrapper: :nested, input_html: {class: "wta", size: 8, data: {trade_component: "amount"}})
     %td.currency= f.object.purchase_currency
-    %td.action= link_to_remove_association(content_tag(:i) + h(:destroy.ta), f, 'data-no-turbolink' => true, class: 'remove-item')
+    %td.action= link_to_remove_association(content_tag(:i) + h(:destroy.ta), f, 'data-turbo' => false, class: 'remove-item')
 
   %tr.tr-add-on
     %td{ colspan: 10 }
@@ -24,7 +24,7 @@
       .annotate{attrs}= f.input(:annotation, wrapper: :nested, input_html: { class: 'annotation' })
       - attrs[:style] = item && item.variant && item.variant.depreciable? ? {} : 'display: none'
       .fixed-asset{attrs}
-        = f.input :fixed, show: :assets, input_html: { 'data-closest': :tr }
+        = f.input :fixed, show: :assets, input_html: { 'data-closest': :tr, data: { controller: 'fixed-quantity' } }
         - attrs = item.fixed ? {} : {style: 'display: none;'}
         #assets{attrs}
           = f.input :preexisting_asset, show: :existing_asset, hide: :new_asset, label: :asset_exists.tl, input_html: { 'data-closest': :tr }

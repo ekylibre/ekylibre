@@ -1,0 +1,9 @@
+// Bootstrap 5 utilities and helpers used by the markup (forms, floats,
+// spacing), the other ones are not generated
+$utilities: map-get-multiple($utilities, (
+  "display", "float", "text-align",
+  "margin", "margin-x", "margin-y", "margin-top", "margin-end", "margin-bottom", "margin-start",
+  "padding", "padding-x", "padding-y", "padding-top", "padding-end", "padding-bottom", "padding-start",
+));
+@import "bootstrap/utilities/api";
+@import "bootstrap/helpers/visually-hidden";

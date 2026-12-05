@@ -9,10 +9,10 @@
           %th.act
           %th.act
       %tfoot
-        %tr.total#total_item{"data-valid-if-equality-between" => "#used-area, #total-area"}
+        %tr.total#total_item{"data-valid-if-equality-between" => "#used-area, #total-area", "data-controller" => "equality-validation"}
           %th=tl(:total)
           %td
-            %span#used-area{"data-use" => ".area"}
+            %span#used-area{"data-use" => ".area", "data-controller" => "calculation"}
             %span="/"
             %span#total-area=@land_parcel.area_measure
           %th

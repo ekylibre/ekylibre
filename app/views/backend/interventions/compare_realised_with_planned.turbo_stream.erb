@@ -1,0 +1,3 @@
+<%= turbo_stream.remove 'compare-planned-with-realised' %>
+<%= turbo_stream.append_all 'body', partial: 'compare_planned_with_realised_modal' %>
+<%= turbo_stream.action :show_modal, 'compare-planned-with-realised' %>

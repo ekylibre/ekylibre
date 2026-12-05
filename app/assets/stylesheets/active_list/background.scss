@@ -1,0 +1,46 @@
+@use "sass:color";
+@use "sass:list";
+
+// Provides mixin to generate colors for cells backgrounds
+
+@function merge-color($color-1, $color-2) {
+  $col2: color.change($color-2, $alpha: 1);
+  $percent: color.channel($color-2, "alpha") * 100%;
+
+  @return color.mix($col2, $color-1, $percent);
+}
+
+@function merge-colors($color, $color-1: transparent, $color-2: transparent, $color-3: transparent, $color-4: transparent, $color-5: transparent, $color-6: transparent, $color-7: transparent, $color-8: transparent, $color-9: transparent, $color-10: transparent) {
+  @return merge-color(merge-color(merge-color(merge-color(merge-color(merge-color(merge-color(merge-color(merge-color(merge-color($color, $color-1), $color-2), $color-3), $color-4), $color-5), $color-6), $color-7), $color-8), $color-9), $color-10);
+}
+
+$list-line-backgrounds: ("&" color.change(#FFF, $alpha: 0)) ("&.error, &.undone" color.change(red, $alpha: 0.12)) ("&.warning, &.in_progress" color.change(orange, $alpha: 0.12)) ("&.focus" color.change(yellow, $alpha: 0.8));
+$list-column-backgrounds: ("&" color.change(#FFF, $alpha: 0)) ("&.act" color.change(#F90, $alpha: 0.01)) ("&.sor" color.change(#05A, $alpha: 0.05));
+$list-selection-backgrounds: ("&" color.change(#FFF, $alpha: 0)) ("&.selected" color.change(yellow, $alpha: 0.3));
+$list-hover-backgrounds: ("&" color.change(#FFF, $alpha: 0)) ("&:hover" color.change(blue, $alpha: 0.05));
+
+@mixin list-colors($bgcolor: #000000, $selector: '&') {
+  tr {
+    #{$selector} {
+      @each $line-background in $list-line-backgrounds {
+        #{list.nth($line-background, 1)} {
+          @each $selection-background in $list-selection-backgrounds {
+            #{list.nth($selection-background, 1)} {
+              @each $hover-background in $list-hover-backgrounds {
+                #{list.nth($hover-background, 1)} {
+                  @each $col-background in $list-column-backgrounds {
+                    td {
+                      #{list.nth($col-background, 1)} {
+                        background-color: merge-colors($bgcolor, list.nth($line-background, 2), list.nth($col-background, 2), list.nth($selection-background, 2), list.nth($hover-background, 2));
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

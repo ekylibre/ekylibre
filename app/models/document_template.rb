@@ -45,8 +45,10 @@
 
 # Sources are stored in :private/reporting/:id/content.xml
 class DocumentTemplate < ApplicationRecord
-  enumerize :archiving, in: %i[none_of_template first_of_template last_of_template none first last], default: :none, predicates: { prefix: true }
-  enumerize :file_extension, in: %i[xml odt], default: :xml, predicates: true
+  has_enum :archiving, in: %i[none_of_template first_of_template last_of_template none first last], default: :none, predicates: { prefix: true }
+  # html: Liquid HTML template rendered by WeasyPrint
+  # odt, xml: legacy odf-report and Jasper templates (no longer printable)
+  has_enum :file_extension, in: %i[html xml odt], default: :html, predicates: true
   refers_to :language
   refers_to :nature, class_name: 'DocumentNature'
   has_many :documents, class_name: 'Document', foreign_key: :template_id, dependent: :nullify, inverse_of: :template
@@ -85,7 +87,7 @@ class DocumentTemplate < ApplicationRecord
     self.signed ||= DocumentTemplate.where(nature: nature, managed: true).any? { |e| e.signed }
     # Set file_extension to odt if source content type == odt
 
-    self.file_extension = :odt if (file = source_file).present? && Printers::MimeTypeGuesser.new.guess(file) == 'application/vnd.oasis.opendocument.text'
+    self.file_extension = :html if source_file.present?
 
     # Check that given formats are all known
     unless formats.empty?
@@ -133,40 +135,37 @@ class DocumentTemplate < ApplicationRecord
     source_dir.join("content.#{self.file_extension}")
   end
 
-  # Print a document with the given datasource and return raw data
-  # Store if needed by template
-  # @param datasource XML representation of data used by the template
-  def print(datasource, key, format = :pdf, options = {})
-    # Load the report
-    report = Beardley::Report.new(source_path, locale: 'i18n.iso2'.t)
-    # Call it with datasource
-    data = report.send("to_#{format}", datasource)
-    # Archive the document according to archiving method. See #document method.
-    document(data, key, format, options)
-    # Returns only the data (without filename)
-    data
+  # Converts a custom template still stored in the former format (ODT of
+  # odf-report, from instances older than the Liquid/WeasyPrint printing) to
+  # Liquid HTML, keeping the original beside it. Returns true when the
+  # template can be printed as HTML. Managed templates are read from the
+  # application (config/locales/*/reporting) and need nothing.
+  def convert_to_html!
+    return true if managed? || (html? && source_path.exist?)
+
+    odt_path = source_dir.join('content.odt')
+    unless odt_path.exist?
+      Rails.logger.warn "Document template ##{id} (#{nature}): no ODT source to convert (#{file_extension})"
+      return false
+    end
+
+    html_path = source_dir.join('content.html')
+    File.write(html_path, Ekylibre::DocumentManagement::OdtConverter.new.convert(odt_path))
+    update_columns(file_extension: 'html')
+    true
+  rescue Ekylibre::DocumentManagement::OdtConverter::ConversionError, SystemCallError => e
+    Rails.logger.error "Document template ##{id} (#{nature}) cannot be converted: #{e.message}"
+    false
   end
 
-  # Export a document with the given datasource and return path file
-  # Store if needed by template
-  # @param datasource XML representation of data used by the template
-  def export(datasource, key, format = :pdf, options = {})
-    # Load the report
-    report = Beardley::Report.new(source_path, locale: 'i18n.iso2'.t)
-    # Call it with datasource
-    path = Pathname.new(report.to_file(format.to_sym, datasource))
-    # Archive the document according to archiving method. See #document method.
-    if document = self.document(path, key, format, options)
-      FileUtils.rm_rf(path)
-      path = document.file.path(:original)
-      if signed
-        user = document.creator
-        signer = Ekylibre::DocumentManagement::SignatureManager.new
-        signer.sign(document: document, user: user)
-      end
-    end
-    # Returns only the path
-    path
+  # Path of the Liquid HTML source to print with: the converted source of a
+  # custom template, or the application one of its nature when the custom
+  # template cannot be converted (Jasper XML, broken ODT)
+  def printable_source_path(provider = Ekylibre::DocumentManagement::TemplateFileProvider.build)
+    return provider.find_by_nature(nature) if managed?
+    return source_path if convert_to_html!
+
+    provider.find_by_nature(nature)
   end
 
   # Returns the list of formats of the templates
@@ -212,16 +211,6 @@ class DocumentTemplate < ApplicationRecord
   mattr_accessor :load_path
 
   class << self
-    # Print document with default active template for the given nature
-    # Returns nil if no template found.
-    def print(nature, datasource, key, format = :pdf, options = {})
-      if template = find_by(nature: nature, by_default: true, active: true)
-        return template.print(datasource, key, format, options)
-      end
-
-      nil
-    end
-
     def find_active_template(name, extension = nil)
       attributes = name.is_a?(Integer) ? { id: name } : { by_default: true, nature: name.to_s }
       attributes.merge!(file_extension: extension) if extension
@@ -231,29 +220,6 @@ class DocumentTemplate < ApplicationRecord
     # Returns the root directory for the document templates's sources
     def sources_root
       Ekylibre::Tenant.private_directory.join('reporting')
-    end
-
-    # Compute fallback chain for a given document nature
-    def template_fallbacks(nature, locale)
-      ActiveSupport::Deprecation.warn "DocumentTemplate#template_fallbacks is deprecated, use Ekylibre::DocumentManagement::TemplateFileProvider instead."
-
-      stack = []
-      load_path.each do |path|
-        root = path.join(locale, 'reporting')
-        stack << root.join("#{nature}.xml")
-        stack << root.join("#{nature}.jrxml")
-        fallback = {
-          sales_order: :sale,
-          sales_estimate: :sale,
-          sales_invoice: :sale,
-          purchases_estimate: :purchases_order
-        }[nature.to_sym]
-        if fallback
-          stack << root.join("#{fallback}.xml")
-          stack << root.join("#{fallback}.jrxml")
-        end
-      end
-      stack
     end
 
     # Loads in DB all default document templates
@@ -304,53 +270,17 @@ class DocumentTemplate < ApplicationRecord
       end
     end
 
+    # Stores the template as Liquid HTML. ODT templates (odf-report) are
+    # converted with bin/odt2liquid.
     def import_template_file(template_file)
-      if file_extension.odt?
-        import_odt template_file
-      else
-        import_jasper template_file
-      end
-    end
-
-    def import_odt(template_file)
       FileUtils.mkdir_p(source_dir)
-      FileUtils.cp(template_file, source_path)
-    end
-
-    def import_jasper(template_file)
-      FileUtils.mkdir_p(source_dir)
-      File.open(source_path, 'wb') do |f|
-        # Updates source to make it working
-        begin
-          document = Nokogiri::XML(template_file) do |config|
-            config.noblanks.nonet.strict
-          end
-          # Removes comments
-          document.xpath('//comment()').remove
-          # Updates template
-          if document.root && document.root.namespace && document.root.namespace.href == 'http://jasperreports.sourceforge.net/jasperreports'
-            if template = document.root.xpath('xmlns:template').first
-              logger.info "Update <template> for document template #{nature}"
-              template.children.remove
-              style_file = Ekylibre::Tenant.private_directory.join('corporate_identity', 'reporting_style.xml')
-              # TODO: find a way to permit customization for users to restore that
-              if true # unless style_file.exist?
-                FileUtils.mkdir_p(style_file.dirname)
-                FileUtils.cp(Rails.root.join('config', 'corporate_identity', 'reporting_style.xml'), style_file)
-              end
-              template.add_child(Nokogiri::XML::CDATA.new(document, style_file.relative_path_from(source_path.dirname).to_s.inspect))
-            else
-              logger.info "Cannot find and update <template> in document template #{nature}"
-            end
-          end
-          # Writes source
-          f.write(document.to_s)
-        end
-      end
-      # Remove .jasper file to force reloading
-      Dir.glob(source_path.dirname.join('*.jasper')).each do |file|
-        FileUtils.rm_f(file)
-      end
+      content = if Printers::MimeTypeGuesser.new.guess(template_file) == 'application/vnd.oasis.opendocument.text'
+                  Ekylibre::DocumentManagement::OdtConverter.new.convert(template_file.path)
+                else
+                  template_file.rewind
+                  template_file.read.force_encoding('UTF-8')
+                end
+      File.write(source_path, content)
     end
 end
 

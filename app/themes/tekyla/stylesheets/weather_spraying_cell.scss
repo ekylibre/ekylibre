@@ -1,5 +1,5 @@
 table.weather-spraying{
-    @include clearfix;
+    @include legacy-clearfix;
     display: block;
     overflow: auto;
     thead{

@@ -1,4 +1,4 @@
-= form_tag do
+= form_tag({}, data: { controller: 'financial-year-closure' }) do
   = field_set :prerequisites_checks_before_closure.tl do
     .close-conditions
       = render 'backend/financial_years/close/warning_regularization_journal_entries'
@@ -72,7 +72,7 @@
       .modal-dialog{ role: 'document' }
         .modal-content
           .modal-header.modal-header-generic
-            %button.close{ data: { dismiss: 'modal' }, 'aria-label': 'Close', type: 'button' }
+            %button.close{ data: { bs_dismiss: 'modal' }, 'aria-label': 'Close', type: 'button' }
               %i.icon.icon-destroy{ 'aria-hidden': 'true' }
             %b.modal-title= :last_confirmation_before_definitive_close.tl
           .modal-body
@@ -93,5 +93,5 @@
           = :account_certification_by_competent_person_close.tl
 
   = form_actions do
-    = button_tag :close_the_financial_year.tl, data: { toggle: 'modal', target: '#confirmCloseModal' }, class: "btn btn-primary", id: "close-btn", type: 'button', disabled: true
-    %button.btn.btn-primary.no-icn{ type: 'button', 'data-dismiss': 'modal' }= :cancel.tl
+    = button_tag :close_the_financial_year.tl, data: { bs_toggle: 'modal', bs_target: '#confirmCloseModal' }, class: "btn btn-primary", id: "close-btn", type: 'button', disabled: true
+    %button.btn.btn-primary.no-icn{ type: 'button', 'data-bs-dismiss': 'modal' }= :cancel.tl

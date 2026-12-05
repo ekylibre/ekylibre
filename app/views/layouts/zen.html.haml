@@ -7,10 +7,8 @@
     = icon_tags
     -#= plugins_link_tag
     = theme_link_tag
-    = javascript_pack_tag :legacy
-    = javascript_pack_tag :application
-    = javascript_include_tag :application, "data-turbolinks-track" => "reload"
-  %body.body-zen
+    = javascript_tags
+  %body.body-zen{ data: { controller: global_stimulus_controllers } }
     #wrap
       #main
         %header.header

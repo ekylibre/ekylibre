@@ -21,7 +21,7 @@ class FinancialYearExchangeExportJob < ApplicationJob
           user.notifications.create!(accountant_notified_notification_params)
         else
           # TODO: Change nature of doc ?
-          document = Document.create!(nature: "exchange_accountancy_file_fr", processable_attachment: false, file: tempzip, name: zipname)
+          document = Document.create!(nature: "exchange_accountancy_file_fr", processable_attachment: false, file: { io: tempzip, filename: zipname, content_type: 'application/zip' }, name: zipname)
           user.notifications.create!(valid_generation_notification_params(document.id))
         end
       end
@@ -45,7 +45,7 @@ class FinancialYearExchangeExportJob < ApplicationJob
 
   private def build_zip(exchange, format, transmit_isacompta_analytic_codes)
     Tempfile.create do |tempzip|
-      Zip::File.open(tempzip, Zip::File::CREATE) do |zipfile|
+      Zip::File.open(tempzip, create: true) do |zipfile|
         get_export(format) do |export|
           export.generate_file(exchange, transmit_isacompta_analytic_codes) do |file_path|
             zipfile.add(export.filename(exchange), file_path)

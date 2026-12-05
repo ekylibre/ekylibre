@@ -1,5 +1,6 @@
 class Admin::TenantsController < Admin::BaseController
-  RESERVED_TENANT_NAMES = %w[admin duke traccar ekylibre].freeze
+  # The name of a tenant is used in paths (archives): only valid names
+  before_action :check_tenant_name, only: %i[destroy dump dump_status dump_download]
 
   def index
     Ekylibre::Tenant.load!
@@ -39,7 +40,7 @@ class Admin::TenantsController < Admin::BaseController
       return
     end
 
-    if RESERVED_TENANT_NAMES.include?(name)
+    if Ekylibre::Tenant.reserved?(name)
       render json: { error: "Le nom '#{name}' est réservé et ne peut pas être utilisé." }, status: :unprocessable_entity
       return
     end
@@ -50,17 +51,15 @@ class Admin::TenantsController < Admin::BaseController
     end
 
     # Pre-ecriture du statut 'running' AVANT le spawn : evite la race ou le navigateur
-    # arrive sur /admin et poll Redis avant que la rake task ait fini de booter Rails
+    # arrive sur /admin et interroge le statut avant que la rake task ait fini de booter Rails
     # (~5-10s) et d'ecrire son propre statut. Sans ca, le banner ne s'affiche pas tant
     # qu'on ne refresh pas manuellement.
-    Sidekiq.redis do |r|
-      r.hmset(
-        Admin::CreateTenantJob::REDIS_KEY,
-        'status',  'running',
-        'message', "Demarrage de la creation du tenant '#{name}'...",
-        'tenant',  name
-      )
-    end
+    Ekylibre::TaskStatus.update(
+      Admin::CreateTenantJob::STATUS_KEY,
+      status: 'running',
+      message: "Demarrage de la creation du tenant '#{name}'...",
+      tenant: name
+    )
 
     env = {
       'RAILS_ENV'        => Rails.env,
@@ -108,15 +107,15 @@ class Admin::TenantsController < Admin::BaseController
 
   def dump
     name = params[:id]
-    redis_key = dump_redis_key(name)
+    status_key = dump_status_key(name)
 
-    current = Sidekiq.redis { |r| r.hgetall(redis_key) }
+    current = Ekylibre::TaskStatus.read(status_key)
     if current['status'] == 'running'
       render json: { error: 'Une archive est déjà en cours de création.' }, status: :conflict
       return
     end
 
-    Sidekiq.redis { |r| r.del(redis_key) }
+    Ekylibre::TaskStatus.delete(status_key)
 
     bundle_bin = Gem.bin_path('bundler', 'bundle')
     pid = Process.spawn(
@@ -133,7 +132,7 @@ class Admin::TenantsController < Admin::BaseController
 
   def dump_status
     name = params[:id]
-    result = Sidekiq.redis { |r| r.hgetall(dump_redis_key(name)) }
+    result = Ekylibre::TaskStatus.read(dump_status_key(name))
     archive_path = Rails.root.join('tmp', 'archives', "#{name}.zip")
     archive_exists = result['status'] == 'done' && archive_path.exist?
     render json: {
@@ -159,7 +158,11 @@ class Admin::TenantsController < Admin::BaseController
 
   private
 
-    def dump_redis_key(name)
+    def check_tenant_name
+      head :not_found unless Ekylibre::Tenant.valid_name?(params[:id])
+    end
+
+    def dump_status_key(name)
       "ekylibre:admin:dump:#{name}"
     end
 
@@ -206,9 +209,9 @@ class Admin::TenantsController < Admin::BaseController
     end
 
     def tenant_files_size(name)
-      dir = Ekylibre::Tenant.private_directory(name)
-      return '0 KB' unless dir.exist?
-      bytes = Dir[dir.join('**', '*')].select { |f| File.file?(f) }.sum { |f| File.size(f) }
+      dirs = [Ekylibre::Tenant.private_directory(name), Ekylibre::Tenant.storage_directory(name)].compact.select(&:exist?)
+      return '0 KB' if dirs.empty?
+      bytes = dirs.sum { |dir| Dir[dir.join('**', '*')].select { |f| File.file?(f) }.sum { |f| File.size(f) } }
       format_tenant_size(bytes)
     rescue
       'N/A'

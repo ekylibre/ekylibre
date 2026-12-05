@@ -7,7 +7,7 @@ module Backend
 
       begin
         Zip::OutputStream.open(temp_file) { |zos| }
-        Zip::File.open(temp_file.path, Zip::File::CREATE) do |zip|
+        Zip::File.open(temp_file.path, create: true) do |zip|
           Dir[File.join(file_path, "#{params[:id]}_#{params[:timing]}.*")].each do |file|
             zip.add(file.sub("#{file_path}/", ''), file)
           end

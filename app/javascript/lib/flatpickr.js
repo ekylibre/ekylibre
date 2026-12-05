@@ -1,24 +1,11 @@
 import flatpickr from 'flatpickr';
 import confirmDatePlugin from 'flatpickr/dist/plugins/confirmDate/confirmDate';
 import { French } from 'flatpickr/dist/l10n/fr';
-import { Arabic } from 'flatpickr/dist/l10n/ar';
-import { German } from 'flatpickr/dist/l10n/de';
-import { Spanish } from 'flatpickr/dist/l10n/es';
-import { Italian } from 'flatpickr/dist/l10n/it';
-import { Japanese } from 'flatpickr/dist/l10n/ja';
-import { Portuguese } from 'flatpickr/dist/l10n/pt';
-import { Mandarin } from 'flatpickr/dist/l10n/zh';
 import { I18n } from 'services/i18n';
 
+// Only English (flatpickr default) and French are loaded (config/initializers/i18n.rb)
 const locales = {
-    ar: Arabic,
-    de: German,
-    es: Spanish,
     fr: French,
-    it: Italian,
-    ja: Japanese,
-    pt: Portuguese,
-    zh: Mandarin,
 };
 
 function getLocale(element) {

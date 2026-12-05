@@ -23,7 +23,7 @@
     station_name = RegisteredWeatherStation.find_by(reference_name: Preference[:weather_public_station]).name
     title = "#{station_name} | #{:pluviometry.tl} : #{sum_pluviometry.to_s} mm | #{sum_degree_day.to_s} °/#{:day.tl}"
 
-  = spline_highcharts(series, x_axis: {categories: categories}, y_axis: y_axis, legend: true, title: title.html_safe)
+  = spline_chart(series, x_axis: {categories: categories}, y_axis: y_axis, legend: true, title: title.html_safe)
 - elsif @error
   = flash_message_tag(:error, @error)
 - else

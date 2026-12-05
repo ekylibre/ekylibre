@@ -6,7 +6,7 @@ module Ekylibre
       refine ::DateTime.singleton_class do
         def soft_parse(*args, &block)
           DateTime.parse(*args, &block)
-        rescue ArgumentError
+        rescue ArgumentError, TypeError
           nil
         end
       end
@@ -14,7 +14,7 @@ module Ekylibre
       refine ::Date.singleton_class do
         def soft_parse(*args, &block)
           Date.parse(*args, &block)
-        rescue ArgumentError
+        rescue ArgumentError, TypeError
           nil
         end
       end

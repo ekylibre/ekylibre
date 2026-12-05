@@ -110,7 +110,7 @@ module Visualization
         next unless item[:shape]
 
         item
-          .merge(shape: Charta.new_geometry(item[:shape]).transform(:WGS84).to_json_object)
+          .merge(shape: Geo.new_geometry(item[:shape]).transform(:WGS84).to_json_object)
           .merge(item[:popup] ? { popup: compile_visualization_popup(item[:popup], item) } : {})
       end.compact
     end
@@ -240,6 +240,7 @@ module VisualizationsHelper
 
   def visualization(options = {}, html_options = {}, &block)
     config = configure_visualization(options, &block)
-    content_tag(:div, nil, html_options.deep_merge(data: { visualization: config.to_json }))
+    controller = [html_options.dig(:data, :controller), 'visualization'].compact.join(' ')
+    content_tag(:div, nil, html_options.deep_merge(data: { visualization: config.to_json, controller: controller }))
   end
 end

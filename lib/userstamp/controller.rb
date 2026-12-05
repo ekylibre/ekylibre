@@ -1,7 +1,8 @@
 module Userstamp
   module Controller
-    # The Userstamp module, when included into a controller, adds a before filter
-    # (named <tt>set_stamper</tt>) and an after filter (name <tt>reset_stamper</tt>).
+    # The Userstamp module, when included into a controller, adds an around
+    # filter calling <tt>set_stamper</tt> and, even when the action raises,
+    # <tt>reset_stamper</tt>: the stamper is stored in the thread.
     # These methods assume a couple of things, but can be re-implemented in your
     # controller to better suite your application.
     #
@@ -9,12 +10,18 @@ module Userstamp
     # specific implementation details.
     def self.included(base) # :nodoc:
       base.send :include, InstanceMethods
-      base.before_action :set_stamper
-      base.after_action :reset_stamper
+      base.around_action :stamp_user
     end
 
     module InstanceMethods
       private
+
+        def stamp_user
+          set_stamper
+          yield
+        ensure
+          reset_stamper
+        end
 
         # The <tt>set_stamper</tt> method as implemented here assumes a couple
         # of things. First, that you are using a +User+ model as the stamper

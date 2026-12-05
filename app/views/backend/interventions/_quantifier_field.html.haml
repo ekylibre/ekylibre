@@ -16,7 +16,8 @@
     # Additional data for quantity_handler
     additional_data = {}
     if reference.name.to_s == 'plant_medicine'
-      additional_data[:lights] = '.input-append'
+      additional_data[:lights] = '.input-group'
+      additional_data[:controller] = 'lights'
     end
 
   = f.input(:quantity, wrapper: :append, required: f.object.class.validators_on(:quantity_population).any? { |v| v.is_a? ActiveRecord::Validations::PresenceValidator }) do
@@ -35,10 +36,10 @@
     - if f.object.input?
       - real_cost = f.object.decorate.real_cost
       - if real_cost.present?
-        .product-parameter-cost.help-block
+        .product-parameter-cost.form-text
           %span.product-parameter-cost-label= :cost.tl
           %span.product-parameter-cost-value= real_cost
       - else
-        .product-parameter-cost.help-block
+        .product-parameter-cost.form-text
           %span.product-parameter-cost-label= :cost.tl
           %span.product-parameter-cost-value= :no_data.tl

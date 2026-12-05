@@ -27,6 +27,6 @@
   = f.input :vehicle_trailer
   = f.input :harvest_transportation_duration, wrapper: :append do
     = f.input_field :harvest_transportation_duration, as: :integer
-    %span.add-on= Onoma::Unit.find(:minute).symbol
+    %span.input-group-text= Onoma::Unit.find(:minute).symbol
   = f.input :harvest_nature, as: :select, collection: [[:mechanical.tl, 'mechanical'], [:manual_f.tl, 'manual']]
   = f.input :harvest_dock

@@ -5,10 +5,8 @@
     = viewport_tag
     = icon_tags
     = theme_link_tag(:tekyla)
-    = javascript_pack_tag :legacy
-    = javascript_pack_tag :application
-    = javascript_include_tag :application, "data-turbolinks-track" => "reload"
-  %body.body-exception
+    = javascript_tags
+  %body.body-exception{ data: { controller: global_stimulus_controllers } }
     #wrap
       #main
         #header

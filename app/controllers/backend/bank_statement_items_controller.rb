@@ -29,9 +29,9 @@ module Backend
 
       respond_to do |format|
         if @bank_statement_item.save
-          format.js { render }
+          format.turbo_stream { render }
         else
-          format.js { render 'error' }
+          format.turbo_stream { render 'error' }
         end
       end
     end
@@ -44,7 +44,7 @@ module Backend
       return head :failed unless @bank_statement_item.destroy
 
       respond_to do |format|
-        format.js { render json: { id: id } }
+        format.json { render json: { id: id } }
       end
     end
 

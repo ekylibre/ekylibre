@@ -28,8 +28,13 @@ module Backend
       end
     end
 
+    # Record of the page, named after the controller or after the model of
+    # manage_restfully (model_name option, inherited configuration)
     def resource
-      instance_variable_get('@' + controller_name.singularize)
+      instance_variable_get('@' + controller_name.singularize) || begin
+        config = controller.class.try(:restfully_manageable_config)
+        instance_variable_get('@' + config.record_name) if config
+      end
     end
 
     def resource_model
@@ -93,7 +98,7 @@ module Backend
     def basic_calendar(all_records, options = {}, &block)
       # options[:events] = all_records
       options[:param_name] ||= :started_on
-      BasicCalendar.new(self, options).render do |event_on, _records|
+      BasicCalendar.new(self, options).render_in(self) do |event_on, _records|
         records = all_records.select do |event|
           event_on == event.started_at.to_date
         end
@@ -226,7 +231,7 @@ module Backend
       end
       return no_data if series.empty?
 
-      line_highcharts(series, legend: {}, y_axis: { title: { text: :indicator.tl } }, x_axis: { type: 'datetime', title: { enabled: true, text: :months.tl }, min: min.to_usec })
+      line_chart(series, legend: {}, y_axis: { title: { text: :indicator.tl } }, x_axis: { type: 'datetime', title: { enabled: true, text: :months.tl }, min: min.to_usec })
     end
 
     # chart for product movements
@@ -250,9 +255,10 @@ module Backend
       end
       return no_data if series.empty?
 
-      line_highcharts(series, legend: { layout: 'horizontal', vertical_align: 'bottom', border_width: 0, align: 'center' }, y_axis: { title: { text: :indicator.tl } }, chart: { spacing_bottom: 40 }, tooltip: { value_decimals: 2, xDateFormat: '%Y-%m-%d, %H:%M' }, x_axis: { type: 'datetime', title: { enabled: true, text: :months.tl }, min: min.to_usec })
+      line_chart(series, legend: { layout: 'horizontal', vertical_align: 'bottom', border_width: 0, align: 'center' }, y_axis: { title: { text: :indicator.tl } }, chart: { spacing_bottom: 40 }, tooltip: { value_decimals: 2, xDateFormat: '%Y-%m-%d, %H:%M' }, x_axis: { type: 'datetime', title: { enabled: true, text: :months.tl }, min: min.to_usec })
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def main_campaign_selector
       content_for(:heading_toolbar) do
         campaign_selector
@@ -272,6 +278,7 @@ module Backend
       content_for(:heading_toolbar, &block)
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def form_action_content(side = :after, &block)
       content_for(:"#{side}_form_actions", &block)
     end
@@ -292,7 +299,7 @@ module Backend
 
     def financial_year_started_on_stopped_on
       fy = FinancialYear.current
-      { data: { started_on: fy.started_on, stopped_on: fy.stopped_on } }
+      { data: { started_on: fy.started_on, stopped_on: fy.stopped_on, controller: 'financial-year-dates' } }
     end
 
     def lights(status, html_options = {})
@@ -355,7 +362,7 @@ module Backend
           content_tag(:div, data: { janus: url_for(controller: '/backend/januses', action: :toggle, id: name, default: faces_names.first) }, class: 'btn-group') do
             faces.collect do |face|
               face_name = face.args.first.to_s
-              classes = ['btn', 'btn-default']
+              classes = ['btn', 'btn-secondary']
               classes << 'active' if face_name == active_face
               get_url = url_for(controller: '/backend/januses', action: :toggle, default: faces_names.first, id: name, face: face_name, redirect: request.fullpath)
               link_to(get_url, data: { janus_href: face_name, toggle: 'face' }, class: classes, title: face_name.tl) do
@@ -396,6 +403,7 @@ module Backend
       end
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def tags_labels_info(labels)
       if labels.present? && labels.any?
         content_tag(:div, class: 'info-labels') do

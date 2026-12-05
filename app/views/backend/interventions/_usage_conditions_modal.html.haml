@@ -3,10 +3,10 @@
     .modal-content
       .modal-header.modal-header-generic
         %h4.modal-title= :usage_conditions.tl
-        %button.close{ type: 'button', 'data-dismiss': 'modal', 'aria-label': 'Close' }
+        %button.close{ type: 'button', 'data-bs-dismiss': 'modal', 'aria-label': 'Close' }
           %span{ 'aria-hidden': 'true' }
             %i.icon.icon-destroy
       .modal-body
         = simple_format usage.usage_conditions.gsub('//', '<br/>')
       .modal-footer
-        %button.btn.btn-primary.no-icn{ type: 'button', 'data-dismiss': 'modal' }= :close.tl
+        %button.btn.btn-primary.no-icn{ type: 'button', 'data-bs-dismiss': 'modal' }= :close.tl

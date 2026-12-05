@@ -37,4 +37,8 @@
 #
 class RegisteredPostalCode < LexiconRecord
   include Lexiconable
+  include Ekylibre::Lexicon::Remote::Dataset
+
+  # Read from the Lexicon API while the table is empty (config/lexicon.yml)
+  remote_dataset!
 end

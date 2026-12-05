@@ -6,7 +6,7 @@ module Backend
     unroll
 
     def self.rides_conditions
-      search_conditions(rides: [:equipment])
+      search_conditions(rides: %i[number nature])
     end
 
     list(conditions: rides_conditions, order: { started_at: :desc }) do |t|
@@ -17,7 +17,7 @@ module Backend
       t.column :duration, label_method: :decorated_duration
       t.column :sleep_count, class: 'center'
       t.column :sleep_duration, label_method: :decorated_sleep_duration
-      t.column :equipment, url: { controller: 'backend/equipments', id: 'RECORD.product_id'.c }
+      t.column :equipment, url: { controller: 'backend/equipments', id: ->(record) { record.product_id } }
       t.column :provider_name
       t.column :state
     end

@@ -1,5 +1,5 @@
 .buttons
-  = button_tag(:reset.tl, type: :button, "data-confirm": :are_you_sure.tl, class: "btn btn-default", id: "reset_reconciliation", disabled: is_disabled)
+  = button_tag(:reset.tl, type: :button, "data-confirm": :are_you_sure.tl, class: "btn btn-secondary", id: "reset_reconciliation", disabled: is_disabled)
   
   = dropdown_menu_button :payment_gap, icon: false do |menu|
     - journal_url_params.each do |regul_journal|

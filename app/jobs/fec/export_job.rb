@@ -1,5 +1,5 @@
-module Fec
-  class ExportJob < ActiveJob::Base
+module FEC
+  class ExportJob < ApplicationJob
     queue_as :default
     include Rails.application.routes.url_helpers
 
@@ -11,7 +11,7 @@ module Fec
 
         fy = job.arguments.first
         user = job.arguments.fourth
-        Fec::StructureErrorJob.perform_later(@document, fy, user)
+        FEC::StructureErrorJob.perform_later(@document, fy, user)
       end
     end
 
@@ -53,7 +53,7 @@ module Fec
             zip_name = "#{Time.now.to_i}FEC#{fy_stopped_on}"
             zipfile_name = Ekylibre::Tenant.private_directory.join('tmp', "#{zip_name}.zip")
 
-            Zip::File.open(zipfile_name, Zip::File::CREATE) do |zipfile|
+            Zip::File.open(zipfile_name, create: true) do |zipfile|
               zipfile.add(fec_description_filename, File.join(fec_description_path))
               zipfile.add(filename, File.join(file_path))
             end

@@ -9,7 +9,7 @@ class LexiconPicturesController < ApplicationController
   before_action :authenticate_user!
 
   def show
-    picture = MasterAgriculturalPicture.lookup(domain: params[:domain], name: params[:name])
+    picture = MasterAgriculturalPicture.lookup(domain: params[:picture_domain], name: params[:name])
     return head :not_found unless picture
 
     response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'

@@ -7,12 +7,12 @@
     %li.changelog= link_to(content_tag(:i), "#changelog")
     %li{ class: controller_name == 'notifications' ? :active : nil }
       .navbar__notifications.dropdown.show
-        .notifications-btn.dropdown-toggle{ data: { toggle: 'dropdown' } }
+        .notifications-btn.dropdown-toggle{ data: { bs_toggle: 'dropdown' } }
           = link_to(content_tag(:i), '#', data: { toggle: 'notifications' }, class: 'notifications-btn__icon')
           %span.notifications-btn__counter{ class: !count.zero? ? 'notifications-btn__counter--with-notifications' : nil }
             = count.zero? ? '' : count
 
-        .notifications-menu.dropdown-menu.dropdown-menu-right
+        .notifications-menu.dropdown-menu.dropdown-menu-end
           - placeholder_style = current_user.unread_notifications.any? ? 'display: none;' : ''
           .notifications-menu__placeholder.text-center{ style: placeholder_style }= :no_new_notifications.tl
 
@@ -53,7 +53,7 @@
     %ul#user
       = main_tools
       %li.dropdown
-        = link_to("#", data: { toggle: 'dropdown' }) do
+        = link_to("#", data: { bs_toggle: 'dropdown' }) do
           = Entity.of_company.full_name
           %i
         %ul#user-menu.dropdown-menu

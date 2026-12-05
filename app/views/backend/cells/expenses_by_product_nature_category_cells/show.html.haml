@@ -60,7 +60,7 @@
       series << {type: 'pie', name: :total.tl, data: data, center: [50, 50], size: 100, show_in_legend: false, data_labels: { enabled: false }}
     end
   - if series.any?
-    = column_highcharts(series, y_axis: {title: {text: :pretax_amount.tl}, stack_labels: { enabled: true }}, x_axis: { categories: categories.values}, plot_options: { column: { stacking: 'normal'}}, legend: true)
+    = column_chart(series, y_axis: {title: {text: :pretax_amount.tl}, stack_labels: { enabled: true }}, x_axis: { categories: categories.values}, plot_options: { column: { stacking: 'normal'}}, legend: true)
   - else
     = no_data
 

@@ -24,6 +24,6 @@
 
   .bank-stament-item-errors
     - if f.object.errors.any?
-      %div.help-inline
+      %div.invalid-feedback
         = f.object.errors.full_messages.to_sentence
 

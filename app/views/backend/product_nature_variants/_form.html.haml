@@ -18,7 +18,7 @@
 
 - if f.object.nature.present?
   = field_set do
-    = f.referenced_association :nature, label: :product_nature.tl, controller: '/backend/product_natures', source: { scope: scope }, disabled: true
+    = f.referenced_association :nature, label: :product_nature.tl, controller: '/backend/product_natures', source: { scope: scope }, disabled: true, input_html: { data: { controller: 'variety-by-nature variant-form' } }
     = f.referenced_association :category, label: :product_nature_category.tl ,controller: '/backend/product_nature_categories', source: { scope: scope }
     = f.variety scope: nature, child_scope: f.object.products
     = f.input :name
@@ -26,11 +26,11 @@
     = f.input :gtin
     = f.input :active
     - if f.object.article?
-      .control-group
-        = label_tag(:create_zero_intial_stock, :create_zero_intial_stock.tl, class: 'control-label' )
-        .controls
-          = check_box_tag(:create_zero_intial_stock, true, params['create_zero_intial_stock'].to_boolean)
-          %p.help-block= :product_will_be_imported_with_zero_stock.tl
+      .field-group
+        = label_tag(:create_zero_intial_stock, :create_zero_intial_stock.tl, class: 'form-label' )
+        .field-controls
+          = check_box_tag(:create_zero_intial_stock, true, ActiveModel::Type::Boolean.new.cast(params['create_zero_intial_stock']))
+          %p.form-text= :product_will_be_imported_with_zero_stock.tl
     :ruby
       default_unit_updateable = f.object.default_unit_updateable?
       default_unit_scope = { is_reference_units: true }
@@ -58,4 +58,4 @@
       = f.nested_association(:components, collection: f.object.components.select { |c| c.parent_id.nil? })
 - else
   = field_set do
-    = f.referenced_association :nature, controller: '/backend/product_natures', source: { scope: scope }
+    = f.referenced_association :nature, controller: '/backend/product_natures', source: { scope: scope }, input_html: { data: { controller: 'variety-by-nature' } }

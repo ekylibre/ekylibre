@@ -7,6 +7,9 @@
 # Updated annually via `rake hve:reference:load`.
 class HveCmrProduct < ApplicationRecord
   CLASSES = %w[CMR1 CMR2].freeze
+  # Year of the list shipped with the HVE3 v4.4 data (2025 snapshot). The
+  # ekylibre-hve plugin may set another one (EkylibreHve::CMR_SNAPSHOT_YEAR)
+  DEFAULT_SNAPSHOT_YEAR = 2025
 
   validates :amm_code,      presence: true
   validates :cmr_class,     inclusion: { in: CLASSES }
@@ -18,9 +21,13 @@ class HveCmrProduct < ApplicationRecord
   scope :cmr2,     -> { where(cmr_class: 'CMR2') }
   scope :authorised, -> { where(status: 'AUTORISE') }
 
+  def self.default_snapshot_year
+    defined?(EkylibreHve::CMR_SNAPSHOT_YEAR) ? EkylibreHve::CMR_SNAPSHOT_YEAR : DEFAULT_SNAPSHOT_YEAR
+  end
+
   # Look up a product by its AMM number for a given year (defaults to
-  # the snapshot year shipped with the plugin).
-  def self.classify(amm_code, year: EkylibreHve::CMR_SNAPSHOT_YEAR)
+  # the snapshot year of the plugin, or of the core).
+  def self.classify(amm_code, year: default_snapshot_year)
     return nil if amm_code.blank?
     where(amm_code: amm_code.to_s.strip, snapshot_year: year).limit(1).pluck(:cmr_class).first
   end

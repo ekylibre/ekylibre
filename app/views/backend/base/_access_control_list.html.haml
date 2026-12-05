@@ -11,9 +11,9 @@
   - list.each do |category, resources|
     = field_set(category.to_sym) do
       - resources.each do |resource, interactions|
-        .control-group.booleans
-          .control-label= Ekylibre::Access.human_resource_name(resource)
-          .controls
+        .field-group.booleans
+          .form-label= Ekylibre::Access.human_resource_name(resource)
+          .field-controls
             - interactions.each do |interaction|
               %label.chk-access{class: "chk-access-#{interaction} active"}
                 = Ekylibre::Access.human_interaction_name(interaction).strip

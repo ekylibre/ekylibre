@@ -1,4 +1,4 @@
-@import "bootstrap/labels";
+@import "legacy/labels";
 
 i.icon {
   @include is-icon;
@@ -7,7 +7,7 @@ i.icon {
 #top {
   margin-bottom: 0;
   @include background-active-gradient;
-  @include box-shadow(0 0 $fs-normal rgba(#000, 0.2));
+  box-shadow: 0 0 $fs-normal rgba(#000, 0.2);
   height: $topbar-height;
 
   a:not(.notifications-menu__item) {
@@ -16,14 +16,14 @@ i.icon {
     line-height: $topbar-height;
     vertical-align: middle;
     padding: 0 round($fs-normal * 1);
-    @include user-select(none);
+    user-select: none;
     &, i {
       color: white;
     }
     font-weight: bold;
     &:not([data-toggle='notifications']):hover {
       background: rgba(black, 0.07);
-      @include transition(background 0.4s, box-shadow 0.4s);
+      transition: background 0.4s, box-shadow 0.4s;
     }
   }
   .collapse {
@@ -48,7 +48,7 @@ i.icon {
 
   li.active > a, a.active{
     background: rgba(black, 0.2);
-    @include box-shadow(0 0 round($fs-normal *0.7) rgba(black, 0.2) inset);
+    box-shadow: 0 0 round($fs-normal *0.7) rgba(black, 0.2) inset;
   }
 
   #home {
@@ -134,7 +134,6 @@ i.icon {
   content: counter(numbers);
   counter-increment: numbers;
 }
-
 
 
 li.dropdown {
@@ -239,7 +238,7 @@ $help-width: round($default-ratio * $side-width);
 
 
 html.backend {
-  .turbolinks-progress-bar {
+  .turbo-progress-bar {
     height: 3px !important;
     background-color: white !important;
   }
@@ -455,12 +454,12 @@ html.authentication, html.exception {
           input[type="email"], input[type="password"], input[type="text"], select {
             display: inline;
             width: 100%;
-            @include box-sizing(border-box);
+            box-sizing: border-box;
             height: 2 * $fs-normal;
           }
           input[type="submit"], a.btn {
             @include inline-block;
-            @include box-sizing(border-box);
+            box-sizing: border-box;
             width: 100%;
             text-align: center;
             margin: $default-gap auto;
@@ -718,7 +717,7 @@ html.exception {
         &:hover a {
           background: mix(white, $menu-border-color, 80%);
           text-decoration: none;
-          @include transition(background 0.2s linear);
+          transition: background 0.2s linear;
         }
         &.current, &.active {
           position: relative;
@@ -812,7 +811,7 @@ form.search {
 
 .big-info, .med-info {
   padding: $default-gap 3 * $default-gap;
-  @include box-sizing(border-box);
+  box-sizing: border-box;
   // border: 1px solid #DDD;
   // margin: 0 $default-gap $default-gap;
 
@@ -877,7 +876,7 @@ form.search {
 
 .big-infos {
   @include respond-to-bigger-than(medium) {
-    @include clearfix;
+    @include legacy-clearfix;
     .med-info, .big-info {
       width: 33.33%;
       // margin: 0 1% $default-gap;
@@ -939,7 +938,7 @@ form.search {
   }
   .info-action {
     opacity: 0;
-    @include transition(opacity 0.3s);
+    transition: opacity 0.3s;
     &.info-action-important {
       opacity: 0.5;
     }
@@ -970,7 +969,7 @@ form.search {
   padding: $default-gap 2*$default-gap;
   dl {
     @include inline-block;
-    @include clearfix;
+    @include legacy-clearfix;
     margin: 0;
     padding: 2px 0;
     width: 100%;
@@ -1023,17 +1022,15 @@ form.search {
 html.backend {
   @media screen and (min-width: $mini-screen + 1px){
     body #main .header {
-      @include transition(box-shadow 0.6s);
+      transition: box-shadow 0.6s;
     }
     body.content-scrolling #main .header {
-      @include box-shadow(0 0 $default-gap rgba(0, 0, 0, 0.25));
+      box-shadow: 0 0 $default-gap rgba(0, 0, 0, 0.25);
       position: relative;
       z-index: 6;
     }
   }
 }
-
-
 
 
 #help {
@@ -1045,7 +1042,6 @@ html.backend {
     padding: 2 * $default-gap;
   }
 }
-
 
 
 .content {
@@ -1222,7 +1218,6 @@ html.backend {
 }
 
 
-
 .handlers {
   .handler {
     @include inline-block;
@@ -1237,7 +1232,7 @@ html.backend {
       display: block;
       @include text-align(center);
       input {
-        @include box-sizing(border-box);
+        box-sizing: border-box;
         width: 10ex;
         height: auto;
       }
@@ -1247,28 +1242,6 @@ html.backend {
         input {
           width: 50ex;
         }
-      }
-    }
-  }
-}
-
-
-
-
-
-.ui-dialog {
-  z-index: 11;
-  .ui-dialog-content {
-    & > form {
-      margin: 0;
-      padding: 0;
-      height: inherit;
-      overflow: hidden;
-      & > .form-fields {
-        @include calc(height, "100% - #{$form-actions-height + 2 * $default-gap}");
-        overflow: auto;
-        margin: 0;
-        padding: $default-gap 0;
       }
     }
   }
@@ -1290,7 +1263,7 @@ html.backend {
   padding: 0;
   background: $background-color; // mix(white, #CE0, 80%);
   position: relative;
-  @include clearfix;
+  @include legacy-clearfix;
   $line-height: $lh-normal;
   .feathers {
     padding: $default-gap;
@@ -1409,224 +1382,6 @@ html.backend {
   }
 }
 
-.ui-dialog {
-  position: absolute;
-  background: transparent;
-  border: $default-gap solid rgba(black, 0.5);
-  $radius: $default-gap + $default-border-radius;
-  @include border-radius($radius);
-  @include box-shadow(0 0 $radius rgba(0, 0, 0, 0.3));
-  overflow: hidden;
-  .ui-dialog-titlebar {
-    padding: 4px;
-    //height: 16px;
-    //background: $base-color;
-    @include background-active-gradient;
-    .ui-dialog-title {
-      margin: 4px;
-      font-weight: bold;
-      font-size: $fs-large;
-      $line-height: $lh-large;
-      line-height: $line-height;
-      height: $line-height;
-      color: white;
-      @include text-shadow(0 0 3px rgba(0,0,0,0.5));
-    }
-    .ui-dialog-titlebar-close {
-      float: right;
-      @include is-icon;
-      @include use-icon(clear);
-      color: $text-color;
-      background: transparent;
-      @include opacity(0.6);
-      height: 16px;
-      width: 16px;
-      padding: 2px;
-      .ui-icon, .ui-button-text {
-        display: none;
-      }
-      &:focus, &:active, &:hover {
-                           @include opacity(0.8);
-                         }
-    }
-  }
-  .ui-dialog-content {
-    background: $desktop-background;
-    clear: both;
-    position: relative;
-    border: 0;
-    overflow: auto;
-    zoom: 1;
-    padding: 0; // $default-gap;
-  }
-}
-
-.ui-widget-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(black, 0.15);
-}
-
-
-.ui-slider {
-  $handle-size: 2 * round(1.2 * $fs-normal / 2);
-  $bar-size: 2 * round($default-gap * 0.6 / 2);
-  $bar-margin: round(1.7*($handle-size - $bar-size - 1px)/2);
-  margin: $bar-margin;
-  position: relative;
-  text-align: left;
-  background: white;
-  border: $menu-border;
-  @include box-shadow(0 0 round($bar-size * 0.4) rgba(black, 0.1) inset);
-  @include border-radius($default-border-radius);
-  .ui-slider-handle {
-    position: absolute;
-    z-index: 2;
-    width:  $handle-size;
-    height: $handle-size;
-    cursor: default;
-    border: $menu-border;
-    @include border-radius(1000px);
-    @include gradient-vertical(#FFF, #CCC);
-    @include box-shadow(1px 1px 1px rgba(black, 0.5), 1px 1px 2px rgba(black, 0.07) inset);
-  }
-  .ui-slider-range {
-    position: absolute;
-    z-index: 1;
-    font-size: .7em;
-    display: block;
-    border: 0;
-    background-position: 0 0;
-  }
-  /* For IE8 - See #6727 */
-  &.ui-state-disabled  {
-    .ui-slider-handle, .ui-slider-range {
-      filter: inherit;
-    }
-  }
-
-  &.ui-slider-horizontal {
-    height: $bar-size;
-    .ui-slider-handle {
-      top: -($handle-size - $bar-size)/2;
-      margin-left: -$handle-size/2;
-    }
-    .ui-slider-range {
-      top: 0;
-      height: 100%;
-    }
-    .ui-slider-range-min {
-      left: 0;
-    }
-    .ui-slider-range-max {
-      right: 0;
-    }
-  }
-  &.ui-slider-vertical {
-    width: $bar-size;
-    height: 100px;
-    .ui-slider-handle {
-      left: -.3em;
-      margin-left: 0;
-      margin-bottom: -.6em;
-    }
-    .ui-slider-range {
-      left: 0;
-      width: 100%;
-    }
-    .ui-slider-range-min {
-      bottom: 0;
-    }
-    .ui-slider-range-max {
-      top: 0;
-    }
-  }
-}
-
-.ui-datepicker {
-  display:none;
-  background: $menu-background;
-  padding: 4px;
-  border: 1px solid #AAA;
-  @include border-radius(3px);
-  @include box-shadow(0 0 5px rgba(0,0,0,0.3));
-  $title-line-height: 16px;
-  .ui-datepicker-prev {
-    float: left;
-    line-height: $title-line-height;
-    display: block;
-    width: 16px;
-    height: 16px;
-    @include is-icon;
-    @include use-icon(chevron-left);
-    cursor: default;
-    margin: 4px 3px 0;
-    .ui-icon { display: none }
-  }
-  .ui-datepicker-next {
-    float: right;
-    line-height: $title-line-height;
-    display: block;
-    width: 16px;
-    height: 16px;
-    @include is-icon;
-    @include use-icon(chevron-right);
-    cursor: default;
-    margin: 4px 3px 0;
-    .ui-icon { display: none }
-  }
-  .ui-datepicker-title {
-    padding: 4px;
-    @include text-align(center);
-    line-height: $title-line-height;
-    * { font-weight: bold; }
-  }
-  table {
-    border-collapse: separate;
-    border-spacing: 2px;
-    th {
-      @include text-align(center);
-      font-weight: bold;
-      padding: 4px;
-    }
-    td {
-      border: 1px solid mix($base-color, #FFF, 15%);
-      padding: 0;
-      @include text-align(center);
-      &.ui-datepicker-current-day {
-        font-weight: bold;
-        background: rgba($base-color, 0.2);
-      }
-      &:hover {
-        border: 1px solid #FFF;
-        background: $base-color;
-        a {
-          color: white;
-        }
-      }
-      &.ui-datepicker-unselectable {
-        border: none;
-        background: transparent;
-      }
-      a {
-        display: block;
-        padding: 4px;
-        width: 4ex;
-        @include text-align(center);
-      }
-    }
-  }
-}
-
-
-
-
-
-
-
 
 .items-menu {
   position: absolute;
@@ -1738,7 +1493,7 @@ a[data-remove-closest], a[data-remove] {
 
 .sale-items {
   .sale-item {
-    @include clearfix;
+    @include legacy-clearfix;
     padding: $default-gap 0;
     &:nth-child(2n+1) {
       background: rgba($active-color, 0.2);
@@ -1755,7 +1510,7 @@ a[data-remove-closest], a[data-remove] {
           input {
             max-width: 100%;
             width: 100%;
-            @include box-sizing(border-box);
+            box-sizing: border-box;
             height: 2em;
           }
         }
@@ -1766,17 +1521,17 @@ a[data-remove-closest], a[data-remove] {
       td {
         border: none;
         width: 33.33%;
-        input, select, .add-on {
+        input, select, .input-group-text {
           max-width: 100%;
           width: 100%;
-          @include box-sizing(border-box);
+          box-sizing: border-box;
           height: 2em;
         }
-        .input-append {
+        .input-group {
           input {
             @include calc(width, "100% - 3em");
           }
-          .add-on {
+          .input-group-text {
             width: 3em;
           }
         }
@@ -1995,7 +1750,7 @@ tr.noHover:hover td {
     // max-height: 400px;
     // overflow-y: scroll;
     > .rss-entry {
-      @include clearfix;
+      @include legacy-clearfix;
       display: block;
       padding: $default-gap;
       border-top: 2px solid $active-color;
@@ -2041,7 +1796,7 @@ ul.tree {
     & > li {
       .item {
         display: block;
-        @include clearfix;
+        @include legacy-clearfix;
         & > .drift {
           @include inline-block;
           width: $wspace;
@@ -2262,7 +2017,7 @@ ul.casts, ul.parameters, ul.product-parameters, ul.product_parameters {
       @include border-radius(1000px);
       &.active {
         font-weight: bold;
-        @include box-shadow(0 0 $default-gap rgba(black, 0.1) inset);
+        box-shadow: 0 0 $default-gap rgba(black, 0.1) inset;
       }
     }
     a {
@@ -2285,7 +2040,7 @@ svg.map {
   }
   a:hover path {
     fill: $active-color;
-    @include transition(fill 0.2s linear);
+    transition: fill 0.2s linear;
   }
 }
 
@@ -2296,9 +2051,6 @@ svg.map {
 }
 
 
-.cell-content > *[data-highcharts] {
-  margin: $default-gap;
-}
 #demo-pie, #demo-map, #product-bar-chart, #bank-chart, #expense-chart {
   text-align: center;
   > *, embed {
@@ -2327,20 +2079,19 @@ svg.map {
 }
 
 
-
 *[data-collapse="accordion"] {
   h3 {
     font-weight: bold;
     padding: $default-gap;
     border-top: $menu-border;
     background: white;
-    @include transition(background 0.2s, color 0.2s);
+    transition: background 0.2s, color 0.2s;
     &:hover {
       background: mix(white, $menu-border-color, 80%);
       text-decoration: none;
-      @include transition(background 0.2s linear);
+      transition: background 0.2s linear;
     }
-    &.active, &.ui-state-active {
+    &.active {
       @include background-active-gradient;
       &, * {
         color: white;
@@ -2389,7 +2140,7 @@ svg.map {
       & > .light-#{$name} {
       background-color: $color;
       @include gradient-vertical(lighten($color, $light-darken), $color, darken($color, $light-darken));
-      @include box-shadow(0 0 round($fs-normal*0.3) rgba(lighten($color, $light-darken), 0.7));
+      box-shadow: 0 0 round($fs-normal*0.3) rgba(lighten($color, $light-darken), 0.7);
     }
     }
   }
@@ -2404,7 +2155,6 @@ svg.map {
     }
   }
 }
-
 
 
 .badge {
@@ -2463,7 +2213,7 @@ svg.map {
     }
   }
   dl {
-    @include clearfix;
+    @include legacy-clearfix;
     * {
       line-height: $default-ratio * 1em;
       @include margin-right($default-gap);
@@ -2546,7 +2296,7 @@ svg.map {
 
 
 .thumbs {
-  @include clearfix;
+  @include legacy-clearfix;
   white-space: nowrap;
   overflow-x: auto;
   @include text-align(center);
@@ -2584,7 +2334,6 @@ svg.map {
     }
   }
 }
-
 
 
 .regulator {
@@ -2638,7 +2387,7 @@ a[data-annotate] {
   }
   .annotate {
     textarea {
-      @include box-sizing(border-box);
+      box-sizing: border-box;
       // margin: $default-gap 0 0;
       width: 100%;
     }
@@ -2654,7 +2403,7 @@ a[data-annotate] {
   &.active {
     display: block;
     height: 100%;
-    > *[data-cell], > *[data-highcharts] {
+    > *[data-cell] {
       display: block;
       height: inherit;
     }
@@ -2667,7 +2416,7 @@ a[data-annotate] {
     font-size: $fs-normal;
     padding-left: $default-gap;
     padding-right: $default-gap;
-    @include box-sizing(border-box);
+    box-sizing: border-box;
     &.day, &.month, &.year {
       font-size: $fs-large;
     }
@@ -2743,7 +2492,7 @@ a[data-annotate] {
         .others {
           * {
             opacity: 0;
-            @include transition(opacity 0.2s);
+            transition: opacity 0.2s;
           }
           a {
             margin-left: $default-gap;
@@ -2803,15 +2552,9 @@ a[data-annotate] {
       &.cobble-placeholder {
         background: rgba($success-color, 0.1);
         height: 4 * $lh-large;
-        @include box-shadow(none);
+        box-shadow: none;
       }
-      @include transition(box-shadow 0.4s);
-      &.ui-sortable-helper {
-        box-shadow: 0 0 $default-gap rgba(black, 0.3);
-        .others {
-          display: none;
-        }
-      }
+      transition: box-shadow 0.4s;
     }
   }
 
@@ -2835,7 +2578,7 @@ a[data-annotate] {
 }
 
 
-@import "bootstrap/progress-bars";
+@import "bootstrap/progress";
 
 .imports {
   margin: $fs-normal;

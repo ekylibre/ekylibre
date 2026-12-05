@@ -1,0 +1,301 @@
+// Taken from Bootstrap 3.4.1 (MIT), kept to preserve the theme appearance
+// as Bootstrap 5 dropped it or moved it to its reboot
+@import "settings";
+//
+// Typography
+// --------------------------------------------------
+
+
+// Headings
+// -------------------------
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+  font-family: $legacy-headings-font-family;
+  font-weight: $legacy-headings-font-weight;
+  line-height: $legacy-headings-line-height;
+  color: $legacy-headings-color;
+
+  small,
+  .small {
+    font-weight: 400;
+    line-height: 1;
+    color: $legacy-headings-small-color;
+  }
+}
+
+h1, .h1,
+h2, .h2,
+h3, .h3 {
+  margin-top: $legacy-line-height-computed;
+  margin-bottom: ($legacy-line-height-computed / 2);
+
+  small,
+  .small {
+    font-size: 65%;
+  }
+}
+h4, .h4,
+h5, .h5,
+h6, .h6 {
+  margin-top: ($legacy-line-height-computed / 2);
+  margin-bottom: ($legacy-line-height-computed / 2);
+
+  small,
+  .small {
+    font-size: 75%;
+  }
+}
+
+h1, .h1 { font-size: $legacy-font-size-h1; }
+h2, .h2 { font-size: $legacy-font-size-h2; }
+h3, .h3 { font-size: $legacy-font-size-h3; }
+h4, .h4 { font-size: $legacy-font-size-h4; }
+h5, .h5 { font-size: $legacy-font-size-h5; }
+h6, .h6 { font-size: $legacy-font-size-h6; }
+
+
+// Body text
+// -------------------------
+
+p {
+  margin: 0 0 ($legacy-line-height-computed / 2);
+}
+
+.lead {
+  margin-bottom: $legacy-line-height-computed;
+  font-size: floor(($legacy-font-size-base * 1.15));
+  font-weight: 300;
+  line-height: 1.4;
+
+  @media (min-width: $legacy-screen-sm-min) {
+    font-size: ($legacy-font-size-base * 1.5);
+  }
+}
+
+
+// Emphasis & misc
+// -------------------------
+
+// Ex: (12px small font / 14px base font) * 100% = about 85%
+small,
+.small {
+  font-size: floor((100% * $legacy-font-size-small / $legacy-font-size-base));
+}
+
+mark,
+.mark {
+  padding: .2em;
+  background-color: $legacy-state-warning-bg;
+}
+
+// Alignment
+.text-left           { text-align: left; }
+.text-right          { text-align: right; }
+.text-center         { text-align: center; }
+.text-justify        { text-align: justify; }
+.text-nowrap         { white-space: nowrap; }
+
+// Transformation
+.text-lowercase      { text-transform: lowercase; }
+.text-uppercase      { text-transform: uppercase; }
+.text-capitalize     { text-transform: capitalize; }
+
+// Contextual colors
+.text-muted {
+  color: $legacy-text-muted;
+}
+
+@include legacy-text-emphasis-variant('.text-primary', $legacy-brand-primary);
+
+@include legacy-text-emphasis-variant('.text-success', $legacy-state-success-text);
+
+@include legacy-text-emphasis-variant('.text-info', $legacy-state-info-text);
+
+@include legacy-text-emphasis-variant('.text-warning', $legacy-state-warning-text);
+
+@include legacy-text-emphasis-variant('.text-danger', $legacy-state-danger-text);
+
+// Contextual backgrounds
+// For now we'll leave these alongside the text classes until v4 when we can
+// safely shift things around (per SemVer rules).
+.bg-primary {
+  // Given the contrast here, this is the only class to have its color inverted
+  // automatically.
+  color: #fff;
+}
+@include legacy-bg-variant('.bg-primary', $legacy-brand-primary);
+
+@include legacy-bg-variant('.bg-success', $legacy-state-success-bg);
+
+@include legacy-bg-variant('.bg-info', $legacy-state-info-bg);
+
+@include legacy-bg-variant('.bg-warning', $legacy-state-warning-bg);
+
+@include legacy-bg-variant('.bg-danger', $legacy-state-danger-bg);
+
+
+// Page header
+// -------------------------
+
+.page-header {
+  padding-bottom: (($legacy-line-height-computed / 2) - 1);
+  margin: ($legacy-line-height-computed * 2) 0 $legacy-line-height-computed;
+  border-bottom: 1px solid $legacy-page-header-border-color;
+}
+
+
+// Lists
+// -------------------------
+
+// Unordered and Ordered lists
+ul,
+ol {
+  margin-top: 0;
+  margin-bottom: ($legacy-line-height-computed / 2);
+  ul,
+  ol {
+    margin-bottom: 0;
+  }
+}
+
+// List options
+
+// [converter] extracted from `.list-unstyled` for libsass compatibility
+@mixin list-unstyled {
+  padding-left: 0;
+  list-style: none;
+}
+// [converter] extracted as `@mixin list-unstyled` for libsass compatibility
+.list-unstyled {
+  @include legacy-list-unstyled;
+}
+
+
+// Inline turns list items into inline-block
+.list-inline {
+  @include legacy-list-unstyled;
+  margin-left: -5px;
+
+  > li {
+    display: inline-block;
+    padding-right: 5px;
+    padding-left: 5px;
+  }
+}
+
+// Description Lists
+dl {
+  margin-top: 0; // Remove browser default
+  margin-bottom: $legacy-line-height-computed;
+}
+dt,
+dd {
+  line-height: $legacy-line-height-base;
+}
+dt {
+  font-weight: 700;
+}
+dd {
+  margin-left: 0; // Undo browser default
+}
+
+// Horizontal description lists
+//
+// Defaults to being stacked without any of the below styles applied, until the
+// grid breakpoint is reached (default of ~768px).
+
+.dl-horizontal {
+  dd {
+    @include legacy-clearfix; // Clear the floated `dt` if an empty `dd` is present
+  }
+
+  @media (min-width: $legacy-dl-horizontal-breakpoint) {
+    dt {
+      float: left;
+      width: ($legacy-dl-horizontal-offset - 20);
+      clear: left;
+      text-align: right;
+      @include legacy-text-overflow;
+    }
+    dd {
+      margin-left: $legacy-dl-horizontal-offset;
+    }
+  }
+}
+
+
+// Misc
+// -------------------------
+
+// Abbreviations and acronyms
+// Add data-* attribute to help out our tooltip plugin, per https://github.com/twbs/bootstrap/issues/5257
+abbr[title],
+abbr[data-original-title] {
+  cursor: help;
+}
+
+.initialism {
+  font-size: 90%;
+  @extend .text-uppercase;
+}
+
+// Blockquotes
+blockquote {
+  padding: ($legacy-line-height-computed / 2) $legacy-line-height-computed;
+  margin: 0 0 $legacy-line-height-computed;
+  font-size: $legacy-blockquote-font-size;
+  border-left: 5px solid $legacy-blockquote-border-color;
+
+  p,
+  ul,
+  ol {
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  // Note: Deprecated small and .small as of v3.1.0
+  // Context: https://github.com/twbs/bootstrap/issues/11660
+  footer,
+  small,
+  .small {
+    display: block;
+    font-size: 80%; // back to default font-size
+    line-height: $legacy-line-height-base;
+    color: $legacy-blockquote-small-color;
+
+    &:before {
+      content: "\2014 \00A0"; // em dash, nbsp
+    }
+  }
+}
+
+// Opposite alignment of blockquote
+//
+// Heads up: `blockquote.pull-right` has been deprecated as of v3.1.0.
+.blockquote-reverse,
+blockquote.pull-right {
+  padding-right: 15px;
+  padding-left: 0;
+  text-align: right;
+  border-right: 5px solid $legacy-blockquote-border-color;
+  border-left: 0;
+
+  // Account for citation
+  footer,
+  small,
+  .small {
+    &:before { content: ""; }
+    &:after {
+      content: "\00A0 \2014"; // nbsp, em dash
+    }
+  }
+}
+
+// Addresses
+address {
+  margin-bottom: $legacy-line-height-computed;
+  font-style: normal;
+  line-height: $legacy-line-height-base;
+}

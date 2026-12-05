@@ -5,7 +5,7 @@ class ScheduledPhytosanitaryRegisterArchiveJob < ScheduleJob
     year = Time.zone.today.year - 1
     return unless Entity.of_company&.in_france?
 
-    Rails.logger.info "[phyto register] scheduled archive for tenant=#{Apartment::Tenant.current} year=#{year}"
+    Rails.logger.info "[phyto register] scheduled archive for tenant=#{Ekylibre::Tenant.current_name} year=#{year}"
     PhytosanitaryRegisterArchiveJob.perform_now(year: year)
   rescue StandardError => e
     Rails.logger.error "[phyto register] scheduled archive failed: #{e.message}"

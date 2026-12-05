@@ -56,6 +56,6 @@
       end
 
     - if series.any?
-      = bar_highcharts(series, title: { text: title }, y_axis: {min: 0, title: {text: :duration.tl}}, x_axis: { categories: categories}, legend: {reverse: true}, plot_options: { series: {stacking: 'normal'}})
+      = bar_chart(series, title: { text: title }, y_axis: {min: 0, title: {text: :duration.tl}}, x_axis: { categories: categories}, legend: {reverse: true}, plot_options: { series: {stacking: 'normal'}})
     - else
       = no_data

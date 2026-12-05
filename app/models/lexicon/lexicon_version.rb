@@ -31,12 +31,12 @@ class LexiconVersion < LexiconRecord
   self.table_name = 'version'
   include Lexiconable
 
+  # The table has no primary key: no ordering by id (a failing query would
+  # abort the current transaction). Nil while no lexicon is loaded
   def self.version
-    begin
-      first.version
-    rescue
-      nil
-    end
+    pick(:version)
+  rescue ActiveRecord::StatementInvalid
+    nil
   end
 
 end

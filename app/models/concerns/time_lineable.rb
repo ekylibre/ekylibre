@@ -59,6 +59,7 @@ module TimeLineable
       reorder(:started_at).first
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def last_of_all
       reorder(:started_at).last
     end

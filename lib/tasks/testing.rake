@@ -24,23 +24,17 @@ namespace :test do
   end
 
   # GIT test task
-  desc "Run tests in edited test files"
+  desc "Run tests in edited test files (added or modified since BASE, core by default)"
   task :git do
     $LOAD_PATH << 'test'
-    files = begin
-              Git.open(Rails.root, log: Rails.logger)
-                 .diff(ENV.fetch('BASE', 'core'))
-                 .select { |f| %w(new modified).include?(f.type) }
-                 .select { |f| f.path =~ %r{\Atest/.*?_test\.rb\z} }
-                 .map(&:path)
-                 .select { |p| Rails.root.join(p).exist? }
-            rescue StandardError
-              []
-            end
+    files = IO.popen(['git', 'diff', '--name-only', '--diff-filter=AM', ENV.fetch('BASE', 'core'), '--', 'test'], chdir: Rails.root, &:read)
+              .lines(chomp: true)
+              .grep(%r{\Atest/.*?_test\.rb\z})
+              .select { |p| Rails.root.join(p).exist? }
     if files.empty?
-      puts "No test file to run!".red
+      puts "No test file to run!"
     else
-      Rails::TestUnit::Runner.rake_run(["test/#{p}"])
+      Rails::TestUnit::Runner.rake_run(files)
     end
   end
 end

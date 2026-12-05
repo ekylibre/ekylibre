@@ -6,12 +6,9 @@
     = meta_viewport_tag
     = title_tag
     = csrf_meta_tags
-    = stylesheet_link_tag :application
     = theme_link_tag
-    = javascript_pack_tag :legacy
-    = javascript_pack_tag :application
-    = javascript_include_tag :application
-  %body.body-dialog
+    = javascript_tags
+  %body.body-dialog{ data: { controller: global_stimulus_controllers } }
     = heading_tag
     = notifications_tag
     = yield

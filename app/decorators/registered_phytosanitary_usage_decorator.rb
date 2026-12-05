@@ -35,6 +35,7 @@ class RegisteredPhytosanitaryUsageDecorator < Draper::Decorator
     object.applications_frequency ? "#{object.applications_frequency.in_full(:day)} j" : nil
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def value_in_days(col)
     value = object.send(col)
 

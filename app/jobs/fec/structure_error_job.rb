@@ -1,5 +1,5 @@
-module Fec
-  class StructureErrorJob < ActiveJob::Base
+module FEC
+  class StructureErrorJob < ApplicationJob
     queue_as :default
     include Rails.application.routes.url_helpers
 
@@ -10,7 +10,7 @@ module Fec
       begin
         template = DocumentTemplate.find_by_nature(:fec_structure_error)
         # Exported XML
-        fec_parser = Nokogiri::XML(File.read(fec_doc.file.path))
+        fec_parser = Nokogiri::XML(fec_doc.file.download)
         format = fec_parser.search('comptabilite').attribute('noNamespaceSchemaLocation').value
         raise 'Missing format' if format.nil?
 
@@ -19,7 +19,7 @@ module Fec
         xsd = Nokogiri::XML::Schema(File.read(format_file))
 
         dataset_params = { template: template, financial_year: financial_year, xsd: xsd, fec_parser: fec_parser }
-        printer = Printers::FecStructureErrorPrinter.new(dataset_params)
+        printer = Printers::FecStructureErrorPrinter.new(**dataset_params)
 
         # Nokogiri does the checks here
         errors = printer.compute_dataset

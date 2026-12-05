@@ -14,11 +14,13 @@
   - k.helper do
     - max = plants_max_area.in_hectare.to_f.ceil.in_hectare
     %div.label-container
-      %label= Plant.human_attribute_name(:net_surface_area)
-    .range-slider.range-slider--plant.value-container
-      %span.range-minimum.range-minimum--plant= 0.in_hectare.l(precision: 0)
-      %input{ name: :area, data: { slider: { min: 0, max: max.to_f.round, value: area_range_slider_value(max.to_f), step: 0.1, tooltip_split: true }, provide: 'slider' } }
-      %span.range-maximum.range-maximum--plant= max.l(precision: 0)
+      %label{ for: :area_min }= Plant.human_attribute_name(:net_surface_area)
+    - minimum, maximum = plants_area_range
+    .area-range.value-container
+      %input#area_min.form-control{ type: :number, name: :area_min, min: 0, step: 0.1, value: minimum, placeholder: 0 }
+      %span.area-range-separator ‒
+      %input.form-control{ type: :number, name: :area_max, min: 0, step: 0.1, value: maximum, placeholder: max.to_f.ceil }
+      %span.area-range-unit= Onoma::Unit[:hectare].symbol
 
 - main_toolbar do
   = new_planting_and_sowing_dropdown(:generate_plant.tl)

@@ -6,7 +6,7 @@
     - menu.separator
     - menu.item :add_animals.tl, { controller: :animals, action: :new }, data: { toggle: 'dialog', refresh: true }
 
-  #animals-interventions-menu.btn-group{data: {matching_interventions_path: matching_interventions_backend_animals_path, hide_on_list: true}}
+  #animals-interventions-menu.btn-group{data: {controller: 'list-face-hiding', matching_interventions_path: matching_interventions_backend_animals_path, hide_on_list: true}}
     = render partial: 'interventions_menu', locals: {t: t}
 
   .btn-group{data: {hide_on_list: true}}
@@ -27,39 +27,9 @@
     = main_list
 
   - j.face :column do
-    .golumn.loading{data: {golumns: 'animal', keep_animals_path: keep_backend_animals_path }}
+    .golumn.loading{data: {controller: 'animal-golumns', golumns: 'animal', keep_animals_path: keep_backend_animals_path }}
 
       .golumn-loading
       .golumn-columns
-        .golumn-columns-container{data: { bind: "template: {name: 'golumn-column-template', foreach: groups}" }}
-        .golumn-items-counter{data: { bind: "visible: counter, text: counter" }}
-
-      %script#golumn-column-template{type: 'text/html'}
-        .golumn-column
-          .golumn-column-header{data: {bind: 'checkbox: toggleItems'}}
-            .golumn-column-handle
-              %span.golumn-column-title{data: {bind: 'text: name'}}
-              = link_to '', nil, class: :edit, data: { bind: 'attr: { href: edit_path }', toggle: 'dialog', refresh: true }
-              %span.badge.golumn-column-badge{data: { bind: 'text: count'}}
-          .golumn-column-body
-            .add-container.dropzone{data: {bind: "droppable: {active: droppable, options: { hoverClass: 'container-drop-hover', tolerance: 'intersect' , scope: 'items'}}, visible: droppable" }}
-              %button.btn.btn-link{type: 'button'}
-                %i.icon.icon-plus.text-muted
-            %ul.golumn-groups{data: { bind: "template: { name: 'golumn-group-template', foreach: containers }"}}
-
-      %script#golumn-group-template{type: 'text/html'}
-        %li.golumn-group{data: {bind: "droppable: {active: droppable, options: { hoverClass: 'container-drop-hover', tolerance: 'intersect' , scope: 'items'} }" }}
-          .golumn-group-header{data: {bind: 'checkbox: toggleItems'}}
-            .golumn-group-actions
-              .collapser{data: { bind: "click: toggle, css: {'active': !hidden()}"}}
-            %span.golumn-group-title{data: { bind: 'text: name'}}
-            %span.badge.golumn-group-badge{data: { bind: 'text: count'}}
-          .golumn-group-body{data: { bind: "css: {'hide':hidden}"}}
-            %div{data: { bind: "template: { name: 'golumn-item-template', foreach: items }"}}
-
-      %script#golumn-item-template{type: 'text/html'}
-        .golumn-item{data: { bind: "draggable: {active: checked, options: {cursor: 'move', opacity: 1, revert: false, cursorAt: { left: 65 }, scrollSensitivity: 65, scrollSpeed: 30, scope: 'items'}}, checkbox: $data.checked, css: stateClass"}}
-          .golumn-item-actions
-            = link_to '', nil, class: :details, data: { bind: 'attr: { href: show_path }', toggle: 'dialog' }
-          %i.sex.icon{data: {bind: 'css: $data.sexClass'}}
-          %span.golumn-item-title{data: { bind: 'text: $data.name'}}
+        .golumn-columns-container
+        .golumn-items-counter{ style: 'display: none' }

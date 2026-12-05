@@ -10,6 +10,7 @@
       - f.object.send(reflection).new(reference_name: reference.name)
   - if cardinality.maximum?
     - attrs[:data][:association_insertion_maximum] = cardinality.maximum
+  - attrs[:data][:controller] = 'nested-limits' if cardinality.minimum? || cardinality.maximum?
 - list = f.object.send(reflection).select{|v| v.reference_name.to_s == reference.name.to_s}
 .nested-association.nested-parameters{attrs}
   - prefix = namespace + reflection.to_s

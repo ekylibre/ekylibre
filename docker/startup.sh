@@ -3,15 +3,12 @@ set -e
 
 if [ $RAILS_ENV == "development" ]; then
   cp -n docker/dev/.env.dist .env
-  bundle install --path vendor/bundle
-  yarn install --check-files
+  bundle config set --local path vendor/bundle
+  bundle install
 fi
 
-echo "==DB CREATE=="
-bundle exec rake db:create
-
-echo "==DB MIGRATE=="
-bundle exec rake db:migrate
+echo "==DB PREPARE=="
+bundle exec rake db:prepare
 
 # if args passed
 if [[ $# -ge 1 ]]; then
@@ -28,27 +25,22 @@ fi
 
 DB_URI="postgres://${DB_USERNAME}:${DB_PASSWORD}@${DB_HOST}/${DB_NAME}"
 
-LEXICON_LOADED=$(psql -qtAX -d $DB_URI -c "SELECT EXISTS (SELECT 1 FROM information_schema.schemata WHERE schema_name = 'lexicon');")
-
-if [ $LEXICON_LOADED == 'f' ]; then
-    echo "==LOAD LEXICON=="
-    bundle exec rake lexicon:load
-else
-    LEXICON_LOADED_VERSION=$(psql -qtAX -d $DB_URI -c "SELECT version FROM lexicon.version;")
-    LEXICON_VERSION=$(cat .lexicon-version)
-
-    if [ $LEXICON_LOADED_VERSION != $LEXICON_VERSION ]; then
-        echo "==LOAD LEXICON=="
-        bundle exec rake lexicon:load
-    fi
-fi
+# Reference data: the small datasets of config/lexicon.yml are loaded from the
+# Lexicon package repository, again only when it designates new versions; the
+# big geographic ones are read from the Lexicon API (LEXICON_API_URL).
+echo "==LEXICON=="
+bundle exec rake lexicon:update || echo "Lexicon could not be updated, the loaded data is kept"
 
 if [ $RAILS_ENV == "production" ]; then
-   echo "==START UNICORN=="
-   bundle exec unicorn -c config/unicorn.rb
+   echo "==START PUMA=="
+   exec bundle exec puma -C config/puma.rb
 fi
 
 if [ $RAILS_ENV == "development" ]; then
+   echo "==BUILD THEMES=="
+   bundle exec rake dartsass:build
+   bundle exec rake dartsass:watch &
+
    echo "==START RAILS SERVER=="
    rm -f tmp/pids/server.pid
    ./bin/rails s -p 3000 -b '0.0.0.0';

@@ -1,5 +1,4 @@
-@import "bootstrap/dropdowns";
-// @import "bootstrap/buttons";
+@import "bootstrap/dropdown";
 
 input[type="submit"], input[type="button"], input[type="reset"] {
   @include button($input: true);
@@ -98,9 +97,9 @@ a.btn, button.btn {
 }
 
 
-.add-on {
+.input-group-text {
   padding: round($fs-normal * 0.2) round($fs-normal * 0.4);
-  @include box-sizing(content-box);
+  box-sizing: content-box;
   @include border-radius($default-border-radius);
   font-size: $fs-normal;
   line-height: $lh-normal;
@@ -135,13 +134,13 @@ a.btn, button.btn {
     font-weight: bold;
   }
   &:focus {
-    @include box-shadow(0 0 round($fs-normal*0.6) rgba($base-color, 0.6));
+    box-shadow: 0 0 round($fs-normal*0.6) rgba($base-color, 0.6);
   }
   &:focus, &:active {
     outline: none;
     border-color: $active-color;
   }
   &:hover {
-    @include box-shadow(0 0 $default-gap white);
+    box-shadow: 0 0 $default-gap white;
   }
 }

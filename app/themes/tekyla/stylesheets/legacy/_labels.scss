@@ -1,0 +1,69 @@
+// Taken from Bootstrap 3.4.1 (MIT), kept to preserve the theme appearance
+// as Bootstrap 5 dropped it or moved it to its reboot
+@import "settings";
+//
+// Labels
+// --------------------------------------------------
+
+.label {
+  display: inline;
+  padding: .2em .6em .3em;
+  font-size: 75%;
+  font-weight: 700;
+  line-height: 1;
+  color: $legacy-label-color;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: .25em;
+
+  // [converter] extracted a& to a.label
+
+  // Empty labels collapse automatically (not available in IE8)
+  &:empty {
+    display: none;
+  }
+
+  // Quick fix for labels in buttons
+  .btn & {
+    position: relative;
+    top: -1px;
+  }
+}
+
+// Add hover effects, but only for links
+a.label {
+  &:hover,
+  &:focus {
+    color: $legacy-label-link-hover-color;
+    text-decoration: none;
+    cursor: pointer;
+  }
+}
+
+// Colors
+// Contextual variations (linked labels get darker on :hover)
+
+.label-default {
+  @include legacy-label-variant($legacy-label-default-bg);
+}
+
+.label-primary {
+  @include legacy-label-variant($legacy-label-primary-bg);
+}
+
+.label-success {
+  @include legacy-label-variant($legacy-label-success-bg);
+}
+
+.label-info {
+  @include legacy-label-variant($legacy-label-info-bg);
+}
+
+.label-warning {
+  @include legacy-label-variant($legacy-label-warning-bg);
+}
+
+.label-danger {
+  @include legacy-label-variant($legacy-label-danger-bg);
+}

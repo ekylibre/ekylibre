@@ -83,7 +83,7 @@ class CviLandParcel < CviShapedRecord
 
   delegate :name, to: :activity, prefix: true, allow_nil: true
 
-  enumerize :state, in: %i[planted removed_with_authorization], predicates: true
+  has_enum :state, in: %i[planted removed_with_authorization], predicates: true
 
   after_update :update_cvi_cultivable_zone!
 
@@ -97,5 +97,13 @@ class CviLandParcel < CviShapedRecord
 
   def update_cvi_cultivable_zone!
     cvi_cultivable_zone.update_shape! if shape_changed?
+  end
+
+  # Lexicon datasets read from the Lexicon API (config/lexicon.yml): the
+  # association would query the empty local table
+  def designation_of_origin
+    return super unless RegisteredQualityAndOriginSign.remote?
+
+    designation_of_origin_id && RegisteredQualityAndOriginSign.find_by(id: designation_of_origin_id)
   end
 end

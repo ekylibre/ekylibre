@@ -16,9 +16,9 @@ $map-height: 135px;
     }
   }
   .map-layer-container {
-    @include make-xs-column(12, $gutter: 0);
+    @include legacy-make-xs-column(12, $gutter: 0);
 
-    @media (min-width: $screen-sm-min) {
+    @media (min-width: $small-screen) {
       float: left;
       width: auto;
       position: relative;
@@ -30,14 +30,14 @@ $map-height: 135px;
     .map-layer {
 
       @include normal-shadow();
-      @include box-sizing(border-box);
+      box-sizing: border-box;
       margin: 2 * $default-gap;
       background: #FFF;
       @include border-radius($default-border-radius);
       overflow: hidden;
       outline: $default-border-radius solid transparent;
 
-      @media (min-width: $screen-sm-min) {
+      @media (min-width: $small-screen) {
         float: left;
         width: $map-width;
       }
@@ -57,7 +57,7 @@ $map-height: 135px;
 
       .map-layer-header {
         padding: $default-gap;
-        @include box-sizing(border-box);
+        box-sizing: border-box;
 
         &, * {
           line-height: $lh-normal;

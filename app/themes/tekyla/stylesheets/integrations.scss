@@ -14,7 +14,7 @@
   .integration {
     $integration-width: $narrow-page-width / 3;
     width: $integration-width;
-    @include box-sizing(border-box);
+    box-sizing: border-box;
     padding: $fs-normal;
     position: relative;
 
@@ -51,7 +51,7 @@
         justify-content: center;
         padding: $fs-normal;
         width: 100%;
-        @include box-sizing(border-box);
+        box-sizing: border-box;
         @include border-top-radius($default-border-radius - $menu-border-width);
 
         img {
@@ -67,7 +67,7 @@
         flex-direction: column;
         padding: $fs-large;
         width: 100%;
-        @include box-sizing(border-box);
+        box-sizing: border-box;
         border-top: $menu-border;
         background: $white;
         @include border-bottom-radius($default-border-radius - $menu-border-width);
@@ -106,7 +106,7 @@
     &.integration-disabled {
       filter: contrast(75%) grayscale(100%);
       a {
-        @include user-select(none);
+        user-select: none;
         pointer-events: none;
         cursor: not-allowed;
       }

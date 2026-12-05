@@ -16,8 +16,13 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+# Charts rendered by ECharts (lib/echarts): <type>_chart(series, options,
+# html_options) puts the ECharts options in the data-echarts attribute. The
+# options use the Highcharts vocabulary of the former charts (title, legend,
+# x_axis, y_axis, plot_options, tooltip.point_format…), translated by
+# build_echarts_options. <type>_highcharts are deprecated aliases.
 module ChartsHelper
-  TYPES = %i[line spline area area_spline column bar pie scatter area_range area_spline_range column_range waterfall bubble packedbubble].each_with_object({}) do |name, hash|
+  TYPES = %i[line spline area area_spline column bar pie scatter waterfall bubble].each_with_object({}) do |name, hash|
     hash[name] = name.to_s.delete('_')
     hash
   end.freeze
@@ -34,8 +39,6 @@ module ChartsHelper
     'bubble' => 'scatter',
     'waterfall' => 'bar'
   }.freeze
-
-  UNSUPPORTED_TYPES = %w[arearange areasplinerange columnrange packedbubble].freeze
 
   COLORS = {
     aliceblue: '#F0F8FF',
@@ -219,11 +222,7 @@ module ChartsHelper
   end
 
   TYPES.each do |type, absolute_type|
-    define_method "#{type}_highcharts" do |series, options = {}, html_options = {}|
-      if UNSUPPORTED_TYPES.include?(absolute_type)
-        raise NotImplementedError, "Chart type '#{absolute_type}' is not supported by the ECharts backend yet. Add it to ChartsHelper if needed."
-      end
-
+    define_method "#{type}_chart" do |series, options = {}, html_options = {}|
       options = options.dup
       series = series.is_a?(Array) ? series.dup : [series]
 
@@ -236,7 +235,13 @@ module ChartsHelper
 
       html_options[:data] ||= {}
       html_options[:data][:echarts] = echarts_options.to_json
+      html_options[:data][:controller] = [html_options[:data][:controller], 'echart'].compact.join(' ')
       content_tag(:div, nil, html_options)
+    end
+
+    define_method "#{type}_highcharts" do |*args|
+      Ekylibre.deprecator.warn("#{type}_highcharts is deprecated, use #{type}_chart")
+      send("#{type}_chart", *args)
     end
   end
 
@@ -324,12 +329,14 @@ module ChartsHelper
       out.empty? ? nil : out
     end
 
+    # Scrolling legend: on one line, so that a chart with many series
+    # (market prices…) keeps its plot visible under the legend
     def build_legend(legend)
       return nil if legend.nil? || legend == false
-      return { show: true } if legend == true
+      return { show: true, type: 'scroll' } if legend == true
       if legend.is_a?(Hash)
         show = legend.key?(:enabled) ? legend[:enabled] : true
-        out = { show: show ? true : false }
+        out = { show: show ? true : false, type: 'scroll' }
         out[:bottom] = 0 if legend[:align] == 'bottom'
         return out
       end

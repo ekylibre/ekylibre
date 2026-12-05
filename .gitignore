@@ -28,6 +28,7 @@ db/first_runs
 
 # Ignore lexicon data
 db/lexicon/*.*
+db/lexicon/packages/
 
 # Ignore all logfiles and tempfiles.
 /log/*
@@ -120,3 +121,7 @@ nanoclaw-tenants.yml
 /.rubocop-*
 .rbenv-gemsets
 ekylibre-document-ai.json
+
+# Built assets (Dart Sass)
+/app/assets/builds/*
+!/app/assets/builds/.keep

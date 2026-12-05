@@ -37,7 +37,7 @@
           %i.picto{class: 'picto-flask'}
           = link_to(analysis.number, {controller: :analyses, action: :show, id: analysis.id})
     .help-panel
-      = link_to(:new.ta, {controller: :analyses, action: :new, nature: 'plant_analysis', product_id: resource.product.id, sampled_at: Time.now}, class: 'btn btn-default')
+      = link_to(:new.ta, {controller: :analyses, action: :new, nature: 'plant_analysis', product_id: resource.product.id, sampled_at: Time.now}, class: 'btn btn-secondary')
 
   - if resource.measure_something? && (resource.points.any? || resource.calibrations.any?)
     - c.cobble(:data) do

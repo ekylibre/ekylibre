@@ -35,10 +35,10 @@ module Fixturing
       path = options[:path] || directory
       version = options[:version] || current_version
       verbose = !options[:verbose].is_a?(FalseClass)
-      Apartment.connection.execute("DROP SCHEMA IF EXISTS \"#{tenant}\" CASCADE")
-      Apartment.connection.execute("CREATE SCHEMA \"#{tenant}\"")
+      ActiveRecord::Base.connection.execute("DROP SCHEMA IF EXISTS \"#{tenant}\" CASCADE")
+      ActiveRecord::Base.connection.execute("CREATE SCHEMA \"#{tenant}\"")
       Ekylibre::Tenant.add(tenant)
-      Apartment.connection.execute("SET search_path TO '#{tenant}', postgis")
+      ActiveRecord::Base.connection.execute("SET search_path TO '#{tenant}', postgis")
       Ekylibre::Tenant.migrate(tenant, to: version)
       table_names = tables_from_files(path: path)
       say 'Load fixtures' if verbose
@@ -101,7 +101,7 @@ module Fixturing
                 record[attribute] = convert_value(value, type.to_sym)
               end
             else
-              puts "Cannot find column '#{attribute}' in #{table}. Run `rake clean:schema`.".red
+              puts "Cannot find column '#{attribute}' in #{table}. Run `rake clean:schema`."
             end
           end
           records["#{table}_#{row['id'].rjust(3, '0')}"] = record
@@ -117,12 +117,12 @@ module Fixturing
     end
 
     def migrate(tenant, options = {})
-      target = ActiveRecord::Base.connection.migration_context.last_migration.version
+      target = ActiveRecord::Base.connection_pool.migration_context.migrations.last.version
       origin = options[:origin] || current_version
       if target != origin
         say 'Migrate fixtures from ' + origin.inspect + ' to ' + target.inspect
         Ekylibre::Tenant.switch(tenant) do
-          ActiveRecord::Base.connection.migration_context.migrate(target)
+          ActiveRecord::Base.connection_pool.migration_context.migrate(target)
         end
       else
         say 'No more migrations', :green
@@ -132,7 +132,7 @@ module Fixturing
     def rollback(tenant, steps = 1)
       say "Rollback (Steps count: #{steps})"
       Ekylibre::Tenant.switch(tenant) do
-        ActiveRecord::Base.connection.migration_context.rollback(steps)
+        ActiveRecord::Base.connection_pool.migration_context.rollback(steps)
       end
     end
 
@@ -149,7 +149,7 @@ module Fixturing
       # Load and prepare fixtures
       data = {}
       Ekylibre::Schema.tables.each do |table, _columns|
-        records = YAML.load_file(directory.join("#{table}.yml"))
+        records = YAML.safe_load_file(directory.join("#{table}.yml"), permitted_classes: [Date, Time, Symbol], aliases: true)
         ids = records.values.collect { |a| a['id'] }.compact.map(&:to_i)
         records.each do |record, attributes|
           next if attributes['id']
@@ -169,7 +169,7 @@ module Fixturing
           if references.is_a?(Symbol)
             # Standard reflection case
             foreign_model = references.to_s.camelcase.constantize
-            puts references.inspect.red unless data[foreign_model.table_name]
+            puts references.inspect unless data[foreign_model.table_name]
             data[table.to_s].each do |record, attributes|
               reflection = column.to_s.gsub(/\_id\z/, '')
               next unless fixture_id = attributes[reflection]
@@ -226,7 +226,7 @@ module Fixturing
       data = {}
       model_ids = {}
       Ekylibre::Schema.tables.each do |table, _columns|
-        records = YAML.load_file(directory.join("#{table}.yml"))
+        records = YAML.safe_load_file(directory.join("#{table}.yml"), permitted_classes: [Date, Time, Symbol], aliases: true)
         base_model = table.to_s.classify
         counter = {}
         data[table.to_s] = records.values.sort { |a, b| [a['type'] || base_model, a['id']] <=> [b['type'] || base_model, b['id']] }.each_with_object({}) do |attributes, hash|
@@ -246,7 +246,7 @@ module Fixturing
           if references.is_a?(Symbol)
             # Standard reflection case
             foreign_model = references.to_s.camelcase.constantize
-            puts references.inspect.red unless data[foreign_model.table_name]
+            puts references.inspect unless data[foreign_model.table_name]
             data[table.to_s].each do |record, attributes|
               next unless fixture_id = attributes[column.to_s]
 
@@ -305,7 +305,7 @@ module Fixturing
       data = {}
       model_ids = {}
       Ekylibre::Schema.tables.each do |table, _columns|
-        records = YAML.load_file(path.join("#{table}.yml"))
+        records = YAML.safe_load_file(path.join("#{table}.yml"), permitted_classes: [Date, Time, Symbol], aliases: true)
         base_model = table.to_s.classify
         counter = {}
         data[table.to_s] = records.values.sort { |a, b| [a['type'] || base_model, a['id']] <=> [b['type'] || base_model, b['id']] }.each_with_object({}) do |attributes, hash|
@@ -351,7 +351,7 @@ module Fixturing
       value = if type == :float
                 value.to_f
               elsif type == :geometry || type == :st_point || type == :point || type == :multi_polygon
-                Charta.new_geometry(value).to_ewkt
+                Geo.new_geometry(value).to_ewkt
               elsif type == :decimal
                 value.to_f
               elsif type == :integer
@@ -365,7 +365,7 @@ module Fixturing
               elsif type == :json || type == :jsonb
                 JSON.parse(value)
               else
-                puts "Unknown type to parse in fixtures: #{type.inspect}".red unless %i[text string uuid].include?(type)
+                puts "Unknown type to parse in fixtures: #{type.inspect}" unless %i[text string uuid].include?(type)
                 return value unless value =~ /\A\-\-\-(\s+|\z)/
 
                 YAML.safe_load(

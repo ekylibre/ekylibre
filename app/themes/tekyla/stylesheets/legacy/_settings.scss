@@ -1,0 +1,68 @@
+// Taken from Bootstrap 3.4.1 (MIT), kept to preserve the theme appearance
+// as Bootstrap 5 dropped it or moved it to its reboot
+
+$legacy-gray-light: lighten(#000, 46.7%);
+$legacy-gray-lighter: lighten(#000, 93.5%);
+$legacy-font-size-base: $fs-normal;
+$legacy-font-size-small: $fs-small;
+$legacy-font-size-h1: floor(($legacy-font-size-base * 2.6));
+$legacy-font-size-h2: floor(($legacy-font-size-base * 2.15));
+$legacy-font-size-h3: ceil(($legacy-font-size-base * 1.7));
+$legacy-font-size-h4: ceil(($legacy-font-size-base * 1.25));
+$legacy-font-size-h5: $legacy-font-size-base;
+$legacy-font-size-h6: ceil(($legacy-font-size-base * .85));
+$legacy-line-height-base: 1.428571429;
+$legacy-line-height-computed: floor(($legacy-font-size-base * $legacy-line-height-base));
+$legacy-headings-font-family: inherit;
+$legacy-headings-font-weight: 500;
+$legacy-headings-line-height: 1.1;
+$legacy-headings-color: inherit;
+$legacy-headings-small-color: $legacy-gray-light;
+$legacy-text-muted: $legacy-gray-light;
+$legacy-blockquote-small-color: $legacy-gray-light;
+$legacy-blockquote-font-size: ($legacy-font-size-base * 1.25);
+$legacy-blockquote-border-color: $legacy-gray-lighter;
+$legacy-page-header-border-color: $legacy-gray-lighter;
+$legacy-dl-horizontal-offset: 180px;
+$legacy-dl-horizontal-breakpoint: 768px;
+$legacy-screen-sm-min: 768px;
+$legacy-brand-primary: $base-color;
+$legacy-brand-success: $success-color;
+$legacy-brand-info: $neutral-color;
+$legacy-brand-warning: $caution-color;
+$legacy-brand-danger: $invalid-color;
+$legacy-state-success-text: #3c763d;
+$legacy-state-success-bg: #dff0d8;
+$legacy-state-info-text: #31708f;
+$legacy-state-info-bg: #d9edf7;
+$legacy-state-warning-text: #8a6d3b;
+$legacy-state-warning-bg: #fcf8e3;
+$legacy-state-danger-text: #a94442;
+$legacy-state-danger-bg: #f2dede;
+$legacy-label-default-bg: $legacy-gray-light;
+$legacy-label-primary-bg: $legacy-brand-primary;
+$legacy-label-success-bg: $legacy-brand-success;
+$legacy-label-info-bg: $legacy-brand-info;
+$legacy-label-warning-bg: $legacy-brand-warning;
+$legacy-label-danger-bg: $legacy-brand-danger;
+$legacy-label-color: #fff;
+$legacy-label-link-hover-color: #fff;
+
+@mixin legacy-text-emphasis-variant($parent, $color) {
+  #{$parent} { color: $color; }
+  a#{$parent}:hover, a#{$parent}:focus { color: darken($color, 10%); }
+}
+@mixin legacy-bg-variant($parent, $color) {
+  #{$parent} { background-color: $color; }
+  a#{$parent}:hover, a#{$parent}:focus { background-color: darken($color, 10%); }
+}
+@mixin legacy-label-variant($color) {
+  background-color: $color;
+  &[href] { &:hover, &:focus { background-color: darken($color, 10%); } }
+}
+@mixin legacy-clearfix() {
+  &:before, &:after { display: table; content: " "; }
+  &:after { clear: both; }
+}
+@mixin legacy-list-unstyled { padding-left: 0; list-style: none; }
+@mixin legacy-text-overflow() { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

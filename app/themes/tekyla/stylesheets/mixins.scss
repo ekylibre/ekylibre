@@ -1,6 +1,70 @@
+// Bootstrap 5 mixins and CSS variables (see variables.scss)
 @import "bootstrap/mixins";
-@import "bootstrap/type";
-@import "bootstrap/panels";
+@import "bootstrap/utilities";
+@import "bootstrap/root";
+// Bootstrap 3 typography (legacy/settings has their variables and mixins)
+@import "legacy/type";
+@import "bootstrap/card";
+// Cards keep the look of the Bootstrap 3 panels they replace
+.card {
+  margin-bottom: $legacy-line-height-computed;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .05);
+}
+#main-informations.card {
+  border-color: transparent;
+}
+
+// Bootstrap 3 mixins that Bootstrap 5 dropped
+@mixin border-left-radius($radius) {
+  border-top-left-radius: $radius;
+  border-bottom-left-radius: $radius;
+}
+
+@mixin border-right-radius($radius) {
+  border-top-right-radius: $radius;
+  border-bottom-right-radius: $radius;
+}
+
+@mixin gradient-vertical($start-color: #555, $end-color: #333, $start-percent: 0%, $end-percent: 100%) {
+  background-image: linear-gradient(to bottom, $start-color $start-percent, $end-color $end-percent);
+  background-repeat: repeat-x;
+}
+
+@mixin gradient-vertical-three-colors($start-color: #00b3ee, $mid-color: #7a43b6, $color-stop: 50%, $end-color: #c3325f) {
+  background-image: linear-gradient($start-color, $mid-color $color-stop, $end-color);
+  background-repeat: no-repeat;
+}
+
+// Bootstrap 3 float grid
+$legacy-grid-gutter-width: 30px;
+@mixin legacy-make-row($gutter: $legacy-grid-gutter-width) {
+  margin-right: floor(($gutter / -2));
+  margin-left: ceil(($gutter / -2));
+  @include legacy-clearfix;
+}
+
+@mixin legacy-make-xs-column($columns, $gutter: $legacy-grid-gutter-width) {
+  position: relative;
+  float: left;
+  width: percentage(($columns / 12));
+  min-height: 1px;
+  padding-right: ($gutter / 2);
+  padding-left: ($gutter / 2);
+}
+
+@mixin legacy-make-column($columns, $gutter, $min-width) {
+  position: relative;
+  min-height: 1px;
+  padding-right: ($gutter / 2);
+  padding-left: ($gutter / 2);
+  @media (min-width: $min-width) {
+    float: left;
+    width: percentage(($columns / 12));
+  }
+}
+@mixin legacy-make-sm-column($columns, $gutter: $legacy-grid-gutter-width) { @include legacy-make-column($columns, $gutter, 768px); }
+@mixin legacy-make-md-column($columns, $gutter: $legacy-grid-gutter-width) { @include legacy-make-column($columns, $gutter, 992px); }
+@mixin legacy-make-lg-column($columns, $gutter: $legacy-grid-gutter-width) { @include legacy-make-column($columns, $gutter, 1200px); }
 
 @mixin calc($property, $expression) {
   #{$property}: -webkit-calc(#{$expression});
@@ -59,7 +123,7 @@
   }
 }
 
-@mixin border-radius($radius) {
+@mixin border-radius($radius, $fallback-border-radius: false) {
   @include prefixed-property(border-radius, $radius);
 }
 
@@ -315,7 +379,7 @@
 }
 
 @mixin menu-shadow {
-  @include box-shadow(0 0 ($fs-normal/4) rgba(0, 0, 0, 0.3));
+  box-shadow: 0 0 ($fs-normal/4) rgba(0, 0, 0, 0.3);
 }
 
 @mixin menu {
@@ -333,8 +397,8 @@
   min-width: $menu-width;
   max-width: 2 * $menu-width;
   list-style-type: none;
-  @include user-select(none);
-  @include transition(background 0.2s, box-shadow 0.2s);
+  user-select: none;
+  transition: background 0.2s, box-shadow 0.2s;
   &:hover > a {
     outline: none;
     cursor: pointer;
@@ -424,16 +488,16 @@
 }
 
 @mixin normal-shadow {
-  @include box-shadow(0 0.5px $default-gap*0.7 rgba(black, 0.3));
+  box-shadow: 0 0.5px $default-gap*0.7 rgba(black, 0.3);
 }
 
 @mixin incrust-shadow {
-  @include box-shadow(0 0 round($fs-normal/2) rgba(black, 0.15));
+  box-shadow: 0 0 round($fs-normal/2) rgba(black, 0.15);
 }
 
 @mixin tab-pills($font-size: $fs-normal, $title-selector: "dt", $tab-selector: "dd") {
   display: block;
-  @include clearfix;
+  @include legacy-clearfix;
   border-bottom: none;
   margin-bottom: 10px;
   #{$title-selector}, #{$tab-selector} {
@@ -469,7 +533,7 @@
         line-height: round($lh-ratio * $font-size);
       }
       &:focus {
-        @include box-shadow(0 0 round($fs-normal*0.6) rgba($base-color, 0.6));
+        box-shadow: 0 0 round($fs-normal*0.6) rgba($base-color, 0.6);
       }
       &:focus,
       &:active {
@@ -477,7 +541,7 @@
         border-color: $active-color;
       }
       &:hover {
-        @include box-shadow(0 0 $default-gap white);
+        box-shadow: 0 0 $default-gap white;
       }
     }
     &.active {
@@ -556,18 +620,18 @@
 
 @mixin description-list {
   padding: 0;
-  @include clearfix;
+  @include legacy-clearfix;
   & > li, & > a, & > .desc-list-group-item {
     display: block;
     padding: $default-gap $default-gap * 2;
-    @include clearfix;
+    @include legacy-clearfix;
     border-top: $menu-border;
     &:first-child {
       border-top: none;
     }
     &:link:hover {
       // border-color: #DDD;
-      // @include box-shadow(0 0 round($default-gap * 0.3) rgba(#000, 0.25));
+      // box-shadow: 0 0 round($default-gap * 0.3) rgba(#000, 0.25);
       background: background-hover(white);
     }
     span.badge {
@@ -616,7 +680,7 @@
   $focus-shadow-color: shadow-color-of($color);
   white-space: nowrap;
   margin: 0;
-  @include box-sizing(border-box);
+  box-sizing: border-box;
   padding: $button-vertical-padding $button-horizontal-padding;
   // height: $button-height;
   font-weight: bold;
@@ -629,13 +693,13 @@
   border-style: solid;
   border-color: rgba(#000, 0.1) rgba(#000, 0.1) rgba(#000, 0.25);
   background: $background-color;
-  @include user-select(none);
+  user-select: none;
   @include gradient-vertical(lighten($background-color, $default-lightness-variation), darken($background-color, $default-lightness-variation));
-  @include box-shadow(0 1px 0 rgba(#FFF, 0.2) inset);
-  @include box-shadow(0 1px 0 rgba(#FFF, 0.2) inset, 0 1px 2px rgba(#000, 0.05));
+  box-shadow: 0 1px 0 rgba(#FFF, 0.2) inset;
+  box-shadow: 0 1px 0 rgba(#FFF, 0.2) inset, 0 1px 2px rgba(#000, 0.05);
   @include border-radius($default-border-radius);
   @include inline-block;
-  @include transition-duration(0.15s);
+  transition-duration: 0.15s;
   @include text-align(center);
   /* &, &::after, &::before { */
   /*   vertical-align: middle !important; */
@@ -643,7 +707,7 @@
   &, &:link, &:focus, &:active, &:hover, & > i {
     color: $color !important;
     @include text-shadow(1px 1px 0 $shadow-color);
-    @include transition-duration(0.15s);
+    transition-duration: 0.15s;
   }
   & > i {
     vertical-align: top !important;
@@ -655,7 +719,7 @@
   &:focus, &.focus {
     outline: none;
     border: $menu-border-width solid $focus-background-color;
-    @include box-shadow(0 0 round($fs-normal/2) rgba($focus-background-color, 0.5));
+    box-shadow: 0 0 round($fs-normal/2) rgba($focus-background-color, 0.5);
     z-index: 2;
   }
   &:active, &.active {
@@ -663,7 +727,7 @@
     @include gradient-vertical($background-color, darken($background-color, 8%));
     border-color: rgba(#000, 0.25) rgba(#000, 0.1) rgba(#000, 0.1);
     border: $menu-border-width solid $focus-background-color;
-    @include box-shadow(0 2px 3px rgba(#000, 0.3) inset, 0 -2px 2px rgba(#000, 0.05), 0 0 round($fs-normal/2) rgba($focus-background-color, 0.5));
+    box-shadow: 0 2px 3px rgba(#000, 0.3) inset, 0 -2px 2px rgba(#000, 0.05), 0 0 round($fs-normal/2) rgba($focus-background-color, 0.5);
     &, & > i {
       // color: $focus-color;
       @include text-shadow(-1px -1px 1px $shadow-color);
@@ -688,7 +752,7 @@
   & + & {
     @include margin-left($default-gap);
   }
-  > button, > a.button, > a.btn, > input, > select, & > .add-on {
+  > button, > a.button, > a.btn, > input, > select, & > .input-group-text {
     @include margin-left(-1 * $menu-border-width);
     z-index: 1;
     &:first-child {

@@ -353,7 +353,7 @@ $shepherd-caret-size: $default-gap;
 
 body.body-backend.shepherd-active {
   .shepherd-target.shepherd-enabled {
-    @include box-shadow(0 0 $lh-normal black);
+    box-shadow: 0 0 $lh-normal black;
     position: relative;
     z-index: 10;
   }

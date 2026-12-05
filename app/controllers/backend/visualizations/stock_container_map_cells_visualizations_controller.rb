@@ -34,13 +34,13 @@ module Backend
               value: building_division.occupation_percentage
             }
 
-            popup_lines << view_context.link_to(:show.tl, { controller: "/backend/building_divisions", action: :show, id: building_division.id }, class: 'btn btn-default')
+            popup_lines << view_context.link_to(:show.tl, { controller: "/backend/building_divisions", action: :show, id: building_division.id }, class: 'btn btn-secondary')
             products = Product.contained_by(building_division)
             if products.any?
               popup_lines << { label: :contained_products.tl }
               bottom_line += "<table><tr><th>Type</th><th>Qt</th></tr>"
               products.group_by { |p| p.variant.type }.each do |variant_type, products|
-                puts variant_type.inspect.red
+                puts variant_type.inspect
                 icon = transcode_icon[variant_type.to_sym]&.to_s
                 if icon
                   bottom_line += "<tr><td><i class='icon icon-#{icon}' style='color: green;'></i></td>"

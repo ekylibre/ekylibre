@@ -178,7 +178,7 @@ module Interventions
           plants = targets.select { |t| t.is_a?(::Plant) }
           parcels = targets.select { |t| t.is_a?(::LandParcel) }
 
-          ActiveRecord::Associations::Preloader.new.preload(plants + parcels, :activity_production) if (plants + parcels).any?
+          ActiveRecord::Associations::Preloader.new(records: plants + parcels, associations: :activity_production).call if (plants + parcels).any?
 
           ap_ids = parcels.map { |p| p.activity_production&.id }.compact.uniq
           plant_ids_per_ap = if ap_ids.any?

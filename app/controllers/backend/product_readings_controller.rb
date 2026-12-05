@@ -18,6 +18,9 @@
 
 module Backend
   class ProductReadingsController < Backend::BaseController
-    manage_restfully except: %i[index show]
+    # Readings are made from the page of their product (no index nor show)
+    manage_restfully except: %i[index show],
+                     redirect_to: { controller: :products, action: :show, id: ->(record) { record.product_id } },
+                     destroy_to: { controller: :products, action: :show, id: ->(record) { record.product_id } }
   end
 end

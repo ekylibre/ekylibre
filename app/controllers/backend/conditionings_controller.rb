@@ -23,7 +23,8 @@ module Backend
     end
 
     def create_on_the_go
-      @conditioning = Conditioning.new(permitted_params)
+      # Linking an existing unit sends no conditioning
+      @conditioning = Conditioning.new(params[:conditioning].present? ? permitted_params : {})
       if params[:association_mode] == 'existing' && Unit.find_by_id(params[:unit_id])
         response.headers['X-Return-Code'] = 'success'
         response.headers['X-Saved-Record-Id'] = params[:unit_id]

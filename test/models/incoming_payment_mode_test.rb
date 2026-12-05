@@ -56,7 +56,7 @@ class IncomingPaymentModeTest < Ekylibre::Testing::ApplicationTestCase::WithFixt
   # raise Module::DelegationError nightly. The delegations must tolerate nil.
   test 'currency and cash_journal return nil when cash is missing' do
     mode = create(:incoming_payment_mode)
-    mode.update_columns(cash_id: nil)
+    IncomingPaymentMode.where(id: mode.id).update_all(cash_id: nil)
     mode.reload
 
     assert_nil mode.cash

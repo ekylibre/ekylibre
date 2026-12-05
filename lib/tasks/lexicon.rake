@@ -1,8 +1,28 @@
 # Lexicon tasks
 namespace :lexicon do
-  desc 'Download, load and activate a lexicon from db/lexicon folder mentionned in .lexicon-version file'
+  desc 'Load the reference data of config/lexicon.yml from the Lexicon package repository (LEXICON_SOURCE=legacy: former MinIO package of .lexicon-version)'
   task load: :environment do
-    Ekylibre::Lexicon.load
+    if ENV['LEXICON_SOURCE'] == 'legacy'
+      Ekylibre::Lexicon.load
+    else
+      Ekylibre::Lexicon::PackageLoader.new.load(force: true)
+    end
+  end
+
+  desc 'Load the Lexicon packages again when the repository designates new versions'
+  task update: :environment do
+    Ekylibre::Lexicon::PackageLoader.new.load(force: false)
+  end
+
+  desc 'Versions of the Lexicon packages: loaded and designated by the repository'
+  task status: :environment do
+    loader = Ekylibre::Lexicon::PackageLoader.new(output: nil)
+    loaded = loader.loaded_versions
+    loader.wanted_versions.each do |name, version|
+      puts format('%-30s %-14s %s', name, loaded[name] || '-', loaded[name] == version ? 'up to date' : "-> #{version}")
+    end
+    remote = Ekylibre::Lexicon::PackageLoader.remote_datasources
+    puts "Read from #{Ekylibre::Lexicon::Remote.client.base_url}: #{remote.join(', ')}"
   end
 
   desc 'Download and load a lexicon from params mentionned in LEX_VERSION'

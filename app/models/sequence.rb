@@ -44,8 +44,8 @@
 #
 
 class Sequence < ApplicationRecord
-  enumerize :period, in: %i[cweek month number year]
-  enumerize :usage, in: %i[affairs analyses animals campaigns cash_transfers contracts debt_transfers deliveries deposits documents entities fixed_assets gaps wine_incoming_harvests incoming_harvests incoming_payments inspections interventions inventories opportunities outgoing_payments outgoing_payment_lists parcels payslips payslip_contributions plants plant_countings products product_natures product_nature_categories product_nature_variants purchases sales sale_contracts sales_invoices subscriptions tax_declarations tax_payments rides ride_sets yield_observations]
+  has_enum :period, in: %i[cweek month number year]
+  has_enum :usage, in: %i[affairs analyses animals campaigns cash_transfers contracts debt_transfers deliveries deposits documents entities fixed_assets gaps wine_incoming_harvests incoming_harvests incoming_payments inspections interventions inventories opportunities outgoing_payments outgoing_payment_lists parcels payslips payslip_contributions plants plant_countings products product_natures product_nature_categories product_nature_variants purchases sales sale_contracts sales_invoices subscriptions tax_declarations tax_payments rides ride_sets yield_observations]
 
   # [VALIDATORS[ Do not edit these lines directly. Use `rake clean:validations`.
   validates :last_cweek, :last_month, :last_number, :last_year, numericality: { only_integer: true, greater_than: -2_147_483_649, less_than: 2_147_483_648 }, allow_blank: true
@@ -70,11 +70,12 @@ class Sequence < ApplicationRecord
       return sequence if sequence
 
       sequence = new(usage: usage)
+      # The usage names the sequence when its model has no human name
       sequence.name = begin
                         sequence.usage.to_s.classify.constantize.model_name.human
-                      rescue
-                        sequence.usage
-                      end
+                      rescue NameError
+                        nil
+                      end.presence || sequence.usage.text.presence || sequence.usage.to_s.humanize
       sequence.number_format = tc("default.#{usage}", default: sequence.usage.to_s.split(/\_/).map { |w| w[0..0] }.join.upcase + '[number|12]')
       while find_by(number_format: sequence.number_format)
         sequence.number_format = ('A'..'Z').to_a.sample + sequence.number_format

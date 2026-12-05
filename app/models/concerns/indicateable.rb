@@ -26,7 +26,7 @@ module Indicateable
       ids = []
       # TODO: Build conditions to filter on indicator_values
       indicator_values.each do |name, value|
-        # puts name.inspect.yellow
+        # puts name.inspect
         data = ProductReading.of_products(self, name, read_at).where("#{Onoma::Indicator[name].datatype}_value" => value)
         ids += data.pluck(:product_id) if data.any?
       end
@@ -179,6 +179,7 @@ module Indicateable
   end
 
   # Read only whole indicators and store it with given options
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def read_whole_indicators_from!(source, options = {})
     whole_indicators_list.each do |indicator|
       value = source.send(indicator)
@@ -187,6 +188,7 @@ module Indicateable
   end
 
   # Copy individual indicators of the other at given times
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def copy_readings_of!(other, options = {})
     options[:at] ||= Time.zone.now
     options[:taken_at] ||= options[:at] - 0.000001
@@ -197,10 +199,12 @@ module Indicateable
     end
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def substract_and_read(operand, options = {})
     compute_and_read(operand, options.merge(operation: :substract))
   end
 
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def add_and_read(operand, options = {})
     compute_and_read(operand, options.merge(operation: :add))
   end
@@ -219,7 +223,7 @@ module Indicateable
       indicator = Onoma::Indicator.find(indicator_name)
       # Perform operation
       value = get(indicator, at: taken_at)
-      value = Charta.new_geometry(value) if indicator.datatype == :shape
+      value = Geo.new_geometry(value) if indicator.datatype == :shape
       if operation == :add
         value += operand_value
       elsif operation == :substract
@@ -239,11 +243,13 @@ module Indicateable
   end
 
   # Substract a value to a list of indicator data
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def substract_to_readings(indicator, value, options = {})
     operate_on_readings(indicator, value, options.merge(operation: :substract))
   end
 
   # Substract a value to a list of indicator data
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def add_to_readings(indicator, value, options = {})
     operate_on_readings(indicator, value, options.merge(operation: :add))
   end

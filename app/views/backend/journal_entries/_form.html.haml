@@ -1,6 +1,6 @@
 - if f.object.journal
   = field_set do
-    #journal-entry-form{ data: { with_change: (f.object.need_currency_change? ? 'true' : 'false'), change_url: currency_state_backend_journal_entries_path(from: f.object.journal.currency) } }
+    #journal-entry-form{ data: { controller: "journal-entry-form", with_change: (f.object.need_currency_change? ? 'true' : 'false'), change_url: currency_state_backend_journal_entries_path(from: f.object.journal.currency) } }
       = hidden_field_tag :affair_id, params[:affair_id]
       = hidden_field_tag :journal_entry_items_ids, params[:journal_entry_items_ids]
       = f.association :journal, as: :hidden
@@ -41,29 +41,29 @@
               %th.act
 
           %tfoot
-            %tr#total.total{ data: { valid_if_equality_between: "#entry-real-debit, #entry-real-credit", submit_if_valid: false } }
+            %tr#total.total{ data: { controller: "equality-validation", valid_if_equality_between: "#entry-real-debit, #entry-real-credit", submit_if_valid: false } }
               %th= link_to_add_association :add_item.tl, f, :items, partial: 'item_fields', data: { association_insertion_node: '#items-table', association_insertion_method: :append }, class: "btn primary", render_options: { locals: { currency: f.object.journal.currency } }
               %th{ colspan: 2 + budget_size + team_size }
                 .pull-left
-                  = label_tag "preference_entry_autocompletion", class: 'control-label standalone-option' do
+                  = label_tag "preference_entry_autocompletion", class: 'form-label standalone-option' do
                     = check_box "preference", "entry_autocompletion", {checked: Preference[:entry_autocompletion]}, true, false
                     = :activate_entry_autocompletion.tl
 
                 %span= :total.tl
-              %td#entry-real-debit.decimal{ data: { use: "tbody.nested-fields input.real-debit", calculate_round: precision } }=  f.object.real_debit
+              %td#entry-real-debit.decimal{ data: { controller: "calculation", use: "tbody.nested-fields input.real-debit", calculate_round: precision } }=  f.object.real_debit
               %td.txt= f.object.journal.currency
-              %td#entry-real-credit.decimal{data: { use: "tbody.nested-fields input.real-credit", calculate_round: precision } }= f.object.real_credit
+              %td#entry-real-credit.decimal{data: { controller: "calculation", use: "tbody.nested-fields input.real-credit", calculate_round: precision } }= f.object.real_credit
               %td.txt= f.object.journal.currency
               %th.act
-              %input#real-debit-balance{ type: :hidden, data: { balance: "#entry\-real\-debit - #entry\-real\-credit" } }
-              %input#real-credit-balance{ type: :hidden, data: { balance: "#entry\-real\-credit - #entry\-real\-debit" } }
+              %input#real-debit-balance{ type: :hidden, data: { controller: "balance", balance: "#entry\-real\-debit - #entry\-real\-credit" } }
+              %input#real-credit-balance{ type: :hidden, data: { controller: "balance", balance: "#entry\-real\-credit - #entry\-real\-debit" } }
               %input#account-id{ type: :hidden, value: f.object.journal.cashes.any? ? f.object.journal.cashes.first.main_account.id : nil }
-            %tr#subtotal.subtotal.currency-change{ data: { valid_if_equality_between: "#entry-debit, #entry-credit", submit_if_valid: false } }
+            %tr#subtotal.subtotal.currency-change{ data: { controller: "equality-validation", valid_if_equality_between: "#entry-debit, #entry-credit", submit_if_valid: false } }
               - financial_year_precision = financial_year ? Onoma::Currency[financial_year.currency].precision : 3
               %th{ colspan: 3 + budget_size + team_size }= :total.tl
-              %td#entry-debit.decimal{ data: { use: "td.debit",  calculate_round: financial_year_precision } }= f.object.debit
+              %td#entry-debit.decimal{ data: { controller: "calculation", use: "td.debit",  calculate_round: financial_year_precision } }= f.object.debit
               %td.financial-year-currency.txt= financial_year ? financial_year.currency : '¤'
-              %td#entry-credit.decimal{ data: { use: "td.credit", calculate_round: financial_year_precision } }= f.object.credit
+              %td#entry-credit.decimal{ data: { controller: "calculation", use: "td.credit", calculate_round: financial_year_precision } }= f.object.credit
               %td.financial-year-currency.txt= financial_year ? financial_year.currency : '¤'
               %th.act
 

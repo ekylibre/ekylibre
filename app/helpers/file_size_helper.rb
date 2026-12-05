@@ -1,4 +1,5 @@
 module FileSizeHelper
+  # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
   def converted_file_size(file_size)
     size_ko = 1000.to_f
     size_mo = (size_ko * size_ko).to_f

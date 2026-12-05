@@ -25,11 +25,13 @@ module Backend
       nil
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def popover_description(title, description)
-      icon = content_tag(:i, nil, title: title, type: "button", data: { content: description, toggle: 'popover', cell: "info" })
+      icon = content_tag(:i, nil, title: title, type: "button", data: { content: description, bs_toggle: 'popover', cell: "info", controller: 'popover' })
       content_tag(:div, icon, class: 'cell-header ')
     end
 
+    # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
     def cell_footer(content)
       content_tag(:div, content, class: 'cell-footer')
     end

@@ -1,10 +1,21 @@
 module Ekylibre
   module Record
     module Acts #:nodoc:
+      # Links a model (sale, payment...) to an affair which groups the deals of
+      # a third. Configuration is stored in +affairable_options+ and read by
+      # plain instance methods (no generated code).
       module Affairable #:nodoc:
         def self.included(base)
           base.extend(ClassMethods)
         end
+
+        AFFAIR_DELEGATED_DEFAULTS = {
+          credit: 0,
+          debit: 0,
+          closed: false,
+          balance: 0,
+          status: 'stop'
+        }.freeze
 
         module ClassMethods
           def acts_as_affairable(*args)
@@ -12,255 +23,239 @@ module Ekylibre
             options[:dealt_at] ||= :created_at
             options[:amount] ||= :amount
             options[:debit] = true unless options.key?(:debit)
+            unless [true, false].include?(options[:debit]) || options[:debit].is_a?(Symbol)
+              raise ArgumentError.new('Option :debit must be boolean or Symbol')
+            end
 
             options[:third] ||= args.shift || :third
             options[:role] ||= options[:third].to_s
             options[:good] ||= :debit
+            options[:class_name] ||= name + 'Affair'
+            options[:currency] ||= :currency
 
-            class_name = options[:class_name] || name + 'Affair'
-            foreign_key = options[:foreign_key] || :affair_id
             reflection_name = options[:reflection] || :affair
-            reflection = reflect_on_association(reflection_name)
-            currency = options[:currency] || :currency
-
-            code = ''
-
-            if reflection
+            foreign_key = options[:foreign_key] || :affair_id
+            if (reflection = reflect_on_association(reflection_name))
               reflection_name = reflection.name
               foreign_key = reflection.foreign_key
             else
               unless columns_definition[foreign_key]
                 Rails.logger.fatal 'Unable to acts as affairable without affair column'
-                # raise StandardError, "Unable to acts as affairable no affair column"
               end
-              code << "belongs_to :#{reflection_name}, inverse_of: :#{name.underscore.pluralize}, foreign_key: :#{foreign_key}\n"
+              belongs_to reflection_name, inverse_of: name.underscore.pluralize.to_sym, foreign_key: foreign_key
             end
+            options[:reflection] = reflection_name.to_sym
+            options[:foreign_key] = foreign_key.to_sym
 
-            # default scope for affairable
-            # code << "scope :affairable, -> { where('affair_id IN (SELECT id FROM affairs WHERE closed = FALSE)') }\n"
-            code << "scope :affairable, -> { where(#{reflection_name}: Affair.opened) }\n"
+            class_attribute :affairable_options, instance_writer: false
+            self.affairable_options = options.freeze
+
+            include InstanceMethods
+            extend AffairableClassMethods
+
+            scope :affairable, -> { where(reflection_name => Affair.opened) }
 
             # Need to log strange things on delegate
-            { credit: 0,
-              debit: 0,
-              closed: false,
-              balance: 0,
-              status: 'stop' }.each do |meth, default_value|
-              code << "def #{reflection_name}_#{meth}\n"
-              code << "  unless #{reflection_name}\n"
-              code << "    Rails.logger.warn 'No affair on ' + self.class.name + ' ID=' + self.id.to_s\n"
-              code << "    return #{default_value.inspect}\n"
-              code << "  end\n"
-              code << "  #{reflection_name}.#{meth}\n"
-              code << "end\n"
-            end
-            code << "alias #{reflection_name}_closed? #{reflection_name}_closed\n"
-
-            # Refresh after each save
-            code << "validate do\n"
-            code << "  if self.#{reflection_name}\n"
-            code << "    if self.#{reflection_name}.currency? && self.#{currency}? && self.#{reflection_name}.currency != self.#{currency}\n"
-            code << "      raise \"Invalid currency in affair. Expecting: \#{self.currency}. Got: \#{self.#{reflection_name}.currency}\"\n"
-            code << "      errors.add(:#{reflection_name}, :invalid_currency, got: self.#{currency}, expected: self.#{reflection_name}.currency)\n"
-            code << "      errors.add(:#{foreign_key}, :invalid_currency, got: self.#{currency}, expected: self.#{reflection_name}.currency)\n"
-            code << "    end\n"
-            code << "  end\n"
-            # code << "  true\n"
-            code << "end\n"
-
-            # Create "empty" affair if missing before every save
-            code << "after_save do\n"
-            code << "  if self.#{reflection_name}\n"
-            code << "    self.#{reflection_name}.refresh!\n"
-            code << "  else\n"
-            code << "    fetch_affair!\n"
-            code << "  end\n"
-            code << "end\n"
-
-            # Update affair after destroy
-            code << "after_destroy do\n"
-            code << "  if self.#{reflection_name}\n"
-            code << "    self.#{reflection_name}.refresh!\n"
-            code << "  end\n"
-            code << "end\n"
-
-            code << <<-RUBY
-              def can_be_dealt_with?(affair)
-                valid_affair_class?(affair) && !invalid_currency?(affair)
+            AFFAIR_DELEGATED_DEFAULTS.each do |meth, default_value|
+              define_method("#{reflection_name}_#{meth}") do
+                affair = send(reflection_name)
+                unless affair
+                  Rails.logger.warn "No affair on #{self.class.name} ID=#{id}"
+                  return default_value
+                end
+                affair.send(meth)
               end
-
-              private def valid_affair_class?(affair)
-                affair.is_a? #{class_name}
-              end
-
-              private def invalid_currency?(affair)
-                self.currency != affair.currency
-              end
-            RUBY
-
-            # Refresh after each save
-            code << "def deal_with!(affair, dones = [])\n"
-            code << "  unless valid_affair_class?(affair)\n"
-            code << "    raise \"\#{affair.class.name} (ID=\#{affair.id}) cannot be merged in #{class_name}\"\n"
-            code << "  end\n"
-            code << "  return self if self.#{foreign_key} == affair.id\n"
-            code << "  dones << self\n"
-            code << "  if invalid_currency?(affair)\n"
-            code << "    raise ArgumentError, \"The currency (\#{self.currency}) is different of the affair currency(\#{affair.currency})\"\n"
-            code << "  end\n"
-            code << "  ApplicationRecord.transaction do\n"
-            code << "    if old_#{reflection_name} = self.#{reflection_name}\n"
-            code << "      self.other_deals.each do |deal|\n"
-            code << "        deal.deal_with!(affair, dones) unless dones.include?(deal)\n"
-            code << "      end\n"
-            # code << "      old_#{reflection_name}.destroy!\n"
-            code << "      #{class_name}.destroy(old_#{reflection_name}.id) if #{class_name}.find_by(id: old_#{reflection_name}.id)\n"
-            code << "    end\n"
-            code << "    self.update_column(:#{foreign_key}, affair.id)\n"
-            code << "    affair.refresh!\n"
-            code << "  end\n"
-            code << "  return self.reload\n"
-            code << "end\n"
-
-            code << "def undeal!(from_affair = nil)\n"
-            code << "  if from_affair and from_affair.id != self.#{foreign_key}\n"
-            code << "    raise ArgumentError, \"Cannot undeal from this unknown affair #\#{reflection_name.id}\"\n"
-            code << "  end\n"
-            code << "  ApplicationRecord.transaction do\n"
-            code << "    old_#{reflection_name} = self.#{reflection_name}\n"
-            code << "    affair = #{class_name}.create!(currency: self.currency, third: self.deal_third)\n"
-            code << "    self.update_column(:#{foreign_key}, affair.id)\n"
-            code << "    affair.refresh!\n"
-            code << "    old_#{reflection_name}.refresh!\n"
-            code << "    if old_#{reflection_name}.deals_count.zero?\n"
-            code << "      old_#{reflection_name}.destroy!\n"
-            code << "    end\n"
-            code << "  end\n"
-            code << "end\n"
-
-            # Define if detachable
-            code << "def detachable?\n"
-            code << "  return self.other_deals.any?\n"
-            code << "end\n"
-
-            # Return if deal is a debit for us
-            code << "def good_deal?\n"
-            code += if options[:good] == :debit
-                      "  return self.deal_debit?\n"
-                    elsif options[:good] == :credit
-                      "  return self.deal_credit?\n"
-                    else
-                      "  return self.#{options[:good]}\n"
-                    end
-            code << "end\n"
-
-            # Return if deal is a debit for us
-            code << "def deal_debit?\n"
-            if options[:debit].is_a?(TrueClass)
-              code << "  return true\n"
-            elsif options[:debit].is_a?(FalseClass)
-              code << "  return false\n"
-            elsif options[:debit].is_a?(Symbol)
-              code << "  return self.#{options[:debit]}\n"
-            else
-              raise ArgumentError.new('Option :debit must be boolean or Symbol')
             end
-            code << "end\n"
+            alias_method :"#{reflection_name}_closed?", :"#{reflection_name}_closed"
 
-            # Return if deal is a credit for us
-            code << "def deal_credit?\n"
-            if options[:debit].is_a?(TrueClass)
-              code << "  return false\n"
-            elsif options[:debit].is_a?(FalseClass)
-              code << "  return true\n"
-            elsif options[:debit].is_a?(Symbol)
-              code << "  return !self.#{options[:debit]}\n"
-            end
-            code << "end\n"
+            validate :check_affair_currency
+            after_save :refresh_affair_after_save
+            after_destroy :refresh_affair_after_destroy
 
-            # Define which amount to take in account
-            code << "alias_attribute :deal_amount, :#{options[:amount]}\n"
-
-            # Define which date to take in account
-            code << "alias_attribute :dealt_at, :#{options[:dealt_at]}\n"
-
-            # Define the third of the deal
-            code << "alias_attribute :deal_third, :#{options[:third]}\n"
-
-            # # Define debit amount
-            # code << "def deal_debit_amount\n"
-            # code << "  return (self.deal_debit? ? self.deal_amount : 0)\n"
-            # code << "end\n"
-
-            # # Define credit amount
-            # code << "def deal_credit_amount\n"
-            # code << "  return (self.deal_credit? ? self.deal_amount : 0)\n"
-            # code << "end\n"
-
-            code << "def our_deal_balance\n"
-            code << "  deal_mode_amount('real_credit - real_debit')\n"
-            code << "end\n"
-
-            code << "def third_deal_balance\n"
-            code << "  deal_mode_amount('real_debit - real_credit')\n"
-            code << "end\n"
-
-            code << "def deal_debit_amount\n"
-            code << "  deal_mode_amount(:debit)\n"
-            code << "end\n"
-
-            code << "def deal_credit_amount\n"
-            code << "  deal_mode_amount(:credit)\n"
-            code << "end\n"
-
-            # Define credit amount
-            code << "def deal_mode_amount(mode)\n"
-            code << "  (self.journal_entry && self.affair) ? self.journal_entry.items.where(account: self.affair.third_account).sum(mode.is_a?(Symbol) ? 'real_' + mode.to_s : mode) : 0\n"
-            code << "end\n"
-
-            # Returns other deals
-            code << "def other_deals\n"
-            code << "  fetch_affair!.deals.delete_if{|x| x == self}\n"
-            code << "end\n"
-
-            # Initialize linked affair
-            code << "def fetch_affair!\n"
-            code << "  return self.#{reflection_name} if self.#{reflection_name}\n"
-            code << "  new_affair = #{class_name}.create!(currency: self.#{currency}, third: self.deal_third)\n"
-            code << "  self.deal_with!(new_affair)\n"
-            code << "  new_affair\n"
-            code << "end\n"
-
-            # Returns other deals
-            code << "def other_deals_of_same_type\n"
-            code << "  return fetch_affair!.deals.delete_if{|x| x == self or !x.is_a?(self.class)}\n"
-            code << "end\n"
-
-            code << "def self.deal_third\n"
-            code << "  return self.reflect_on_association(:#{options[:third]})\n"
-            code << "end\n"
-
-            # Define the third of the deal
+            # Computes taxes based on opposite operation unless given
             if options[:taxes].is_a?(Symbol)
-              code << "alias_attribute :deal_taxes, :#{options[:taxes]}\n"
-            elsif ![TrueClass].include?(options[:taxes].class)
-              # Computes based on opposite operation taxes
-              code << "def deal_taxes(mode = :debit)\n"
-              code << "  return [] if self.deal_mode_amount(mode).zero?\n"
-              code << "  return [{amount: self.deal_mode_amount(mode)}]\n"
-              code << "end\n"
+              define_method(:deal_taxes) { |*args| send(affairable_options[:taxes], *args) }
+            elsif options[:taxes] != true
+              define_method(:deal_taxes) do |mode = :debit|
+                amount = deal_mode_amount(mode)
+                amount.zero? ? [] : [{ amount: amount }]
+              end
+            end
+          end
+        end
+
+        module AffairableClassMethods
+          # Reflection of the third of the deal
+          def deal_third
+            reflect_on_association(affairable_options[:third])
+          end
+
+          def affairable?
+            true
+          end
+        end
+
+        module InstanceMethods
+          def deal_amount
+            send(affairable_options[:amount])
+          end
+
+          def dealt_at
+            send(affairable_options[:dealt_at])
+          end
+
+          def deal_third
+            send(affairable_options[:third])
+          end
+
+          def can_be_dealt_with?(affair)
+            valid_affair_class?(affair) && !invalid_currency?(affair)
+          end
+
+          def deal_with!(affair, dones = [])
+            unless valid_affair_class?(affair)
+              raise "#{affair.class.name} (ID=#{affair.id}) cannot be merged in #{affairable_options[:class_name]}"
+            end
+            return self if send(affairable_options[:foreign_key]) == affair.id
+
+            dones << self
+            if invalid_currency?(affair)
+              raise ArgumentError, "The currency (#{currency}) is different of the affair currency(#{affair.currency})"
             end
 
-            code << <<-RUBY
-              def self.affairable?
-                true
+            ApplicationRecord.transaction do
+              if (old_affair = current_affair)
+                other_deals.each do |deal|
+                  deal.deal_with!(affair, dones) unless dones.include?(deal)
+                end
+                affair_class.destroy(old_affair.id) if affair_class.find_by(id: old_affair.id)
               end
-            RUBY
-
-            # code.split("\n").each_with_index{|x, i| puts((i+1).to_s.rjust(4).white + ": " + x.blue)}
-
-            class_eval(code)
+              update_column(affairable_options[:foreign_key], affair.id)
+              affair.refresh!
+            end
+            reload
           end
+
+          def undeal!(from_affair = nil)
+            if from_affair && from_affair.id != send(affairable_options[:foreign_key])
+              raise ArgumentError, "Cannot undeal from this unknown affair ##{from_affair.id}"
+            end
+
+            ApplicationRecord.transaction do
+              old_affair = current_affair
+              affair = affair_class.create!(currency: currency, third: deal_third)
+              update_column(affairable_options[:foreign_key], affair.id)
+              affair.refresh!
+              old_affair.refresh!
+              old_affair.destroy! if old_affair.deals_count.zero?
+            end
+          end
+
+          def detachable?
+            other_deals.any?
+          end
+
+          # Returns if deal is a debit for us
+          def good_deal?
+            case affairable_options[:good]
+            when :debit then deal_debit?
+            when :credit then deal_credit?
+            else send(affairable_options[:good])
+            end
+          end
+
+          # Returns if deal is a debit for us
+          def deal_debit?
+            debit = affairable_options[:debit]
+            debit.is_a?(Symbol) ? send(debit) : debit
+          end
+
+          # Returns if deal is a credit for us
+          def deal_credit?
+            !deal_debit?
+          end
+
+          def our_deal_balance
+            deal_mode_amount('real_credit - real_debit')
+          end
+
+          # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
+          def third_deal_balance
+            deal_mode_amount('real_debit - real_credit')
+          end
+
+          def deal_debit_amount
+            deal_mode_amount(:debit)
+          end
+
+          def deal_credit_amount
+            deal_mode_amount(:credit)
+          end
+
+          def deal_mode_amount(mode)
+            return 0 unless journal_entry && affair
+
+            journal_entry.items.where(account: affair.third_account).sum(mode.is_a?(Symbol) ? "real_#{mode}" : Arel.sql(mode))
+          end
+
+          # Returns other deals
+          def other_deals
+            fetch_affair!.deals.delete_if { |x| x == self }
+          end
+
+          # Initialize linked affair
+          def fetch_affair!
+            return current_affair if current_affair
+
+            new_affair = affair_class.create!(currency: send(affairable_options[:currency]), third: deal_third)
+            deal_with!(new_affair)
+            new_affair
+          end
+
+          # NOTE: no caller in the core application (Rails 8.1 upgrade audit): kept as a plugin may use it.
+          def other_deals_of_same_type
+            fetch_affair!.deals.delete_if { |x| x == self || !x.is_a?(self.class) }
+          end
+
+          private
+
+            def current_affair
+              send(affairable_options[:reflection])
+            end
+
+            def affair_class
+              affairable_options[:class_name].constantize
+            end
+
+            def valid_affair_class?(affair)
+              affair.is_a?(affair_class)
+            end
+
+            def invalid_currency?(affair)
+              currency != affair.currency
+            end
+
+            def check_affair_currency
+              affair = current_affair
+              return unless affair
+
+              currency_name = affairable_options[:currency]
+              if affair.currency? && send("#{currency_name}?") && affair.currency != send(currency_name)
+                raise "Invalid currency in affair. Expecting: #{currency}. Got: #{affair.currency}"
+              end
+            end
+
+            def refresh_affair_after_save
+              if current_affair
+                current_affair.refresh!
+              else
+                fetch_affair!
+              end
+            end
+
+            def refresh_affair_after_destroy
+              current_affair&.refresh!
+            end
         end
       end
     end
