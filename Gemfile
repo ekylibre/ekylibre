@@ -52,7 +52,7 @@ gem 'font-awesome-sass', '~> 5.15', require: false
 gem 'bootstrap', '~> 5.3', require: false
 
 # JS
-gem 'simple_calendar', '~> 2.4.0'
+gem 'simple_calendar', '~> 3.1'
 
 # Front
 gem 'kaminari', '~> 1.1'
@@ -67,7 +67,7 @@ gem 'semantic', '~> 1.6'
 
 # Exception analysis and metrics
 # gem 'elastic-apm', '~> 3.4.0'
-gem 'exception_notification', '~> 4.5'
+gem 'exception_notification', '~> 5.0'
 
 # Manipulate map data
 gem 'geocoder', '~> 1.6'
@@ -77,7 +77,7 @@ gem 'rgeo-proj4', '~> 5.0'
 gem 'rgeo-shapefile', '~> 3.0'
 
 # Background jobs, cache and Action Cable backed by the database (no Redis)
-gem 'solid_cable', '~> 3.0'
+gem 'solid_cable', '~> 4.0'
 gem 'solid_cache', '~> 1.0'
 gem 'solid_queue', '~> 1.1'
 
@@ -98,25 +98,28 @@ gem 'paranoia', '~> 3.0' # Hide and restore records without actually deleting th
 gem 'state_machines-activerecord', '~> 0.9'
 # 0.100+ runs transitions in fibers, which deadlocks with ActiveRecord's connection lock
 gem 'state_machines', '< 0.100'
-gem 'uuidtools', '~> 2.2'
+gem 'uuidtools', '~> 3.0'
 
 # Authentication & Authorization
 gem 'devise', '~> 5.0'
 gem 'devise-i18n-views', '~> 0.3.7'
 gem 'devise_invitable', '~> 2.0', '>= 2.0.14'
 gem 'omniauth', '~> 2.1'
-gem 'omniauth-rails_csrf_protection', '~> 1.0'
+gem 'omniauth-rails_csrf_protection', '~> 2.0'
 gem 'omniauth-oauth2', '~> 1.8'
 
 # Attachments
-gem 'image_processing', '~> 1.13'
+gem 'image_processing', '~> 2.3'
+# Variant processor of Active Storage (config/initializers/active_storage.rb),
+# a soft dependency of image_processing
+gem 'mini_magick', '~> 5.0'
 
 # Emailing
 gem 'liquid', '>= 4.0'
 
 # I18n and localeapp
 gem 'http_accept_language', '~> 2.1'
-gem 'humanize', '~> 2.5'
+gem 'humanize', '~> 3.0'
 gem 'i18n-complements', '>= 0.0.14'
 gem 'i18n-js', '~> 3.8'
 
@@ -128,15 +131,15 @@ gem 'charlock_holmes', '~> 0.7.7'
 gem 'combine_pdf', '~> 1.0'
 gem 'gpgme', '~> 2.0'
 gem 'holidays' # Deal with statutory and other holidays
-gem 'luhn', '~> 1.0'
+gem 'luhn', '~> 3.0'
 gem 'marcel', '~> 1.0'
 gem 'nokogiri', '~> 1.19', '>= 1.19.5'
 gem 'prawn', '~> 2.4'
 gem 'prawn-table'
 gem 'rodf', '~> 1.0'
-gem 'roo', '~> 3.0'
+gem 'roo', '~> 4.0'
 gem 'rubyzip', '~> 3.4'
-gem 'sepa_king', '~> 0.12.0'
+gem 'sepa_king', '~> 0.14.0'
 gem 'xml_errors_parser', github: 'ekylibre/xsd_errors_parser', branch: 'main'
 
 # Web services
@@ -169,7 +172,7 @@ group :development do
   gem 'better_errors', '~> 2.9'
   gem 'rack-mini-profiler'
   # Get the time of a process
-  gem 'ruby-prof', '~> 1.4'
+  gem 'ruby-prof', '~> 2.0'
 
   # Code metrics
   gem 'haml_lint', '0.40.0', require: false
@@ -184,16 +187,13 @@ group :development do
 end
 
 group :development, :test do
-  gem 'dotenv', '~> 2.7'
+  gem 'dotenv', '~> 3.2'
 
   gem 'pry', '~> 0.14'
   gem 'debug', '>= 1.9', require: false
   gem 'pry-rails', '~> 0.3.11'
 
   # gem 'listen', '>= 3.0.5', '< 3.2' See config/environments/development.rb:68
-
-  # For git manipulation in test:git task
-  gem 'git', '~> 1.8'
 
   gem 'yard', '~> 0.9.26'
 end
@@ -217,7 +217,7 @@ group :test do
   gem 'rails-controller-testing', '~> 1.0'
 
   gem 'vcr', '~> 6.2'
-  gem 'webmock', '~> 3.23'
+  gem 'webmock', '~> 4.3'
 end
 
 # Load Gemfile.local, Gemfile.plugins, plugins', and custom Gemfiles
