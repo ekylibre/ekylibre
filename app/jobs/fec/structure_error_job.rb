@@ -14,7 +14,7 @@ module FEC
         format = fec_parser.search('comptabilite').attribute('noNamespaceSchemaLocation').value
         raise 'Missing format' if format.nil?
 
-        format_file = Rails.root.join("app/concepts/fec/validators/#{format}")
+        format_file = Rails.root.join("app/services/fec/validators/#{format}")
         # XSD file validator
         xsd = Nokogiri::XML::Schema(File.read(format_file))
 

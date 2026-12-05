@@ -29,6 +29,6 @@ class HveCmrProductTest < ActiveSupport::TestCase
     HveCmrProduct.create!(amm_code: '9990003', cmr_class: 'CMR1', snapshot_year: HveCmrProduct.default_snapshot_year, product_name: 'Test default year')
 
     assert_equal 'CMR1', HveCmrProduct.classify('9990003')
-    assert_equal 2025, HveCmrProduct.default_snapshot_year unless defined?(EkylibreHve::CMR_SNAPSHOT_YEAR)
+    assert_equal 2025, HveCmrProduct.default_snapshot_year
   end
 end

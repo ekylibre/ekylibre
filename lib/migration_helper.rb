@@ -79,6 +79,3 @@ module MigrationHelper
     end
   end
 end
-
-ActiveRecord::Migration.send(:include, MigrationHelper::Indexes)
-ActiveRecord::ConnectionAdapters::TableDefinition.send(:include, MigrationHelper::Reading)

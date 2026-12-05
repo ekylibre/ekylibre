@@ -1,5 +1,7 @@
 # Ekylibre 5.0-beta — Full Project Analysis
 
+> Snapshot of 5.0-beta (Rails 5.2). Several findings are settled by the Rails 8 upgrade (Apartment, Sidekiq, Webpacker, Plugfile loader…): read it as history, CLAUDE.md describes the current code.
+
 **Date:** 2026-05-07
 **Branch audited:** `5.0-beta` (commits `bac80ebb83`, `ede5ceed90` over `main`)
 **Method:** four parallel specialist audits (security, performance, architecture, quality), static review only — no app run, no live profiling.

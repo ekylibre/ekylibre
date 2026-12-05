@@ -1,9 +1,17 @@
 # This file contains configuration specific for this repository that are different from the default Ekylibre style guide
 
-inherit_from: .rubocop_todo.yml
+inherit_from:
+  - .rubocop_ekylibre.yml
+  - .rubocop_todo.yml
+
+# Exclude lists add up to the inherited ones (.rubocop_todo.yml)
+inherit_mode:
+  merge:
+    - Exclude
 
 AllCops:
-  TargetRubyVersion: 2.6
+  TargetRubyVersion: 4.0
+  SuggestExtensions: false
   Exclude:
     - 'bin/**/*'
     - 'config/**/*'
@@ -14,8 +22,6 @@ AllCops:
     - 'lib/procedo/formula/language.rb'
     - 'lib/working_set/query_language.rb'
     - 'node_modules/**/*'
-    - 'plugins/**/*'
-    - 'plugins-disabled/**/*'
     - 'tmp/**/*'
     - 'vendor/**/*'
 
@@ -30,3 +36,13 @@ Style/StringLiterals:
 # Do not encourage the use of modifiers
 Style/WhileUntilModifier:
   Enabled: false
+# Extensions of Ruby and Rails reopen several classes in one file
+Style/OneClassPerFile:
+  Exclude:
+    - 'lib/core_ext/**/*'
+    - 'lib/rails_ext/**/*'
+
+# Hash#to_struct builds an OpenStruct on purpose
+Style/OpenStructUse:
+  Exclude:
+    - 'lib/core_ext/hash.rb'

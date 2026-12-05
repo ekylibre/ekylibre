@@ -172,10 +172,9 @@ group :development do
   gem 'ruby-prof', '~> 1.4'
 
   # Code metrics
-  gem 'haml_lint', '0.40.0', require: false
+  gem 'haml_lint', require: false
   gem 'rails_best_practices', '~> 1.20', require: false
-  gem 'rubocop', '1.11.0', require: false
-  gem 'rubocop-ast', '1.15.0', require: false
+  gem 'rubocop', '~> 1.93', require: false
 
   # Access an IRB console on exception pages or by using <%= console %> in views
   gem 'web-console', '~> 4.2'
@@ -220,8 +219,8 @@ group :test do
   gem 'webmock', '~> 3.23'
 end
 
-# Load Gemfile.local, Gemfile.plugins, plugins', and custom Gemfiles
-gemfiles = Dir.glob(File.expand_path('../{plugins/*/Gemfile,Gemfile.*}', __FILE__)).keep_if{|e| e !~/(.lock)$/}
+# Load the plugins: Gemfile.local, Gemfile.plugins and custom Gemfiles
+gemfiles = Dir.glob(File.expand_path('../Gemfile.*', __FILE__)).keep_if{|e| e !~/(.lock)$/}
 gemfiles << ENV['CUSTOM_PLUGIN_GEMFILE'] unless ENV['CUSTOM_PLUGIN_GEMFILE'].nil?
 gemfiles.each do |file|
   next unless File.readable?(file)

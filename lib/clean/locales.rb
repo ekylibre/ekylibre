@@ -51,7 +51,7 @@ module Clean
       end
 
       def clean!
-        if Ekylibre::Plugin.registered_plugins.any?
+        if Ekylibre::Plugin.any?
           raise 'Cannot clean locales if plugins are activated'
         end
 

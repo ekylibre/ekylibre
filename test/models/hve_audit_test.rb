@@ -57,9 +57,7 @@ class HveAuditTest < ActiveSupport::TestCase
     assert_equal 'non_compliant', audit.verdict
   end
 
-  test 'threshold defaults to 10 points without the plugin' do
-    skip 'The ekylibre-hve plugin sets the threshold' if defined?(EkylibreHve::CERTIFICATION_THRESHOLD)
-
+  test 'threshold is 10 points' do
     assert_equal 10, HveAudit.new.threshold
   end
 end

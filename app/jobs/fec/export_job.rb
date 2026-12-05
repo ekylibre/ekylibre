@@ -49,7 +49,7 @@ module FEC
           # - A .pdf with a description of the structure the .txt should contain
           if format == 'text'
             fec_description_filename = "fec_description_#{fiscal_position}.pdf"
-            fec_description_path = "app/concepts/fec/pdf_description/" + fec_description_filename
+            fec_description_path = "app/services/fec/pdf_description/" + fec_description_filename
             zip_name = "#{Time.now.to_i}FEC#{fy_stopped_on}"
             zipfile_name = Ekylibre::Tenant.private_directory.join('tmp', "#{zip_name}.zip")
 
